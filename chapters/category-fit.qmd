@@ -37,6 +37,11 @@ cal_ok <- filter(cal, evaluable)
 cal_items <- readRDS(file.path(RES, "compare_combination.rds"))$items |>
   transmute(cond, null, n, k, rep, item, p = p_max, padj = padj_max)
 b999 <- readRDS(file.path(RES, "calibration_b999_summary.rds"))$strict
+# Residual plot: null distribution of the residuals and of the simulated
+# ranges. Rest-score plot and calibration test under a whole-item slope.
+rn <- readRDS(file.path(RES, "residual_null_summary.rds"))
+rb <- readRDS(file.path(RES, "residual_band_check.rds"))
+dr <- readRDS(file.path(RES, "restscore_discr_summary.rds"))
 
 cond_labels <- c(
   A0_pcm_ordered    = "PCM, ordered",
@@ -138,6 +143,16 @@ pct <- function(x) sprintf("%.0f%%", 100 * x)
 rng <- function(x, f = pct) paste(f(min(x)), "to", f(max(x)))
 f3 <- function(x) sub("^0", "", sprintf("%.3f", x))
 f2 <- function(x) sub("^(-?)0", "\\1", sprintf("%.2f", x))
+pct1 <- function(x) sprintf("%.1f%%", 100 * x)
+# Calibration test under a whole-item slope a: share of datasets with the
+# focus item flagged.
+sl <- function(aa, nn) pct(dr$by_cell$focus_flagged[dr$by_cell$a == aa & dr$by_cell$n == nn])
+# Rest-score plot under slope a: share of datasets outside the range.
+so <- function(aa, nn, st, cats) {
+  x <- dr$by_cat[dr$by_cat$a == aa & dr$by_cat$n == nn & dr$by_cat$statistic == st &
+                   dr$by_cat$category %in% cats, ]
+  x$above + x$below
+}
 rr <- function(cnd, st, ct) rej$rate[rej$cond == cnd & rej$stat == st & rej$category == ct]
 pw <- function(cnd, nn, kk, tst = "Calibration test") {
   pct(pow$rate[pow$cond == cnd & pow$n == nn & pow$k == kk & pow$test == tst])
@@ -153,7 +168,8 @@ b9 <- function(cnd, col) b999[[col]][b999$cond == cnd]
 
 **Status:** draft<br>
 **Simulated:** the category statistics on 2026-11-17, the calibration test on
-2026-11-18 and 2026-11-19, with psychotools 0.7-6 and R 4.6.1. The example in
+2026-11-18 and 2026-11-19, the residual ranges and the item slope on
+2026-11-20, with psychotools 0.7-6 and R 4.6.1. The example in
 @sec-cfit-example is computed when the chapter is rendered, with
 `r computed_with()`.<br>
 **Cite as:** Johansson, M. (2026). Do the response categories work as scored?
@@ -184,9 +200,13 @@ test of threshold order flagged in at most
 `r sprintf("%.1f%%", 100 * max(idx$wald[idx$cond %in% c("SWAP_1_2", "S_outer_a0", "S_inner_a0")]))`
 of these datasets. With disordered thresholds and the PCM true, the Wald test
 flagged `r rng(idx$wald[idx$cond == "A1_pcm_disordered"])` of datasets and
-`RMitemCatFit()` close to its nominal rate. `RMitemCatFitPlot()` shows
-where an item departs, and the event that departs points to the step
-concerned.
+`RMitemCatFit()` close to its nominal rate. A flag is not specific to the
+categories: an item whose categories worked as scored but which
+discriminated less or more than the other items was flagged in
+`r sl(0.5, 1000)` and `r sl(2, 1000)` of datasets at n = 1000, so item fit
+should be checked first. `RMitemCatFitPlot()` shows where an item departs.
+A misfitting item departs in every category, a category problem in one
+category or one pair of adjacent categories.
 :::
 
 ## Purpose {#sec-cfit-purpose}
@@ -207,6 +227,13 @@ listed above with ordered thresholds. This chapter studies a test of the
 scoring that does not depend on the threshold order, and plots that show
 where an item departs. Both are in easyRasch2: `RMitemCatFit()` for the test
 and `RMitemCatFitPlot()` for the plots.
+
+The test compares an item's category probabilities given the total score
+with the model. Any departure from the partial credit model changes these
+probabilities, so the test also responds to an item that misfits for other
+reasons, such as a slope that differs from that of the other items.
+@sec-cfit-slope shows how much, and @sec-cfit-discussion how to tell the two
+apart.
 
 ## Background {#sec-cfit-background}
 
@@ -342,8 +369,9 @@ out_share <- cal_ex |>
   summarise(share = mean(out), .groups = "drop")
 os <- function(it, ev) pct(out_share$share[out_share$item == it & out_share$event == ev])
 os_pcm <- out_share$share[!out_share$item %in% c("Q1", "Q2")]
-res_ex <- RMitemCatFitPlot(ex, type = "residuals", output = "dataframe")
-n_beyond <- tapply(abs(res_ex$z) > 1.96, res_ex$item, sum, na.rm = TRUE)
+res_ex <- RMitemCatFitPlot(ex, type = "residuals", fit = fit, output = "dataframe")
+n_out <- tapply(res_ex$z < res_ex$lower | res_ex$z > res_ex$upper, res_ex$item,
+                sum, na.rm = TRUE)
 n_cells <- tapply(!is.na(res_ex$z), res_ex$item, sum)
 rs_ex <- RMitemCatFitPlot(ex, type = "restscore", fit = fit, output = "dataframe")
 rs_out <- with(rs_ex, tapply(observed < lower | observed > upper, item, sum, na.rm = TRUE))
@@ -397,15 +425,19 @@ fits.
 ```{r fig-cfit-example-residuals}
 #| label: fig-cfit-example-residuals
 #| fig-height: 11
-#| fig-cap: "Standardised residuals of the category counts within five groups of total scores, from RMitemCatFitPlot(type = \"residuals\", fit = fit)."
+#| fig-cap: "Standardised residuals of the category counts within five groups of total scores, from RMitemCatFitPlot(type = \"residuals\", fit = fit). Grey boxes: pointwise 95% range of each residual in the simulated datasets."
 RMitemCatFitPlot(ex, type = "residuals", fit = fit)
 ```
 
 The residual plot (@fig-cfit-example-residuals) splits the respondents into
 groups of total scores. For Q1, category 2 is chosen more often than expected
 in the low score groups and category 1 in the high groups, with
-`r n_beyond["Q1"]` of `r n_cells["Q1"]` residuals beyond ±1.96, against
-`r rng(n_beyond[3:8], function(x) x)` per PCM item.
+`r n_out["Q1"]` of `r n_cells["Q1"]` residuals outside their range, against
+`r rng(n_out[3:8], function(x) x)` per PCM item. The range of each residual
+comes from the datasets that `RMitemCatFit()` simulated, since the residuals
+do not follow a standard normal distribution when the model holds
+(@sec-cfit-residual-ranges). Without `fit`, the plot shows the residuals
+alone.
 
 ```{r fig-cfit-example-adjacent}
 #| label: fig-cfit-example-adjacent
@@ -432,7 +464,11 @@ score minus the item's score) of the respondents in each category with its
 expected value. These are the statistics studied in @sec-cfit-categories. For
 Q1, `r rs_out["Q1"]` of the 10 statistics lie outside their range. The
 plot is most useful for "don't know" use, which shows as a wider spread of
-the rest score in the middle category (@sec-cfit-categories).
+the rest score in the middle category (@sec-cfit-categories). The pattern
+across categories also separates a category problem from a misfitting item.
+An item that discriminates less than the model expects raises the SD in
+every category and pulls the category means together (@sec-cfit-slope). A
+raised SD in one category points to that category.
 
 ## Simulation study {#sec-cfit-study}
 
@@ -716,6 +752,130 @@ interchangeable categories 1 and 2 and a step 2 that discriminated too much
 or too little through $X \ge 2$, and "don't know" use in the middle category
 through $X \ge 2$ and $X \ge 3$.
 
+### Reference ranges for the residual plot {#sec-cfit-residual-ranges}
+
+The residual plot divides observed minus expected counts by the binomial
+standard deviation $\sqrt{\sum_r n_r p_{rj}(1 - p_{rj})}$ over the total
+scores $r$ in a group, which treats the item parameters as known. They are
+estimated from the same counts, and the category counts are their sufficient
+statistics, so at the estimates the residuals of a category sum to zero over
+the $G$ score groups. The residuals therefore vary less than a standard
+normal, with an SD near $\sqrt{(G - 1)/G}$, and fixed lines at ±1.96 would
+mislead.
+
+**Design.** PCM data with $\theta \sim N(0, 1)$, n = 200, 500 and 1000,
+5 or 10 items with 3 or 5 categories, and `r rn$reps` datasets per cell
+(`r sum(rn$skipped)` of `r 12 * rn$reps` skipped for an empty category).
+Residuals were computed as the plot does, from the CML estimates, and from the
+generating thresholds, for 3, 5 and 10 groups of about equal size. Second,
+`r rb$settings$datasets` datasets (n = `r rb$settings$n`,
+`r rb$settings$k` items, `r rb$settings$m + 1` categories) were analysed with
+`RMitemCatFit()` (`r rb$settings$iterations` simulated datasets) and the
+residual plot with its simulated ranges, 5 groups.
+
+With the generating thresholds, `r rng(rn$by_cell$beyond_true, pct1)` of
+residuals per cell fell beyond ±1.96. With the estimates, as plotted, the share
+was `r rng(rn$by_cell$beyond_est[rn$by_cell$groups == 5], pct1)` with 5
+groups, `r rng(rn$by_cell$beyond_est[rn$by_cell$groups == 3], pct1)` with 3 and
+`r rng(rn$by_cell$beyond_est[rn$by_cell$groups == 10], pct1)` with 10
+(@fig-cfit-residual-null). In cells with fewer than 5 expected respondents the
+residual is skewed and almost only exceeds +1.96. The simulated ranges left
+`r pct1(rb$overall$below_range + rb$overall$above_range)` of residuals outside
+(`r pct1(rb$overall$below_range)` below, `r pct1(rb$overall$above_range)`
+above), against `r pct1(rb$overall$below_196 + rb$overall$above_196)` beyond
+±1.96 in the same cells (@tbl-cfit-residual-band). The plot therefore draws
+the simulated ranges, and no reference lines without them.
+
+```{r fig-cfit-residual-null}
+#| label: fig-cfit-residual-null
+#| fig-height: 3.8
+#| fig-cap: "Share of standardised residuals beyond ±1.96 when the PCM holds, by number of score groups and expected count in the cell, with the residual computed from the CML estimates (as plotted) and from the generating thresholds. Points: 5 and 10 items. Dotted line at 5%."
+rn$by_bin |>
+  select(groups, k, e_bin, beyond_est, beyond_true) |>
+  pivot_longer(c(beyond_est, beyond_true), names_to = "par", values_to = "share") |>
+  mutate(par = factor(c(beyond_est = "CML estimates",
+                        beyond_true = "Generating thresholds")[par],
+                      levels = c("CML estimates", "Generating thresholds")),
+         e_bin = factor(paste("Expected", sub("E ", "", e_bin)),
+                        levels = paste("Expected", c("< 5", "5-20", "> 20")))) |>
+  ggplot(aes(groups, share, colour = par, shape = par, linetype = par)) +
+  geom_hline(yintercept = 0.05, colour = "grey40", linetype = "dotted") +
+  stat_summary(fun = mean, geom = "line") +
+  geom_point(size = 2) +
+  facet_wrap(~ e_bin) +
+  scale_x_continuous(breaks = c(3, 5, 10)) +
+  scale_y_continuous(labels = function(x) paste0(100 * x, "%"), limits = c(0, NA)) +
+  scale_colour_manual(NULL, values = c("#0072B2", "#D55E00")) +
+  scale_shape_manual(NULL, values = c(16, 17)) +
+  scale_linetype_manual(NULL, values = c("solid", "42")) +
+  labs(x = "Score groups", y = "Beyond ±1.96") +
+  theme_bw() + theme(legend.position = "bottom")
+```
+
+### Item-level misfit {#sec-cfit-slope}
+
+Given the total score, the PCM fixes the probability of every category of an
+item. An item whose categories work as scored but which discriminates less or
+more than the others changes all of them, so the test and the plots respond
+to it too. A whole-item slope makes every step of the item flatter or
+steeper, while a category problem changes one or two steps. In the rest-score
+plot, a flatter item should spread each category over a wider range of total
+scores, which raises the rest-score SD in every category and pulls the
+category means together. A steeper item should do the reverse.
+
+**Design.** Ten items with five categories, $\theta \sim N(0, 1)$, n = 300 or
+1000, `r dr$settings$reps` datasets per cell. The focus item follows a
+generalised PCM with slope $a$ = 0.5, 1 or 2,
+$P(X = j \mid \theta) \propto \exp\{a(j\theta - \sum_{l \le j} \delta_l)\}$,
+with ordered thresholds centred at 0, and the other nine items the PCM. Each
+dataset was analysed with `RMitemCatFit()` (`r dr$settings$iterations`
+simulated datasets) and the rest-score plot.
+
+`RMitemCatFit()` flagged the focus item (corrected p < .05) at n = 300 in
+`r sl(0.5, 300)` of datasets with $a$ = 0.5 and `r sl(2, 300)` with $a$ = 2,
+and at n = 1000 in `r sl(0.5, 1000)` and `r sl(2, 1000)`
+(@tbl-cfit-slope-test). With $a$ = 1 it flagged `r sl(1, 300)` and
+`r sl(1, 1000)`. In the rest-score plot the direction was as expected in
+every category (@fig-cfit-slope). With $a$ = 0.5 the SD was above its
+expectation in all five categories, and the means were pulled together:
+categories 0 and 1 above their expectation, 3 and 4 below, the middle
+category unchanged. With $a$ = 2 the SD was below its expectation in all
+categories and the means spread out. The SD showed the slope at least as
+clearly as the mean. At n = 1000 and $a$ = 2, the SD of the middle category
+fell outside its range in `r pct(so(2, 1000, "sd", 2))` of datasets and its
+mean in `r pct(so(2, 1000, "mean", 2))`. The ranges are pointwise and
+uncorrected: with $a$ = 1, each statistic fell outside in
+`r rng(so(1, 300, "mean", 0:4) |> c(so(1, 300, "sd", 0:4), so(1, 1000, "mean", 0:4), so(1, 1000, "sd", 0:4)))`
+of datasets, so the plot shows the direction of a departure and is not a test
+of it (@tbl-cfit-slope).
+
+```{r fig-cfit-slope}
+#| label: fig-cfit-slope
+#| fig-height: 5
+#| fig-cap: "Rest score per category of the focus item, observed minus expected (top) and share of datasets outside the pointwise 95% range (bottom), for the mean and SD panels of the rest-score plot. Focus item slope a = 0.5, 1 (PCM) or 2, n = 1000, 10 items. Results for n = 300 are in the appendix."
+dr$by_cat |>
+  filter(n == 1000) |>
+  mutate(outside = above + below) |>
+  select(a, statistic, category, mean_diff, outside) |>
+  pivot_longer(c(mean_diff, outside), names_to = "measure", values_to = "value") |>
+  mutate(measure = factor(c(mean_diff = "Observed minus expected",
+                            outside = "Share outside range")[measure],
+                          levels = c("Observed minus expected", "Share outside range")),
+         statistic = factor(c(mean = "Rest-score mean", sd = "Rest-score SD")[statistic],
+                            levels = c("Rest-score mean", "Rest-score SD")),
+         a = factor(paste("a =", a), levels = paste("a =", c(0.5, 1, 2)))) |>
+  ggplot(aes(category, value, colour = a, shape = a, linetype = a)) +
+  geom_hline(yintercept = 0, colour = "grey40", linetype = "dotted") +
+  geom_line() +
+  geom_point(size = 2) +
+  facet_grid(measure ~ statistic, scales = "free_y") +
+  scale_colour_manual(NULL, values = c("#0072B2", "#000000", "#D55E00")) +
+  scale_shape_manual(NULL, values = c(16, 1, 17)) +
+  scale_linetype_manual(NULL, values = c("solid", "dotted", "42")) +
+  labs(x = "Category of the focus item", y = NULL) +
+  theme_bw() + theme(legend.position = "bottom")
+```
+
 ## Discussion {#sec-cfit-discussion}
 
 The categories of an item can fail to work as scored while the threshold
@@ -727,11 +887,26 @@ disordered thresholds, and detected swapped and interchangeable categories
 and steps that discriminate differently from the others. With its default
 correction across items, the family-wise rate stayed close to .05.
 
+A flag is not specific to the categories. The test compares an item's whole
+table of category probabilities given the total score with the model, and an
+item that misfits for other reasons changes that table as well. An item with
+ordered, distinct categories but a slope of 0.5 or 2 among PCM items was
+flagged in most datasets at n = 1000 (@sec-cfit-slope). The same will hold
+for an item in a locally dependent pair or one that taps a second dimension,
+although these were not studied here. Item fit should therefore be checked
+first, for example with conditional infit or the item-restscore association.
+A flag then points to the categories when the item otherwise fits, or when
+the departure lies in one step and not in all. The plots help to tell the
+two apart. A misfitting item departs in every category, in the same
+direction across the steps. A category problem is local: a sign reversal
+between two categories, a pair of categories whose share does not rise with
+the total score, or a raised rest-score SD in one category.
+
 `RMitemCatFitPlot()` shows where an item departs. The calibration plot points
 to the step concerned, the residual and adjacent-category plots show which
 categories are used by respondents with too low or too high scores, and the
-rest-score plot shows the mean and spread of the rest score in each category, the most
-sensitive view of "don't know" use.
+rest-score plot shows the mean and spread of the rest score in each category,
+the most sensitive view of "don't know" use and of an item's slope.
 
 Use and limits:
 
@@ -749,7 +924,12 @@ Use and limits:
   cannot be refitted. The test then conditions on every category being
   observed, as it was in the observed data.
 - **Pointwise bands.** The bands and intervals of `RMitemCatFitPlot()` are
-  pointwise, a guide to where to look and not a test.
+  pointwise, a guide to where to look and not a test. Their ends are extreme
+  quantiles of the simulated values, so with fewer than 1000 simulated
+  datasets they change with the seed.
+- **Other kinds of misfit.** Only a whole-item slope was studied as a
+  departure that does not concern the categories. Local dependence and
+  multidimensionality were not.
 
 ## Reproduction {#sec-cfit-reproduction}
 
@@ -773,6 +953,13 @@ not kept.
 - **Calibration test, B = 999.** `run_calibration_B999.R`, 81 min on 10
   cores. `summarise_calibration_B999.R` writes
   `calibration_b999_summary.rds`.
+
+- **Residual ranges and item slope.** These three scripts use the installed
+  easyRasch2 (1.4.0.9007), not the implementation above.
+  `residual_null_check.R` (under a minute on 4 cores) writes
+  `residual_null_summary.rds`, `residual_band_check.R` (3 min on 4 cores)
+  `residual_band_check.rds`, and `restscore_discrimination_check.R` (38 min
+  on 4 cores) `restscore_discr_summary.rds`.
 
 Seeds are fixed per cell, and the random-number streams depend on the number
 of cores, so a run with another number of cores gives other datasets.
@@ -877,4 +1064,46 @@ for (st in names(pal_stat)) {
                                st, " for categories 0 to 4 of the focus item.")))
   cat("\n\n")
 }
+```
+
+```{r tbl-cfit-residual-band}
+#| label: tbl-cfit-residual-band
+#| tbl-cap: "Residual plot when the PCM holds: share of residuals below and above the simulated pointwise 95% range and beyond ±1.96, by expected count in the cell. 5 score groups."
+rbind(cbind(e_bin = "All", rb$overall), rb$by_bin) |>
+  transmute(`Expected count` = sub("E ", "", e_bin), Cells = cells,
+            `Below range` = pct1(below_range), `Above range` = pct1(above_range),
+            `Below −1.96` = pct1(below_196), `Above +1.96` = pct1(above_196)) |>
+  kable(align = "r", row.names = FALSE)
+```
+
+```{r tbl-cfit-residual-null}
+#| label: tbl-cfit-residual-null
+#| tbl-cap: "Standardised residuals when the PCM holds: share beyond ±1.96 and SD, from the CML estimates (as plotted) and from the generating thresholds, by number of score groups (G), sample size, number of items (k) and categories."
+rn$by_cell |>
+  arrange(groups, k, m, n) |>
+  transmute(G = groups, n, k, Categories = m + 1, Cells = cells,
+            `Beyond, est.` = pct1(beyond_est), `Beyond, true` = pct1(beyond_true),
+            `SD, est.` = f2(sd_est), `SD, true` = f2(sd_true)) |>
+  kable(align = "r", row.names = FALSE)
+```
+
+```{r tbl-cfit-slope-test}
+#| label: tbl-cfit-slope-test
+#| tbl-cap: "RMitemCatFit() with a focus item of slope a among PCM items: share of datasets with the focus item flagged (corrected p < .05) and with any other item flagged. 10 items, 5 categories."
+dr$by_cell |>
+  arrange(a, n) |>
+  transmute(a, n, Datasets = reps, `Focus item` = pct(focus_flagged),
+            `Any other item` = pct(other_flagged)) |>
+  kable(align = "r", row.names = FALSE)
+```
+
+```{r tbl-cfit-slope}
+#| label: tbl-cfit-slope
+#| tbl-cap: "Rest-score plot with a focus item of slope a: observed minus expected mean and SD of the rest score per category (average over datasets), and the share of datasets above and below the pointwise 95% range."
+dr$by_cat |>
+  arrange(a, n, statistic, category) |>
+  transmute(a, n, Statistic = c(mean = "Mean", sd = "SD")[statistic],
+            Category = category, `Obs. minus exp.` = f2(mean_diff),
+            Above = pct(above), Below = pct(below)) |>
+  kable(align = "r", row.names = FALSE)
 ```
