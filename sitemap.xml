@@ -2,42 +2,46 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://pgmj.github.io/rasch_book/index.html</loc>
-    <lastmod>2026-11-23T09:34:09.957Z</lastmod>
+    <lastmod>2026-12-04T13:44:32.122Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/restscore-asymptotic-null.html</loc>
-    <lastmod>2026-11-23T09:34:09.956Z</lastmod>
+    <lastmod>2026-12-04T13:44:32.117Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/sx2-infit.html</loc>
-    <lastmod>2026-11-23T09:34:09.957Z</lastmod>
+    <lastmod>2026-12-04T13:44:32.118Z</lastmod>
+  </url>
+  <url>
+    <loc>https://pgmj.github.io/rasch_book/chapters/infit-mi.html</loc>
+    <lastmod>2026-12-04T13:44:32.117Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/category-fit.html</loc>
-    <lastmod>2026-11-23T09:34:09.956Z</lastmod>
+    <lastmod>2026-12-04T13:44:32.117Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/ttest-protocol-exact-null.html</loc>
-    <lastmod>2026-11-23T09:34:09.957Z</lastmod>
+    <lastmod>2026-12-04T13:44:32.118Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/dif-anchor-tests.html</loc>
-    <lastmod>2026-11-23T09:34:09.956Z</lastmod>
+    <lastmod>2026-12-04T13:44:32.117Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/dif-impact.html</loc>
-    <lastmod>2026-11-23T09:34:09.956Z</lastmod>
+    <lastmod>2026-12-04T13:44:32.117Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/rci-exact-null.html</loc>
-    <lastmod>2026-11-23T09:34:09.956Z</lastmod>
+    <lastmod>2026-12-04T13:44:32.117Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/presentations.html</loc>
-    <lastmod>2026-11-23T09:34:09.957Z</lastmod>
+    <lastmod>2026-12-04T13:44:32.122Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/references.html</loc>
-    <lastmod>2026-11-23T09:34:09.957Z</lastmod>
+    <lastmod>2026-12-04T13:44:32.122Z</lastmod>
   </url>
 </urlset>
