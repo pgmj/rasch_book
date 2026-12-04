@@ -3,7 +3,7 @@ title: "Do the response categories work as scored?"
 subtitle: "A test and four plots of category functioning given the total score, with RMitemCatFit() and RMitemCatFitPlot()"
 author: "Magnus Johansson"
 date: 2026-11-19
-date-modified: 2026-11-19
+date-modified: 2026-11-23
 ---
 
 ```{r common}
@@ -42,6 +42,10 @@ b999 <- readRDS(file.path(RES, "calibration_b999_summary.rds"))$strict
 rn <- readRDS(file.path(RES, "residual_null_summary.rds"))
 rb <- readRDS(file.path(RES, "residual_band_check.rds"))
 dr <- readRDS(file.path(RES, "restscore_discr_summary.rds"))
+# Item misfit that is not about the categories: both tests on every dataset.
+sp <- readRDS(file.path(RES, "specificity_summary.rds"))
+sr <- sp$rates
+sf <- sp$focus_items
 
 cond_labels <- c(
   A0_pcm_ordered    = "PCM, ordered",
@@ -161,6 +165,41 @@ pw_rng <- function(cnd, tst = "Calibration test") rng(pow$rate[pow$cond == cnd &
 pa <- function(cnd, nn, kk) pct(pow_adj$adj[pow_adj$cond == cnd & pow_adj$n == nn & pow_adj$k == kk])
 pa_rng <- function(cnd) rng(pow_adj$adj[pow_adj$cond == cnd])
 b9 <- function(cnd, col) b999[[col]][b999$cond == cnd]
+# Specificity run
+nuis <- c("U_multi_r75", "U_slope_055", "O_ld_d1", "O_slope_16")
+spec_labels <- c(cond_labels,
+  U_multi_r75 = "Second dimension, r = .75",
+  U_slope_055 = "Slope 0.55",
+  O_ld_d1     = "Response dependence, d = 1",
+  O_slope_16  = "Slope 1.6")
+slab <- function(x) factor(spec_labels[as.character(x)], levels = spec_labels)
+sv <- function(col, cnd) sr[[col]][sr$cond %in% cnd]
+f2i <- function(x) sprintf("%.2f", x)  # infit keeps its leading zero
+# Flags by RMitemCatFit() on the focus item: how many, and how many without
+# an infit flag, pooled over cells.
+cat_alone_n <- function(cnd) {
+  d <- sf[sf$cond %in% cnd, ]
+  c(alone = sum(d$cat_flag & !d$inf_flag), flags = sum(d$cat_flag),
+    datasets = nrow(d))
+}
+cat_alone <- function(cnd) {
+  x <- cat_alone_n(cnd)
+  x[["alone"]] / x[["flags"]]
+}
+# Among datasets with the focus item flagged by RMitemCatFit(): share with
+# one event, or two or more, at uncorrected p < .05.
+ev_share <- function(cnd, one = TRUE) {
+  d <- sf[sf$cond %in% cnd & sf$cat_flag, ]
+  if (one) mean(d$events == 1) else mean(d$events >= 2)
+}
+cat_conds <- c("SWAP_1_2", "S_outer_a0", "S_inner_a0", "S_inner_a2")
+# Agreement with the calibration run, which used other datasets.
+spec_vs_main <- cal_items |>
+  filter(!null, item == 1, n %in% c(250, 500)) |>
+  group_by(cond, n, k) |>
+  summarise(main = mean(padj < alpha), .groups = "drop") |>
+  inner_join(select(sr, cond, n, k, catfit), by = c("cond", "n", "k")) |>
+  mutate(diff = catfit - main)
 ```
 
 ::: {.callout-note appearance="simple" icon=false}
@@ -169,7 +208,8 @@ b9 <- function(cnd, col) b999[[col]][b999$cond == cnd]
 **Status:** draft<br>
 **Simulated:** the category statistics on 2026-11-17, the calibration test on
 2026-11-18 and 2026-11-19, the residual ranges and the item slope on
-2026-11-20, with psychotools 0.7-6 and R 4.6.1. The example in
+2026-11-20, item misfit against category problems on 2026-11-23, with
+psychotools 0.7-6 and R 4.6.1. The example in
 @sec-cfit-example is computed when the chapter is rendered, with
 `r computed_with()`.<br>
 **Cite as:** Johansson, M. (2026). Do the response categories work as scored?
@@ -201,12 +241,13 @@ test of threshold order flagged in at most
 of these datasets. With disordered thresholds and the PCM true, the Wald test
 flagged `r rng(idx$wald[idx$cond == "A1_pcm_disordered"])` of datasets and
 `RMitemCatFit()` close to its nominal rate. A flag is not specific to the
-categories: an item whose categories worked as scored but which
-discriminated less or more than the other items was flagged in
-`r sl(0.5, 1000)` and `r sl(2, 1000)` of datasets at n = 1000, so item fit
-should be checked first. `RMitemCatFitPlot()` shows where an item departs.
-A misfitting item departs in every category, a category problem in one
-category or one pair of adjacent categories.
+categories. An underfitting item whose categories worked as scored was
+flagged in up to `r pct(max(sv("catfit", c("U_multi_r75", "U_slope_055"))))`
+of datasets at n = 500, and category problems often made the item underfit
+as well. An overfitting item was rarely flagged. A flag should be read
+together with item fit: on an item that fits, it points to the categories,
+and on an underfitting item, the number of steps that depart helps tell the
+two causes apart. `RMitemCatFitPlot()` shows where an item departs.
 :::
 
 ## Purpose {#sec-cfit-purpose}
@@ -232,8 +273,8 @@ The test compares an item's category probabilities given the total score
 with the model. Any departure from the partial credit model changes these
 probabilities, so the test also responds to an item that misfits for other
 reasons, such as a slope that differs from that of the other items.
-@sec-cfit-slope shows how much, and @sec-cfit-discussion how to tell the two
-apart.
+@sec-cfit-slope and @sec-cfit-specificity show how much, and how to tell the
+two apart.
 
 ## Background {#sec-cfit-background}
 
@@ -348,7 +389,7 @@ In these data the threshold estimates of every item are
 Q2 look like those of the PCM items. Nothing in this plot shows that two of
 the items do not work as scored.
 
-```{r fig-cfit-example-catprob}
+```{r}
 #| label: fig-cfit-example-catprob
 #| fig-height: 7
 #| fig-cap: "Category probability curves of the example data, from RMitemCatProb(). The thresholds of every item, including Q1 and Q2, are estimated in order."
@@ -407,7 +448,7 @@ The calibration plot (@fig-cfit-example-calibration) shows each item's
 corrected p under its label when the result of `RMitemCatFit()` is passed as
 `fit`, so the simulations are not repeated.
 
-```{r fig-cfit-example-calibration}
+```{r}
 #| label: fig-cfit-example-calibration
 #| fig-height: 11
 #| fig-cap: "Calibration plot of the example data, from RMitemCatFitPlot(type = \"calibration\", fit = fit). One row per item, one column per cumulative event. Under each item label: its p corrected across items."
@@ -422,7 +463,7 @@ outside. The band is pointwise, so with many points some fall outside it when
 the model holds, and the plot shows where to look rather than whether an item
 fits.
 
-```{r fig-cfit-example-residuals}
+```{r}
 #| label: fig-cfit-example-residuals
 #| fig-height: 11
 #| fig-cap: "Standardised residuals of the category counts within five groups of total scores, from RMitemCatFitPlot(type = \"residuals\", fit = fit). Grey boxes: pointwise 95% range of each residual in the simulated datasets."
@@ -439,7 +480,7 @@ do not follow a standard normal distribution when the model holds
 (@sec-cfit-residual-ranges). Without `fit`, the plot shows the residuals
 alone.
 
-```{r fig-cfit-example-adjacent}
+```{r}
 #| label: fig-cfit-example-adjacent
 #| fig-height: 11
 #| fig-cap: "Share of respondents in the upper of two adjacent categories at each total score, among respondents in either, from RMitemCatFitPlot(type = \"adjacent\", fit = fit). Line: expected under the PCM. Band: pointwise 95% binomial range."
@@ -452,7 +493,7 @@ among respondents in categories 1 or 2 falls instead. For Q2 the share in
 category 1 among respondents in 0 or 1 rises with the score, but at about
 `r sprintf("%.0f%%", 100 * q2_ratio)` of the expected slope.
 
-```{r fig-cfit-example-restscore}
+```{r}
 #| label: fig-cfit-example-restscore
 #| fig-height: 11
 #| fig-cap: "Rest-score mean and SD per category, observed minus expected, against the pointwise 95% range in the simulated datasets, from RMitemCatFitPlot(type = \"restscore\", fit = fit)."
@@ -539,7 +580,7 @@ sufficient for a response scale that does not work as scored.
 
 ### Per-category statistics {#sec-cfit-categories}
 
-```{r fig-cfit-cat-null}
+```{r}
 #| label: fig-cfit-cat-null
 #| fig-height: 7.5
 #| fig-cap: "Rejection rate at .05 of each per-category statistic when the PCM holds, by condition and number of items (rows) and sample size (columns). The grey band is .05 plus or minus two Monte Carlo SEs."
@@ -563,7 +604,7 @@ rejected in `r rng(c(rej$rate[rej$null], idx$index[idx$null]), f3)` of
 datasets per cell, a little under .05 on average (@fig-cfit-cat-null). The
 same held with disordered thresholds.
 
-```{r fig-cfit-cat-power}
+```{r}
 #| label: fig-cfit-cat-power
 #| fig-height: 8
 #| fig-cap: "Rejection rate at .05 of each per-category statistic at n = 500 and k = 10, by condition. Dotted line at .05."
@@ -613,7 +654,7 @@ shows them, and the calibration test serves as the single test per item.
 
 ### The calibration test when the PCM holds {#sec-cfit-cal-null}
 
-```{r fig-cfit-cal-null}
+```{r}
 #| label: fig-cfit-cal-null
 #| fig-height: 5
 #| fig-cap: "Share of item p-values at or below α when the PCM holds, over all items of every dataset, by condition (rows), sample size (columns) and number of items. Points at α = .01, .025, .05 and .10. Dotted diagonal: a calibrated p-value. B = 199."
@@ -669,7 +710,7 @@ raise the rate, and the `r f3(fw_top$fw)` is most likely chance.
 
 ### Detection {#sec-cfit-cal-power}
 
-```{r fig-cfit-cal-power}
+```{r}
 #| label: fig-cfit-cal-power
 #| fig-height: 7
 #| fig-cap: "Rejection rate at .05 for the focus item of the calibration test (item p before the correction across items) and of the item index, by condition, sample size and number of items. The two tests were run on different datasets from the same conditions. Dotted line at .05."
@@ -725,7 +766,7 @@ focus item departed from the PCM, at least one of the other items was flagged
 after the correction in at most `r pct(max(other_adj$rate))` of datasets per
 cell.
 
-```{r fig-cfit-cal-events}
+```{r}
 #| label: fig-cfit-cal-events
 #| fig-height: 6
 #| fig-cap: "Rejection rate at .05 of the p for each cumulative event of the focus item at n = 1000 and k = 10, by condition. Dotted line at .05."
@@ -786,7 +827,7 @@ above), against `r pct1(rb$overall$below_196 + rb$overall$above_196)` beyond
 ±1.96 in the same cells (@tbl-cfit-residual-band). The plot therefore draws
 the simulated ranges, and no reference lines without them.
 
-```{r fig-cfit-residual-null}
+```{r}
 #| label: fig-cfit-residual-null
 #| fig-height: 3.8
 #| fig-cap: "Share of standardised residuals beyond ±1.96 when the PCM holds, by number of score groups and expected count in the cell, with the residual computed from the CML estimates (as plotted) and from the generating thresholds. Points: 5 and 10 items. Dotted line at 5%."
@@ -849,7 +890,7 @@ uncorrected: with $a$ = 1, each statistic fell outside in
 of datasets, so the plot shows the direction of a departure and is not a test
 of it (@tbl-cfit-slope).
 
-```{r fig-cfit-slope}
+```{r}
 #| label: fig-cfit-slope
 #| fig-height: 5
 #| fig-cap: "Rest score per category of the focus item, observed minus expected (top) and share of datasets outside the pointwise 95% range (bottom), for the mean and SD panels of the rest-score plot. Focus item slope a = 0.5, 1 (PCM) or 2, n = 1000, 10 items. Results for n = 300 are in the appendix."
@@ -876,6 +917,132 @@ dr$by_cat |>
   theme_bw() + theme(legend.position = "bottom")
 ```
 
+### Item misfit or a category problem {#sec-cfit-specificity}
+
+An item can misfit the PCM while its categories work as scored, for example
+because it taps a second dimension or depends on another item. This section
+asks how often `RMitemCatFit()` flags such items, and whether conditional
+infit separates them from category problems.
+
+**Design.** The design of @sec-cfit-design at n = 250 and 500 with 5 and 10
+items, with all its conditions and four more. In the four, the categories of
+the focus item work as scored and the item misfits in another way:
+
+- **Second dimension.** The focus item follows the PCM in $\theta_2$, which
+  correlates .75 with $\theta$.
+- **Low slope.** Generalised PCM with slope 0.55.
+- **Response dependence.** The location of the focus item is shifted by
+  $d\,z$ with $d$ = 1 and $z = (2x_p - m)/m$, where $x_p$ is the response to
+  the other item nearest location 0.
+- **High slope.** Generalised PCM with slope 1.6.
+
+The levels were set so that the focus item's conditional infit matched the
+misfit of the underfitting and overfitting items in the PHQ-9 responses
+included in easyRasch2 (`phq9`, 600 respondents, 9 items with four
+categories), about 1.28 and 0.83. Mean infit of the focus item was
+`r f2i(min(sv("mean_infit", nuis[1:2])))` to
+`r f2i(max(sv("mean_infit", nuis[1:2])))` in the two underfit conditions and
+`r f2i(min(sv("mean_infit", nuis[3:4])))` to
+`r f2i(max(sv("mean_infit", nuis[3:4])))` in the two overfit conditions.
+
+Every dataset got both tests. `RMitemCatFit()` as in @sec-cfit-cal-power,
+with the correction across items. Conditional infit from `RMitemInfit()`,
+with p-values from one reference set per sample size, number of items and
+focus-item thresholds: 1000 datasets simulated from the PCM at the
+generating parameters. Each item's infit was studentised by the mean and SD
+of the observed and reference values together and tested two-sided, with
+the Westfall-Young step-down across items. `RMitemInfit()` itself simulates
+at the estimated parameters, so its rates can differ from those here. Cells
+where the PCM holds have 500 datasets and the others 200, and
+`r format(sum(sp$skipped$used), big.mark = ",")` of
+`r format(sum(sp$skipped$reps), big.mark = ",")` datasets could be fitted.
+An item counts as flagged when its corrected p is below .05. The rates of
+`RMitemCatFit()` for the conditions shared with @sec-cfit-cal-power, from new
+datasets, differed from those there by at most
+`r round(100 * max(abs(spec_vs_main$diff)))` percentage points, about two
+Monte Carlo SEs, in `r nrow(spec_vs_main)` cells.
+
+When the PCM held, infit flagged the focus item in
+`r rng(sv("infit", c("A0_pcm_ordered", "A1_pcm_disordered")), pct1)` of
+datasets and `RMitemCatFit()` in
+`r rng(sv("catfit", c("A0_pcm_ordered", "A1_pcm_disordered")), pct1)`. Some
+other item was flagged in
+`r rng(sv("infit_any_other", c("A0_pcm_ordered", "A1_pcm_disordered")), pct1)`
+(infit) and
+`r rng(sv("catfit_any_other", c("A0_pcm_ordered", "A1_pcm_disordered")), pct1)`
+(`RMitemCatFit()`) of datasets.
+
+`RMitemCatFit()` rarely flagged an overfitting item (@fig-cfit-specificity):
+`r rng(sv("catfit", "O_ld_d1"), pct1)` of datasets under response dependence
+and `r rng(sv("catfit", "O_slope_16"), pct1)` under slope 1.6, against
+`r rng(sv("infit", "O_ld_d1"))` and `r rng(sv("infit", "O_slope_16"))` for
+infit. It flagged an underfitting item more often, in
+`r rng(sv("catfit", "U_multi_r75"))` of datasets with a second dimension and
+`r rng(sv("catfit", "U_slope_055"))` with slope 0.55, more often with larger
+samples and more items. Infit flagged the same items in
+`r rng(sv("infit", "U_multi_r75"))` and `r rng(sv("infit", "U_slope_055"))`.
+Over the four conditions, `RMitemCatFit()` flagged the focus item in
+`r cat_alone_n(nuis)[["flags"]]` of
+`r format(cat_alone_n(nuis)[["datasets"]], big.mark = ",")` datasets, and
+infit did not flag it in `r cat_alone_n(nuis)[["alone"]]` of these.
+
+The category problems also made the item underfit. Infit flagged it in
+`r rng(sv("infit", "SWAP_1_2"))` of datasets with swapped categories, in
+`r rng(sv("infit", "S_inner_a0"))` with categories 1 and 2 interchangeable
+and in `r rng(sv("infit", "S_outer_a0"))` with categories 0 and 1
+interchangeable. Unlike the item misfit conditions, these gave many flags
+from `RMitemCatFit()` alone: `r pct(cat_alone("SWAP_1_2"))` of its flags
+with swapped categories, `r pct(cat_alone("S_outer_a0"))` with categories 0
+and 1 interchangeable and `r pct(cat_alone("S_inner_a0"))` with categories
+1 and 2 interchangeable had no infit flag.
+
+Where the item departs also differed. Among flagged datasets, the item with
+slope 0.55 departed (uncorrected p < .05) in two or more steps in
+`r pct(ev_share("U_slope_055", FALSE))` and the item with a second dimension
+in `r pct(ev_share("U_multi_r75", FALSE))`, mostly in the middle steps
+$X \ge 2$ and $X \ge 3$. The category problems, swapped or interchangeable
+categories and a step with a different discrimination, departed in a single
+step in `r rng(sapply(cat_conds, ev_share))`.
+
+Under the extreme response style every item departs, and infit flagged some
+other item in `r rng(sv("infit_any_other", "ERS_30"), pct1)` of datasets.
+Under response dependence the partner item departs as well, and infit
+flagged some other item in `r rng(sv("infit_any_other", "O_ld_d1"), pct1)`.
+Rates for every cell are in @tbl-cfit-specificity and
+@tbl-cfit-specificity-other.
+
+```{r}
+#| label: fig-cfit-specificity
+#| fig-height: 7
+#| fig-cap: "Focus item flagged (corrected p < .05) by RMitemCatFit() only, by both tests, or by conditional infit only, per condition and cell. Top: the categories do not work as scored. Bottom: the categories work as scored and the item misfits in another way."
+sr |>
+  filter(!null) |>
+  mutate(Condition = slab(cond),
+         group = factor(ifelse(cond %in% nuis, "Item misfit", "Categories"),
+                        levels = c("Categories", "Item misfit")),
+         cell = factor(sprintf("n = %d, k = %d", n, k),
+                       levels = sprintf("n = %d, k = %d", rep(c(250, 500), 2),
+                                        rep(c(5, 10), each = 2)))) |>
+  select(Condition, group, cell, `RMitemCatFit() only` = catfit_only,
+         Both = both, `Infit only` = infit_only) |>
+  pivot_longer(c(`RMitemCatFit() only`, Both, `Infit only`),
+               names_to = "pattern", values_to = "rate") |>
+  mutate(pattern = factor(pattern, levels = c("RMitemCatFit() only", "Both",
+                                              "Infit only")),
+         Condition = factor(Condition, levels = rev(levels(Condition)))) |>
+  ggplot(aes(rate, Condition, colour = pattern, shape = pattern)) +
+  geom_point(size = 2) +
+  facet_grid(group ~ cell, scales = "free_y", space = "free_y") +
+  scale_colour_manual(NULL, values = c("#0072B2", "#000000", "#D55E00")) +
+  scale_shape_manual(NULL, values = c(16, 15, 2)) +
+  scale_x_continuous(limits = c(0, 1), breaks = c(0, .5, 1),
+                     labels = c("0", ".5", "1")) +
+  labs(x = "Share of datasets", y = NULL) +
+  theme_bw() +
+  theme(legend.position = "bottom", strip.text = element_text(size = 8),
+        panel.spacing.x = unit(0.8, "lines"))
+```
+
 ## Discussion {#sec-cfit-discussion}
 
 The categories of an item can fail to work as scored while the threshold
@@ -891,16 +1058,28 @@ A flag is not specific to the categories. The test compares an item's whole
 table of category probabilities given the total score with the model, and an
 item that misfits for other reasons changes that table as well. An item with
 ordered, distinct categories but a slope of 0.5 or 2 among PCM items was
-flagged in most datasets at n = 1000 (@sec-cfit-slope). The same will hold
-for an item in a locally dependent pair or one that taps a second dimension,
-although these were not studied here. Item fit should therefore be checked
-first, for example with conditional infit or the item-restscore association.
-A flag then points to the categories when the item otherwise fits, or when
-the departure lies in one step and not in all. The plots help to tell the
-two apart. A misfitting item departs in every category, in the same
-direction across the steps. A category problem is local: a sign reversal
-between two categories, a pair of categories whose share does not rise with
-the total score, or a raised rest-score SD in one category.
+flagged in most datasets at n = 1000 (@sec-cfit-slope). At n = 250 and 500,
+an underfitting item with a low slope or a second dimension was flagged in up
+to about a third of datasets, and an overfitting item with a high slope or
+response dependence rarely (@sec-cfit-specificity). The category problems,
+in turn, often made the item underfit. A flag should therefore be read
+together with item fit, for example conditional infit:
+
+- **On an item that fits,** a flag points to the categories. The item
+  misfit conditions almost never produced this pattern, and the category
+  conditions often did.
+- **On an underfitting item,** a flag can come from the item as a whole or
+  from its categories. Setting it aside as an item problem would miss most
+  swapped categories, which made the item underfit in most datasets. The
+  number of steps that depart helps: two or more, mostly the middle ones,
+  for a low slope or a second dimension, and one for a category problem.
+  This is a tendency, and a single dataset can show either pattern for
+  either cause.
+
+The plots help in the same way. An item that discriminates too little
+raises the rest-score SD in every category. A category problem is local: a
+sign reversal between two categories, a pair of categories whose share does
+not rise with the total score, or a raised rest-score SD in one category.
 
 `RMitemCatFitPlot()` shows where an item departs. The calibration plot points
 to the step concerned, the residual and adjacent-category plots show which
@@ -927,9 +1106,14 @@ Use and limits:
   pointwise, a guide to where to look and not a test. Their ends are extreme
   quantiles of the simulated values, so with fewer than 1000 simulated
   datasets they change with the seed.
-- **Other kinds of misfit.** Only a whole-item slope was studied as a
-  departure that does not concern the categories. Local dependence and
-  multidimensionality were not.
+- **Other kinds of misfit.** Item misfit that does not concern the
+  categories was studied with a whole-item slope, a second dimension and
+  response dependence, one level each at n up to 500 (and the slope alone
+  at n = 1000). Larger departures, larger samples and items that misfit in
+  more than one way were not studied.
+- **Infit reference.** The infit p-values in @sec-cfit-specificity come
+  from datasets simulated at the generating parameters, not from the
+  simulation at the estimates that `RMitemInfit()` uses.
 
 ## Reproduction {#sec-cfit-reproduction}
 
@@ -961,12 +1145,22 @@ not kept.
   `residual_band_check.rds`, and `restscore_discrimination_check.R` (38 min
   on 4 cores) `restscore_discr_summary.rds`.
 
+- **Item misfit or a category problem.** `infit_calibration_stylised.R`
+  chose the levels of the four item misfit conditions (100 datasets per
+  level, `infit_calibration_stylised.rds`). `run_specificity_study.R`
+  (functions in `specificity_functions.R`) runs both tests on every
+  dataset, about 2 h 20 min on 10 cores with the number of cores set by the
+  environment variable `CORES`. `summarise_specificity.R` writes
+  `specificity_summary.rds`. These scripts use the implementation above for
+  `RMitemCatFit()` and the installed easyRasch2 (1.4.0.9007) for
+  `RMitemInfit()`.
+
 Seeds are fixed per cell, and the random-number streams depend on the number
 of cores, so a run with another number of cores gives other datasets.
 
 ## Appendix: result tables {#sec-cfit-appendix}
 
-```{r tbl-cfit-example}
+```{r}
 #| label: tbl-cfit-example
 #| tbl-cap: "RMitemCatFit() on the example data: p for each cumulative event, the item p and the item p corrected across items (Westfall-Young)."
 fp <- easyRasch2:::.format_p_table
@@ -978,7 +1172,7 @@ tb |>
   kable()
 ```
 
-```{r tbl-cfit-evaluable}
+```{r}
 #| label: tbl-cfit-evaluable
 #| tbl-cap: "Datasets per sample size and number of items in the study of the per-category statistics, all conditions together."
 d |>
@@ -991,7 +1185,7 @@ d |>
   kable()
 ```
 
-```{r tbl-cfit-thresholds}
+```{r}
 #| label: tbl-cfit-thresholds
 #| tbl-cap: "Mean CML threshold estimates of the focus item at n = 1000 and k = 10, and the rejection rate of the Wald test of threshold order."
 ok |>
@@ -1001,7 +1195,7 @@ ok |>
   kable(digits = 2)
 ```
 
-```{r tbl-cfit-calibration}
+```{r}
 #| label: tbl-cfit-calibration
 #| tbl-cap: "Rejection rate at .05 for the focus item: calibration test (item p before the correction) and the p for each cumulative event, item index, and the Wald test of threshold order. The calibration test and the other two were run on different datasets."
 cal_items |>
@@ -1022,7 +1216,7 @@ cal_items |>
   kable(digits = 2)
 ```
 
-```{r tbl-cfit-cal-null}
+```{r}
 #| label: tbl-cfit-cal-null
 #| tbl-cap: "Calibration test when the PCM holds (B = 199): rejection rate of the item p over all items at .01 and .05, and the share of datasets with at least one item flagged after the Westfall-Young correction (family-wise rate)."
 null_cell |>
@@ -1034,7 +1228,7 @@ null_cell |>
   kable(digits = 3)
 ```
 
-```{r tbl-cfit-cal-adj}
+```{r}
 #| label: tbl-cfit-cal-adj
 #| tbl-cap: "Calibration test: rejection rate at .05 for the focus item before and after the Westfall-Young correction across items (B = 99), and the share of datasets with at least one of the other items flagged after the correction."
 pow |>
@@ -1066,7 +1260,7 @@ for (st in names(pal_stat)) {
 }
 ```
 
-```{r tbl-cfit-residual-band}
+```{r}
 #| label: tbl-cfit-residual-band
 #| tbl-cap: "Residual plot when the PCM holds: share of residuals below and above the simulated pointwise 95% range and beyond ±1.96, by expected count in the cell. 5 score groups."
 rbind(cbind(e_bin = "All", rb$overall), rb$by_bin) |>
@@ -1076,7 +1270,7 @@ rbind(cbind(e_bin = "All", rb$overall), rb$by_bin) |>
   kable(align = "r", row.names = FALSE)
 ```
 
-```{r tbl-cfit-residual-null}
+```{r}
 #| label: tbl-cfit-residual-null
 #| tbl-cap: "Standardised residuals when the PCM holds: share beyond ±1.96 and SD, from the CML estimates (as plotted) and from the generating thresholds, by number of score groups (G), sample size, number of items (k) and categories."
 rn$by_cell |>
@@ -1087,7 +1281,7 @@ rn$by_cell |>
   kable(align = "r", row.names = FALSE)
 ```
 
-```{r tbl-cfit-slope-test}
+```{r}
 #| label: tbl-cfit-slope-test
 #| tbl-cap: "RMitemCatFit() with a focus item of slope a among PCM items: share of datasets with the focus item flagged (corrected p < .05) and with any other item flagged. 10 items, 5 categories."
 dr$by_cell |>
@@ -1097,7 +1291,7 @@ dr$by_cell |>
   kable(align = "r", row.names = FALSE)
 ```
 
-```{r tbl-cfit-slope}
+```{r}
 #| label: tbl-cfit-slope
 #| tbl-cap: "Rest-score plot with a focus item of slope a: observed minus expected mean and SD of the rest score per category (average over datasets), and the share of datasets above and below the pointwise 95% range."
 dr$by_cat |>
@@ -1106,4 +1300,29 @@ dr$by_cat |>
             Category = category, `Obs. minus exp.` = f2(mean_diff),
             Above = pct(above), Below = pct(below)) |>
   kable(align = "r", row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-cfit-specificity
+#| tbl-cap: "Focus item flagged (corrected p < .05) by conditional infit above 1 and below 1, by RMitemCatFit(), by both, and by RMitemCatFit() only, per condition and cell."
+sr |>
+  mutate(Condition = slab(cond), Cell = sprintf("n = %d, k = %d", n, k)) |>
+  arrange(Condition, k, n) |>
+  transmute(Condition, Cell, `Infit > 1` = pct1(infit_under),
+            `Infit < 1` = pct1(infit_over), `RMitemCatFit()` = pct1(catfit),
+            Both = pct1(both), `RMitemCatFit() only` = pct1(catfit_only)) |>
+  kable(align = "llrrrrr", row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-cfit-specificity-other
+#| tbl-cap: "Datasets used, share of datasets with some other item flagged by conditional infit and by RMitemCatFit(), and the focus item's mean infit, per condition and cell."
+sr |>
+  mutate(Condition = slab(cond), Cell = sprintf("n = %d, k = %d", n, k)) |>
+  arrange(Condition, k, n) |>
+  transmute(Condition, Cell, Datasets = datasets,
+            `Other item, infit` = pct1(infit_any_other),
+            `Other item, RMitemCatFit()` = pct1(catfit_any_other),
+            `Mean infit` = f2i(mean_infit)) |>
+  kable(align = "llrrrr", row.names = FALSE)
 ```

@@ -13,4 +13,5 @@ Rplots.pdf
 results/**/*cells*/
 results/**/*smoke*
 results/**/*.log
+results/category-fit/spec_infit_ref/
 *_cache/

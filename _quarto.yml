@@ -34,6 +34,7 @@ book:
       chapters:
         - chapters/restscore-asymptotic-null.qmd
         - chapters/sx2-infit.qmd
+        - chapters/infit-mi.qmd
     - part: "Ordered response categories"
       chapters:
         - chapters/category-fit.qmd
