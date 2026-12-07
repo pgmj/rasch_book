@@ -1,14 +1,60 @@
 ---
 title: "An exact null for the Rasch change index"
-subtitle: "Why the RCI critical value is not 1.96, and how to compute it without simulating"
+subtitle: "Why the RCI critical value is not 1.96, how to compute it without simulating, and whose error rate it controls"
 author: "Magnus Johansson"
 date: 2026-10-04
-date-modified: 2026-10-04
+date-modified: 2026-12-07
 ---
 
 ```{r setup}
 #| include: false
 source("_common.R")
+
+# Exact quantities from scripts/rci/numbers.R (seconds to rerun), simulation
+# results from scripts/rci/plugin_itemest.R and scripts/rci/validation.R
+# (host runs). See @sec-rci-reproduction.
+RES <- "results/rci"
+nu <- readRDS(file.path(RES, "numbers.rds"))
+pie <- readRDS(file.path(RES, "plugin_itemest.rds"))
+val <- readRDS(file.path(RES, "validation.rds"))
+
+pct <- function(x, d = 1) formatC(100 * x, format = "f", digits = d)
+f2 <- function(x) formatC(x, format = "f", digits = 2)
+f3 <- function(x) formatC(x, format = "f", digits = 3)
+r2 <- function(x) sub("^(-?)0\\.", "\\1.", f2(x))   # .65 rather than 0.65
+
+lc <- function(k, col = "crit") nu$length[nu$length$items == k, col]
+cc <- function(nc, col) nu$cats[nu$cats$categories == nc, col]
+me <- function(k, col, mu = 0) {
+  nu$mechanisms[nu$mechanisms$items == k & nu$mechanisms$mu == mu, col]
+}
+one <- function(k, t0, rule, what = "type1") {
+  nu$one[nu$one$items == k & nu$one$theta == t0 & nu$one$what == what, rule]
+}
+pw <- function(k, rule) nu$power_avg[nu$power_avg$items == k, rule]
+mx <- function(k, col) nu$max_rate[nu$max_rate$items == k, col]
+tg <- function(k, d, col) {
+  nu$targeting[nu$targeting$items == k & nu$targeting$dist == d, col]
+}
+co <- function(nm, d, col) nu$carryover[nu$carryover$items == nm & nu$carryover$d == d, col]
+dr <- function(t, d, dl) nu$drift$change[nu$drift$theta == t & nu$drift$d == d & nu$drift$delta == dl]
+
+r <- pie$reps
+r$k <- as.integer(sub(" items.*", "", r$items))
+pie_tab <- do.call(rbind, lapply(split(r, list(r$n, r$k)), function(d) {
+  data.frame(k = d$k[1], n = d$n[1],
+             crit_lo = quantile(d$crit_plugin_est, 0.05, names = FALSE),
+             crit_hi = quantile(d$crit_plugin_est, 0.95, names = FALSE),
+             size_plugin_true = mean(d$size_plugin_true),
+             size_plugin_est = mean(d$size_plugin_est),
+             q95_plugin_est = quantile(d$size_plugin_est, 0.95, names = FALSE),
+             size_perresp_est = mean(d$size_perresp_est),
+             q95_perresp_est = quantile(d$size_perresp_est, 0.95, names = FALSE),
+             size_cond_est = mean(d$size_cond_est),
+             q95_cond_est = quantile(d$size_cond_est, 0.95, names = FALSE))
+}))
+pie_tab <- pie_tab[order(pie_tab$k, pie_tab$n), ]
+pe <- function(k, n, col) pie_tab[pie_tab$k == k & pie_tab$n == n, col]
 ```
 
 ::: {.callout-note appearance="simple" icon=false}
@@ -26,54 +72,119 @@ source("_common.R")
 ## Summary
 
 The Rasch change index (RCI) is usually referred to a standard normal
-distribution, with 1.96 as the critical value. Under the null the RCI is not
-standard normal, and the correct critical value is lower, about 1.7 on a
-six-item scale and still about 1.93 at 60 items. For complete data the null
-distribution can be computed exactly from the item parameters, without
-simulation. The critical value depends on targeting as well as the items, so it
-should be recalibrated on each sample rather than reused. Carry-over between
-occasions makes the test conservative and creates a spurious severity gradient
-in estimated change, and it can be detected with a Q3 screen of the racked
-data.
+distribution, with 1.96 as the critical value. Under the null of no change it
+is not standard normal, and the critical value that holds the Type I error
+rate at 5 percent is lower: `r f3(lc(6))` on six items with four response
+categories and still `r f3(lc(40))` at 40 items. Because the sum score is
+sufficient, the null can be computed exactly from the item parameters, without
+simulation. A critical value pooled over the sample controls the error rate
+only on average. On six items it flags `r pct(one(6, 0, "pooled"))` percent of
+unchanged respondents at the centre of the items and
+`r pct(one(6, 3, "pooled"))` percent three logits away. Critical values
+computed at each respondent's own location, or an exact test conditional on
+the respondent's total score over both occasions, keep the rate near or below
+5 percent at every location, and `RMpersonChange()` uses per-respondent
+critical values by default. Carry-over between occasions lowers the error rate
+and power and makes estimated change depend on baseline location, and it can
+be detected with a Q3 screen of the two occasions side by side. A flagged
+change shows change beyond measurement error, not an individual treatment
+effect.
+:::
+
+::: {.callout-important appearance="simple" icon=false}
+## What a flag shows, and what it does not
+
+A flag means that the observed change is too large for the null, and nothing
+more. Whether treatment produced it is a separate question. For one
+participant, the effect of a treatment compares two potential outcomes, one
+with the treatment and one without, and only one of them can ever be seen
+[@holland1986]. Using the baseline as a stand-in for the unseen outcome
+presumes that the score would otherwise have stayed where it was, ruling out
+the course of the illness, spontaneous recovery and regression to the mean.
+
+What a parallel-group trial estimates is an average effect [@holland1986;
+@senn2004]. If both arms are scored by one rule (a single analysis covering
+both, see @sec-rci-perresp), the trial estimates how much treatment shifts the
+chance of a flag. Who benefited is a different quantity, and the design cannot
+recover it [@senn2004; @senn2009]. The instrument enters too. A participant's
+chance of a flag depends on the starting location and on the measurement
+precision there, so the between-arm difference in flag rates moves with the
+length and targeting of the scale even when the treatment works the same way
+[@senn2009]. Turning change into a yes/no outcome also throws away information
+that a model of the follow-up locations, adjusted for baseline, would keep
+[@senn2009].
+
+Nor can a parallel-group trial show, without extra assumptions, that
+participants respond differently, because more than one process can make the
+treated arm more variable [@senn2016]. Labelling the flagged participants in
+the treated arm as responders therefore goes beyond what the trial can show
+[@senn2004]. Designs that do address individual response repeat a crossover,
+giving each participant each treatment more than once [@senn2004; @senn2016],
+and they suit only treatments without lasting effects.
 :::
 
 ## Purpose {#sec-rci-purpose}
 
-`RMpersonChange()` includes an option for `critical = "simulate"` rather than the conventional
-1.96, because the Rasch change index
+`RMpersonChange()` refers the Rasch change index
 
 $$RCI = \frac{\hat\theta_2 - \hat\theta_1}{\sqrt{SE(\hat\theta_1)^2 + SE(\hat\theta_2)^2}}$$
 
-is not standard normal under the null. The departure is largest on short
-scales and fades only slowly, so that even at 60 items with four response
-categories the critical value is still around 1.93. This note shows
-that the null does not need simulating at all: for complete data it can be
-enumerated exactly. It also records what the exact critical value does across
-test length, sample skew and targeting, and one consequence for the RCI as a
-statistic.
+to its exact null distribution rather than to a standard normal one, because
+under the null the RCI does not follow a standard normal distribution. The departure is largest on
+short scales and fades only slowly. This chapter shows why, how the null is
+enumerated without simulation, and what the critical value does across test
+length, response categories and targeting. It then asks whose error rate a
+pooled critical value controls, describes the two tests that control it for
+each respondent, checks what estimating the item parameters does, and shows
+what carry-over between occasions does to the test.
+
+Unless stated otherwise, items are located evenly between −1.2 and 1.2 logits
+with thresholds 0.9 logits either side of each item location, respondents come
+from $N(0, 1.4^2)$, and the latent distribution is integrated by quadrature,
+so every value is computed rather than sampled.
 
 ## Why the null is not N(0, 1) {#sec-rci-mechanisms}
 
-Two mechanisms, both weakening as test information grows.
+Three features, all weakening as test information grows.
+
+**Overstated standard errors.** This is the largest effect. Away from the
+centre of the scale, information is low and $SE(\hat\theta)$ correspondingly
+large, yet no estimate can fall outside the range set by the two extreme
+scores. The reported standard errors are therefore wider than the actual
+spread of the estimates. On six items with four response
+categories at $\theta = 3$, the reported SE averages `r f2(me(6, "se_t3"))`
+against a sampling SD of `r f2(me(6, "sd_t3"))`, while at $\theta = 0$ the two
+agree (`r f2(me(6, "se_t0"))` and `r f2(me(6, "sd_t0"))`). Pooled over
+$N(0, 1.4^2)$, the RCI has a null SD of `r f2(me(6, "null_sd"))`, and rescaled
+to unit SD its critical value would be `r f2(me(6, "crit_rescaled"))` rather
+than `r f3(me(6, "crit"))`. This is the explanation @jabrayilov2016 gave for
+the low Type I error rate of the IRT-based index.
 
 **Self-normalisation.** $SE(\hat\theta_1)$ and $SE(\hat\theta_2)$ are
 deterministic functions of the realised scores, so the denominator is not
 independent of the numerator. A respondent who moves to an extreme score
 produces a large numerator and a large denominator together, and the ratio is
-damped. Both tails of the null are pulled in, so the critical value falls
-**below** 1.96. In a t-test the denominator is independent of the numerator.
+damped beyond the difference in scale. Dividing the same differences by one
+constant SE of the same average size gives `r f3(me(6, "crit_const_se"))`
+instead of `r f3(me(6, "crit"))` at six items, but within 0.03 of the RCI value
+at 12 and 20 items (`r f3(me(12, "crit_const_se"))` against
+`r f3(me(12, "crit"))`, `r f3(me(20, "crit_const_se"))` against
+`r f3(me(20, "crit"))`), so this is mainly a short-scale effect. In a t-test
+the denominator is independent of the numerator and the tails get heavier.
 Here it is not, which is why the t reference does not help either.
 
 **Discreteness.** With complete data the sum score is sufficient, so
 $\hat\theta$ takes only as many values as there are scores and the null is
-discrete rather than continuous.
+discrete rather than continuous. Near the centre of a short scale this works
+the other way: for a respondent at $\theta = 0$ on six items the critical
+value is `r f3(me(6, "crit_at_0"))`, above 1.96.
 
 ## Exact enumeration {#sec-rci-enumeration}
 
 Sufficiency is what makes this tractable. $\hat\theta(r)$ and $SE(r)$ are
 deterministic lookups, the ones `RMscoreSE()` builds, and $P(r \mid \theta)$
-follows from the Lord-Wingersky recursion. Under the null the two occasions are
-independent given $\theta$, so the joint is $P(r_1 \mid \theta)P(r_2 \mid
+follows from the Lord-Wingersky recursion. Given $\theta$, the null makes the two
+occasions independent, so the joint is $P(r_1 \mid \theta)P(r_2 \mid
 \theta)$ and the whole null is a discrete distribution over $(k+1)^2$ score
 pairs. For six items with four response categories that is 361 cells.
 
@@ -85,12 +196,18 @@ $P(r \mid \theta)$, and that is not deterministic. Lord-Wingersky computes it
 rather than estimating it: the recursion is the elementary symmetric function
 identity in probability form, the same object CML estimation runs on, and it
 replaces an enumeration over $\prod_i (m_i + 1)$ response patterns, 4096 here
-and around $10^{12}$ at twenty items. Nothing in this note is simulated, which
-is what "exact" refers to. Nor is there a closed-form expression for the
-critical value. It is read off the enumerated distribution as a quantile.
+and around $10^{12}$ at twenty items. Nothing in the enumeration is simulated,
+which is what "exact" refers to. The critical value has no formula of its own
+and is taken as a quantile of the enumerated distribution.
+
+A respondent is flagged when the RCI lies strictly beyond the critical value.
+Mirror-image score pairs, such as 3 → 8 and 10 → 15 on six items, have the
+same $|RCI|$, but the lookup gives them values that differ by about
+$10^{-15}$. The comparison therefore uses a tolerance of $10^{-12}$, the same
+as the p-value, so that tied pairs are treated alike.
 
 ```{r exact-fns}
-# One threshold constructor for the whole note: k items, ncat response
+# One threshold constructor for the whole chapter: k items, ncat response
 # categories, item locations spread over [-1.2, 1.2].
 mk <- function(k, ncat) {
   lapply(seq(-1.2, 1.2, length.out = k),
@@ -111,8 +228,11 @@ score_dist <- function(thr_list, theta) {
   d                                   # index is score + 1
 }
 
-# Exact null distribution of the RCI, pooled over a set of person locations
-exact_crit <- function(thr_list, thetas, alpha = 0.05) {
+# Exact null distribution of the RCI, pooled over person locations `thetas`
+# with weights `wts` (quadrature nodes and density values, or a sample with
+# equal weights)
+exact_crit <- function(thr_list, thetas, wts = rep(1, length(thetas)),
+                       alpha = 0.05) {
   steps <- vapply(thr_list, length, integer(1L))
   lut <- vapply(0:sum(steps), function(r) {
     easyRasch2:::.theta_wle(
@@ -124,9 +244,9 @@ exact_crit <- function(thr_list, thetas, alpha = 0.05) {
   rci <- outer(seq_along(th), seq_along(th),
                function(i, j) (th[j] - th[i]) / sqrt(se[i]^2 + se[j]^2))
   w <- matrix(0, length(th), length(th))
-  for (t in thetas) {
-    d <- score_dist(thr_list, t)
-    w <- w + outer(d, d)
+  for (t in seq_along(thetas)) {
+    d <- score_dist(thr_list, thetas[t])
+    w <- w + wts[t] * outer(d, d)
   }
   w <- w / sum(w)
   o <- order(as.numeric(rci))
@@ -135,236 +255,317 @@ exact_crit <- function(thr_list, thetas, alpha = 0.05) {
   c(lower = v[which(cw >= alpha / 2)[1L]],
     upper = v[which(cw >= 1 - alpha / 2)[1L]])
 }
+
+# N(0, 1.4^2) on 141 quadrature nodes over +-5 SD
+q <- seq(-7, 7, length.out = 141L)
+g <- dnorm(q, 0, 1.4)
 ```
 
 ## Validation against simulation {#sec-rci-validation}
 
-Run by `dev/` scratch scripts at `sim_iter` 2000 to 4000, n = 200, alpha = .05
-two-sided. The simulated and exact values agree to within Monte Carlo error in
-every configuration tried, including dichotomous items, items with unequal
-category counts, a right-skewed person distribution and a badly off-target one.
-Each configuration was run on its own simulated sample, so the values are not
-comparable with the length table below, which uses a different person
-distribution. The 12-item row sitting near the 20-item value there is an
-instance of that, not a property of test length.
+The enumeration rests on sufficiency, so it is checked by a route that does not
+use it. `scripts/rci/validation.R` draws
+`r formatC(val$info$n_pers, format = "d", big.mark = ",")` respondents per
+configuration from the latent distribution, generates two full response vectors
+for each under the null, and estimates a WLE and its standard error from each
+vector. The lookup table, the recursion and the quadrature are not used. Nine
+configurations cover six to forty items, dichotomous and mixed category counts,
+a right-skewed sample and one two logits off target (@tbl-rci-validation). No
+simulated Type I error rate lies further than
+`r f2(max(abs(val$pooled$size_sim - val$pooled$size_exact) / val$pooled$size_sim_mcse))`
+Monte Carlo standard errors from its exact counterpart, and the largest gap between the exact and the
+empirical distribution function is
+`r formatC(max(val$pooled$max_cdf_gap), format = "f", digits = 4)`.
 
-| configuration | simulated | exact | difference |
-|---|---|---|---|
-| 6 items, 4 categories, symmetric theta | −1.695 / +1.695 | ±1.695 | 0.000 |
-| 6 items, 4 categories, skewed theta | −1.725 / +1.695 | ±1.695 | 0.030 |
-| 6 items, 4 categories, skewed and off target | −1.534 / +1.534 | ±1.522 | 0.012 |
-| 20 items, 2 categories, symmetric | −1.798 / +1.798 | ±1.798 | 0.000 |
-| 20 items, 2 categories, skewed | −1.798 / +1.798 | ±1.798 | 0.000 |
-| 9 items, mixed 2/3/4 categories, symmetric | −1.721 / +1.721 | ±1.721 | 0.000 |
-| 9 items, mixed 2/3/4 categories, skewed | −1.721 / +1.721 | ±1.721 | 0.000 |
-| 12 items, 4 categories, symmetric | −1.864 / +1.864 | ±1.862 | 0.002 |
-
-The exact values are perfectly symmetric. That is the expected result: under the
-null the two occasions are exchangeable, so $\hat\theta_2 - \hat\theta_1$ is
+The exact values are symmetric. That is the expected result. Swapping
+the two occasions leaves the null unchanged, so $\hat\theta_2 - \hat\theta_1$ is
 symmetric about zero however skewed $\hat\theta$ itself is. The residual
-asymmetry in the simulated column is Monte Carlo noise. Asymmetry becomes real
-only when exchangeability fails, which in practice means the two occasions
-differing in which items were answered.
+asymmetry in the simulated quantiles is Monte Carlo noise at a discrete jump.
+Real asymmetry needs occasions that cannot be swapped, and in practice that
+means occasions that differ in which items were answered.
 
 ## The critical value tracks test information {#sec-rci-length}
 
 ```{r by-length}
 #| echo: true
-set.seed(1)
-theta <- rnorm(400, 0, 1.4)
 tab <- t(vapply(c(4, 6, 10, 20, 40), function(k) {
-  c(items = k, exact_crit(mk(k, 4), theta)[["upper"]])
+  c(items = k, exact_crit(mk(k, 4), q, g)[["upper"]])
 }, numeric(2L)))
-kable(tab, digits = 3, col.names = c("Items", "Critical value"))
+# Same values as scripts/rci/numbers.R
+stopifnot(isTRUE(all.equal(unname(tab[, 2]), nu$length$crit)))
 ```
 
-Person locations are a sample of 400 from $N(0, 1.4)$, and the number of
-response categories is held at four throughout. The critical value is monotone
-in test length, converging on 1.96. Referring the RCI to a normal null is
-therefore conservative, and increasingly so the shorter the scale. At six items
-and four categories, using 1.96 instead of 1.725 is a materially stricter test.
+With four response categories, the critical value increases with the number
+of items: `r f3(lc(4))` for four, `r f3(lc(6))` for six, `r f3(lc(10))` for
+ten, `r f3(lc(20))` for twenty and `r f3(lc(40))` for forty
+(@tbl-rci-length). A 1.96 reference therefore falls short of the nominal 5
+percent, flagging `r pct(lc(6, "size196"))` percent of unchanged respondents on
+six items and `r pct(lc(40, "size196"))` percent on forty, and the shorter the
+scale the larger the shortfall.
 
-The convergence is slow. Extending the same setup, integrated over $N(0, 1.4)$
-by quadrature rather than sampled, the value is 1.933 at 60 items, 1.949 at 200
-and 1.956 at 600, and does not reach 1.96 in that range. It is within 0.03 of
-1.96 from about 60 items, where the size of a 1.96 test is roughly .047 and the
-difference no longer matters. Dichotomous items converge more slowly and not
-monotonically, because of discreteness: 1.734 at 10 items, 1.720 at 20, 1.926
-at 100 and 1.953 at 600. Computed in `scripts/rci/rci_crit_by_length.R`.
+The convergence is slow. Extending the same setup, the value is 1.933 at 60
+items, 1.949 at 200 and 1.956 at 600, and does not reach 1.96 in that range. It
+is within 0.03 of 1.96 from about 60 items, where the size of a 1.96 test is
+roughly .047 and the difference no longer matters. Dichotomous items converge
+more slowly and not monotonically, because of discreteness: 1.734 at 10 items,
+1.720 at 20, 1.926 at 100 and 1.953 at 600. Computed in
+`scripts/rci/rci_crit_by_length.R`.
 
 Response categories have to be reported alongside item count, because a
 six-item scale with three categories and one with seven are not comparable
-instruments. They do not act on the two quantities in the same way:
-
-```{r by-cats}
-#| echo: true
-cats <- t(vapply(c(2, 3, 4, 5, 7), function(nc) {
-  thr <- mk(6, nc)
-  names(thr) <- paste0("I", seq_along(thr))
-  d <- as.data.frame(easyRasch2:::sim_partial_score(thr, theta))
-  colnames(d) <- names(thr)
-  rel <- RMreliabilityCurve(d, item_params = thr, output = "dataframe")
-  c(categories = nc,
-    critical = exact_crit(thr, theta)[["upper"]],
-    marginal = attr(rel, "marginal_ratio"))
-}, numeric(3L)))
-kable(cats, digits = 3,
-      col.names = c("Categories", "Critical value", "Marginal reliability"))
-```
-
-Reliability climbs steeply with categories, from about .60 at two to about .91
-at seven. The critical value does not follow it. Almost all of its movement is
-the step from dichotomous to polytomous, after which it is close to flat. So
-categories add precision without much changing how far the null lies from
-1.96, while items move both. Reliability and conditional reliability are discussed further in @sec-rci-reliability.
+instruments. They do not act on the critical value and on reliability in the
+same way (@tbl-rci-cats). On six items, marginal reliability climbs from
+`r r2(cc(2, "reliability"))` (two categories) to
+`r r2(cc(7, "reliability"))` (seven). Between two and three
+categories the critical value goes from `r f2(cc(2, "crit"))` to
+`r f2(cc(3, "crit"))`, and seven categories take it only to
+`r f2(cc(7, "crit"))`, so almost all of its movement is the step
+from dichotomous to polytomous. Categories add precision without much changing
+how far the null lies from 1.96, while items move both. Reliability and
+conditional reliability are discussed further in @sec-rci-reliability.
 
 ## Skew and targeting {#sec-rci-targeting}
 
-Sample skew on its own barely moves the pooled critical value: the skewed and
-symmetric rows above agree to the third decimal in five of seven configurations.
-Targeting is what matters. Pushing the same skewed distribution 2.2 logits off
-target, so that 39.5% of respondents are at an extreme score at one occasion or
-the other, drops the critical value from 1.695 to 1.522. The mechanism is the
-self-normalisation in @sec-rci-mechanisms: a floor-bound sample is located primarily where the
-statistic is most heavily damped.
+Skew on its own barely moves the pooled critical value. On six items, a
+right-skewed distribution (a standardised gamma with skewness 1) with the same
+mean and SD as $N(0, 1.4^2)$ leaves it unchanged at
+`r f3(tg(6, "Right-skewed", "crit"))`. Targeting is what matters
+(@tbl-rci-targeting). At $N(-2, 1.4^2)$, where
+`r pct(tg(6, "N(-2, 1.4^2)", "extreme"), 0)` percent of respondents score at
+the floor or ceiling on one occasion or both, the value falls to
+`r f3(tg(6, "N(-2, 1.4^2)", "crit"))`, and at $N(-3, 1.4^2)$ to
+`r f3(tg(6, "N(-3, 1.4^2)", "crit"))`. A floor-bound sample is located where the
+standard errors most overstate how much the estimates vary
+(@sec-rci-mechanisms). At $N(-2, 1.4^2)$ the null SD of the RCI is
+`r f2(me(6, "null_sd", -2))`, and rescaled to unit SD the critical value would
+be `r f2(me(6, "crit_rescaled", -2))`, so nearly all of the drop is this
+difference in scale.
 
-This also means the pooled critical value is a property of the sample as well as
-the items, which is worth stating wherever it is reported.
+The pooled critical value therefore depends on who was sampled, not only on
+the items, which is worth stating wherever it is reported. Computing it for the
+sample at hand, which is what the function does, keeps the rate within
+`r pct(min(nu$targeting$size))` to `r pct(max(nu$targeting$size))` percent
+for all distributions in @tbl-rci-targeting. **Carrying a critical value
+across samples does not.** The $N(0, 1.4^2)$ value applied to the
+$N(-2, 1.4^2)$ sample gives `r pct(tg(6, "N(-2, 1.4^2)", "size_ref"))` percent
+for six items and `r pct(tg(20, "N(-2, 1.4^2)", "size_ref"))` percent for twenty.
+A published critical value is no substitute for one computed on the data.
 
-Recalibrating on each sample, which is what the function does, keeps the test
-close to its nominal level even when targeting is poor. **Carrying a critical
-value across samples does not.** Applying a value calibrated on a well-targeted
-sample to one sitting two logits off target gave a realised size of .028 against
-a nominal .05 on six items, where recalibrating on that sample held .042. Quote
-the value with the sample it came from, and recalibrate rather than reusing a
-published figure.
+## Pooled and per-respondent critical values {#sec-rci-perresp}
 
-## Can the sample dependence be removed? {#sec-rci-conditional}
+Averaged over the sample, the pooled critical value gives the nominal Type I
+error rate. For a respondent at a particular location it can give more or
+less (@fig-rci-rates). On six items, an unchanged respondent at the centre
+of the items is flagged with probability `r pct(one(6, 0, "pooled"))` percent,
+one two logits from the centre with `r pct(one(6, 2, "pooled"))` percent and
+one three logits away with `r pct(one(6, 3, "pooled"))` percent. On twelve
+items the rate at the centre is `r pct(one(12, 0, "pooled"))` percent
+(@tbl-rci-one). The 1.96 rule has the same shape at a lower level:
+`r pct(one(6, 0, "z196"))` percent at the centre of six items and
+`r pct(one(6, 2, "z196"))` percent two logits away.
 
-Conditioning on the total score is what removed the latent distribution from the
-subtest problem of the PCA/t-test chapter (@sec-tt-conditioning), and the same argument applies here. Under
-the null the two occasions are independent given $\theta$ and use the same
-items, so
+The per-respondent null takes the critical values from the null at the
+respondent's own location, estimated as the precision-weighted mean of the two
+estimates. Its rate is at most `r pct(max(nu$max_rate$plugin_max))` percent at
+any location on four to twenty items (a grid from −5 to 5 logits in steps of
+0.05), and `r pct(one(6, 0, "plugin"))` percent at the centre of six items.
+The pooled test flags more unchanged respondents near the centre and fewer in
+the tails because one critical value serves locations whose nulls differ: the
+pooled value is too low for the centre and too high for the tails.
+
+```{r}
+#| label: fig-rci-rates
+#| echo: true
+#| fig-width: 8
+#| fig-height: 4.2
+#| fig-cap: "Type I error rate for one unchanged respondent by true location,
+#|   six and twelve items with four response categories. Pooled critical value
+#|   for a sample from N(0, 1.4^2), the 1.96 rule, the per-respondent null and
+#|   the test conditional on the total with the mid-P and the strict p-value.
+#|   The dotted line is the nominal .05."
+#| fig-alt: "Two panels, six items and twelve items, with person location in
+#|   logits from -4 to 4 on the x axis and Type I error rate from 0 to about
+#|   0.07 on the y axis. All five curves are highest near the centre and fall
+#|   toward zero in both tails. The pooled curve rises above the dotted .05
+#|   line near the centre, to about .054 on six items and .067 on twelve. The
+#|   per-respondent and mid-P curves stay close to .05 through the middle. The
+#|   1.96 curve and the strict conditional curve lie below the others, the
+#|   strict one lowest across the middle."
+library(ggplot2)
+cv <- nu$curve
+lab <- c(pooled = "Pooled", z196 = "1.96", plugin = "Per-respondent",
+         midp = "Conditional, mid-P", strict = "Conditional, strict")
+cv$rule <- factor(lab[cv$rule], levels = lab)
+cv$items <- factor(paste(cv$items, "items"), levels = c("6 items", "12 items"))
+pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#999999")
+pts <- cv[abs(cv$theta - round(cv$theta)) < 1e-9, ]
+ggplot(cv, aes(theta, rate, colour = rule, linetype = rule)) +
+  geom_hline(yintercept = 0.05, linetype = "dotted") +
+  geom_line(linewidth = 0.7) +
+  geom_point(data = pts, aes(shape = rule), size = 1.8) +
+  facet_wrap(~items) +
+  scale_colour_manual(NULL, values = pal) +
+  scale_linetype_manual(NULL, values = c("solid", "22", "42", "12", "1242")) +
+  scale_shape_manual(NULL, values = c(16, 17, 15, 18, 4)) +
+  labs(x = "True location (logits)", y = "Type I error rate") +
+  theme(legend.position = "bottom")
+```
+
+What the per-respondent null costs is power where the pooled test exceeds the
+nominal level. Against a true change of one logit, averaged over the sample,
+six items flag `r pct(pw(6, "pooled"))` percent with the pooled value,
+`r pct(pw(6, "plugin"))` percent with per-respondent critical values and
+`r pct(pw(6, "z196"))` percent with 1.96. For respondents one logit from the
+centre of six items, the pooled value flags
+`r pct(one(6, 1, "pooled", "power"))` percent and 1.96
+`r pct(one(6, 1, "z196", "power"))` percent.
+
+`RMpersonChange()` therefore uses per-respondent critical values by default
+(`crit_scope = "respondent"`), since its output is read one respondent at a
+time. Pooled critical values (`crit_scope = "pooled"`) suit summaries over a
+group, such as the proportion of respondents with a flagged change. When groups
+are compared, such as the arms of a trial, they belong in one analysis, so that
+one item calibration and one pooled critical value apply to everyone. Separate
+analyses give each group its own critical value, which depends on that group's
+follow-up data, and the groups would then be flagged by different rules.
+
+Per-respondent critical values can also be simulated (`critical = "simulate"`),
+but each then rests on `sim_iter` draws for that respondent, about 25 in each
+tail at the default of 1,000, whereas $P(r \mid \theta_i)$ is available for
+every respondent at no cost in the enumeration.
+
+## The test conditional on the total {#sec-rci-conditional}
+
+The per-respondent null needs the respondent's location and plugs in an
+estimate of it. Conditioning on the total score removes the location
+altogether, as it removed the latent distribution from the subtest problem of
+the PCA/t-test chapter (@sec-tt-conditioning). Both occasions use the
+same items, and under the null they are conditionally independent given
+$\theta$, so
 
 $$P(r_1 = a \mid r_1 + r_2 = s) = \frac{\gamma(a)\,\gamma(s-a)}{\gamma_2(s)}$$
 
-where $\gamma_2$ is the elementary symmetric function of the item set counted
-twice. The ratio is free of $\theta$, verified to between 2.2e-16 and 3.9e-16
-across four configurations including dichotomous and mixed-category scales. A
-per-respondent null is therefore available with no latent density and no plug-in
-person estimate.
+with $\gamma_2$ computed from the item set taken twice [@klauer1991;
+@fischer2003]. $\theta$ cancels from the ratio, which was checked to
+between 2.2e-16 and 3.9e-16 across four configurations including dichotomous
+and mixed-category scales (`scripts/rci/conditional_total_null.R`). The test
+compares the observed split of the total with the other possible splits,
+ordered by the RCI.
 
-It is not worth using. Conditioning on the total leaves few attainable pairs, so
-the discrete test falls short of its nominal level. Mean achievable size at
-$\alpha = .05$, weighted by the two-occasion score distribution of an $N(0, 1)$
-sample:
+With so few possible splits, a p-value that counts the whole probability of
+the observed split holds the error rate far below the nominal level, the
+"Conditional, strict" curve in @fig-rci-rates. The mid-P value counts half of
+it, and reaches at most `r pct(max(nu$max_rate$midp_max))` percent at any
+location on four to twenty items, at the centre of six items. On four, twelve
+and twenty items it stays at or below
+`r pct(max(mx(4, "midp_max"), mx(12, "midp_max"), mx(20, "midp_max")))`
+percent.
+@gittler2011 randomise instead, which holds the rate at the nominal level but
+can give two respondents with the same responses different verdicts.
 
-| Scale | strict p | mid-p | cannot reject (%) |
-|---|---|---|---|
-| 6 items, 4 cat | 0.0174 | 0.0493 | 1.4 |
-| 12 items, 4 cat | 0.0260 | 0.0524 | 0.2 |
-| 20 items, 4 cat | 0.0312 | 0.0526 | 0.0 |
-| 20 items, 2 cat | 0.0261 | 0.0341 | 1.2 |
-| 40 items, 4 cat | 0.0335 | 0.0482 | 0.0 |
+Against a true change of one logit on six items, the mid-P test flags
+`r pct(pw(6, "midp"))` percent of respondents averaged over the sample, against
+`r pct(pw(6, "plugin"))` percent for per-respondent critical values and
+`r pct(pw(6, "strict"))` percent for the strict p-value. On twelve and twenty
+items the mid-P test and the per-respondent critical values are level
+(`r pct(pw(12, "midp"))` and `r pct(pw(12, "plugin"))` percent,
+`r pct(pw(20, "midp"))` and `r pct(pw(20, "plugin"))` percent).
 
-A mid-p correction recovers the level, overshooting slightly on the middle
-scales. The degeneracy is minor: respondents whose total admits no rejection
-whatever are at most 1.4 percent of an on-target sample, because extreme totals
-are rare.
+Two limits apply. The total is sufficient only when the location is the same
+at both occasions, so the test covers the measurement null and not the retest
+null. And a respondent whose total is at or near either end of its range cannot
+be flagged, because too few splits are possible.
 
-What settles it is that neither version improves on what the function already
-does. The case with no sample to pool over, and the one this construction was
-meant to serve, is a single respondent measured against external item
-parameters. Exact size given that respondent's true location, six items with
-four categories:
+In the package the test is `critical = "conditional"`, with mid-P p-values.
+`crit_lower` and `crit_upper` then hold the most extreme RCI values not
+flagged at the respondent's total. For a respondent whose total admits no
+flag they are `-Inf` and `Inf`, and the caption counts such respondents. With
+incomplete data the same argument runs over the joint score distribution of
+the two answered-item sets.
 
-| true $\theta$ | plug-in | strict | mid-p |
-|---|---|---|---|
-| -3 | .0195 | .0080 | .0265 |
-| -2 | .0492 | .0196 | .0355 |
-| -1 | .0473 | .0163 | .0489 |
-| 0 | .0428 | .0184 | .0540 |
-| +2 | .0492 | .0196 | .0355 |
-| +3 | .0195 | .0080 | .0265 |
+## Estimated item parameters {#sec-rci-itemest}
 
-The plug-in holds between .043 and .051 through the middle of the scale and
-turns conservative only in the tails, where the scale runs out of scores. Exact
-power at a true location of zero on twenty items tells the same story: at a
-change of one logit it is .618 for the plug-in, .626 for mid-p and .537 for
-strict, and mid-p's small edge tracks its slightly larger size rather than any
-real gain.
+All of the above treats the item parameters as known. In practice they are
+estimated, by default from both occasions stacked.
+`scripts/rci/plugin_itemest.R` estimates them that way (CML, thresholds
+centred) in `r formatC(pie$info$n_rep, big.mark = ",")` samples per condition,
+on four-category scales of six, twelve and twenty items, in samples of 100, 200
+and 500 unchanged respondents drawn from $N(0, 1.4^2)$. The critical values
+each sample produces are then evaluated exactly under the true model, which
+gives their Type I error rate (@tbl-rci-itemest).
 
-The negative result is worth recording because it accounts for something this
-note otherwise reports without explanation. The conditional null given the total
-does not depend on $\theta$ at all, so an error in a plug-in $\hat\theta$
-reaches the critical value only through the weighting. That is why
-`conditional_crit = TRUE` performs as well as it does from a single respondent's
-own two estimates, and why the pooled default survives poor targeting once it is
-recalibrated. The default is unchanged. Worked out in
-`scripts/rci/conditional_total_null.R`.
+With true items, the pooled null over the sample's own locations averages
+`r pct(pe(6, 100, "size_plugin_true"))` percent on six items with 100
+respondents. Estimating the items raises the average to
+`r pct(pe(6, 100, "size_plugin_est"))` percent and the 95th percentile to
+`r pct(pe(6, 100, "q95_plugin_est"))` percent, and the middle 90 percent of
+samples give critical values from `r f3(pe(6, 100, "crit_lo"))` to
+`r f3(pe(6, 100, "crit_hi"))`. At 500 respondents the 95th percentile drops to
+`r pct(pe(6, 500, "q95_plugin_est"))` percent for six items and
+`r pct(pe(20, 500, "q95_plugin_est"))` percent for twenty. Per-respondent
+critical values average between `r pct(min(pie_tab$size_perresp_est))` and
+`r pct(max(pie_tab$size_perresp_est))` percent, and the conditional test
+between `r pct(min(pie_tab$size_cond_est))` and
+`r pct(max(pie_tab$size_cond_est))` percent, both with a 95th percentile of at
+most `r pct(max(c(pie_tab$q95_perresp_est, pie_tab$q95_cond_est)))` percent.
+Calibration samples of a few hundred respondents, or item parameters from a
+larger external sample, keep the variation small.
 
 ## A consequence for the RCI as a statistic {#sec-rci-ordering}
 
 Because the denominator is a function of the same scores as the numerator, the
-RCI does not order respondents by how much they changed. A concrete pair from
-the six-item scale above:
-
-| | score change | change in logits | RCI |
-|---|---|---|---|
-| A | 0 → 18 | 7.24 | 3.53 |
-| B | 3 → 15 | 3.11 | 3.60 |
-
-Respondent A moved the full width of the scale, 4.14 logits further than B, and
-scores lower on the RCI. Both are far past any critical value so nothing turns
-on it here, but it shows that the RCI is a standardised distance from the null
-rather than a measure of change, and should not be read as the latter.
+RCI can rank respondents in a different order from the size of their change. On the six-item scale
+the standard error runs from `r f2(nu$ordering$se_min[1])` in the middle to
+`r f2(nu$ordering$se_max[1])` at the boundary. Respondent A goes from the
+minimum to the maximum score, a change of
+`r f2(nu$ordering$change[1])` logits, and scores RCI
+`r f2(nu$ordering$rci[1])`. Respondent B goes from 3 to 15, a change of
+`r f2(nu$ordering$change[2])` logits, and scores `r f2(nu$ordering$rci[2])`.
+A moved the full width of the scale,
+`r f2(nu$ordering$change[1] - nu$ordering$change[2])` logits further than B,
+and has the smaller statistic. Both are far past any critical value so nothing
+turns on it here, but it shows that the RCI is a standardised distance from the
+null rather than a measure of change, and should not be read as the latter.
 
 The constructive version: since the critical value has to be computed from the
 item parameters anyway, the normalisation adds nothing that a location-specific
-threshold on the raw change would not. The same enumeration gives the null of
-$\hat\theta_2 - \hat\theta_1$ directly, so a conditional critical **change**, in
-logits, is available at no extra cost and is monotone in what happened. That is
-the same object as a conditional minimal detectable change, and connects to the
-score-level MDC table parked as a possible sibling function.
+threshold on the raw change would not. Enumerating
+$\hat\theta_2 - \hat\theta_1$ instead of the ratio yields its null as well,
+and with it a conditional critical **change** in logits, at no extra cost. It is monotone in what happened, and it is the
+same object as a conditional minimal detectable change.
 
 ## The no-change band in the figure {#sec-rci-band}
 
 The scatter plot of occasion 1 against occasion 2 draws a band covering the
-changes that would not be flagged. That band was built from a smooth
-approximation, half-width $c \cdot \sqrt{2/I(\theta)}$, which places **both**
-occasions at the baseline location. The test does not do that. It uses
-$SE(r_1)$ and $SE(r_2)$ at two different scores.
+follow-up locations that would not be flagged. A smooth band of half-width
+$c \cdot \sqrt{2/I(\theta)}$ would place **both** occasions at the baseline
+location. The test does not do that. It uses $SE(r_1)$ and $SE(r_2)$ at two
+different scores, and on six items the standard error triples between the
+centre and the boundary (@sec-rci-ordering). A band built at the baseline is
+too narrow when a large change lands near a boundary, which is the case the
+figure exists to display.
 
-On 300 respondents the two disagreed for 33 of them, 11 percent: 27 sat outside
-the drawn band without being flagged, and 6 sat inside it while flagged. The
-figure contradicted the table it accompanied.
-
-The mechanism shows in the worst case. A respondent moving from $\theta_1 =
-1.23$ to $\theta_2 = 3.62$ had a band built on $SE_{diff} = 0.79$, because
-information is high at 1.23, while the test used 1.56, because the follow-up
-score is at the ceiling. The band was about half the width it should have
-been, in precisely the case the figure exists to display: a large change landing
-near a boundary.
-
-The band is now built from the same lookup the test uses. For each attainable
-baseline score, the follow-up locations that would not be flagged are read off
-directly, so a point lies outside the band if and only if that respondent was
-flagged. Verified at zero disagreements out of 300 and pinned by a regression
-test. Because attainable scores are discrete the band is a step function, which
-also makes the discreteness visible rather than hiding it behind a smooth curve.
+The band is therefore built from the same lookup the test uses. For each
+attainable baseline score, the follow-up locations that would not be flagged
+are read off directly, so a point lies outside the band if and only if that
+respondent was flagged. Under per-respondent critical values each cell of the
+band gets the critical values of its own score pair, and under the conditional
+test each cell is tested at its own two-occasion total. Because attainable
+scores are discrete the band is a step function, which also makes the
+discreteness visible rather than hiding it behind a smooth curve.
 
 ```{r}
 #| label: fig-rci-change
 #| echo: true
 #| fig-width: 7
 #| fig-height: 7
-#| fig-cap: "Default `RMpersonChange()` figure. Three hundred respondents on a
-#|   scale of six items with four response categories, generated with a true
-#|   shift of 0.7 logits
-#|   between occasions. The grey band covers the follow-up locations that would
-#|   not be flagged from each baseline score, so a point lies outside it if and
-#|   only if that respondent was flagged. Its steps are the attainable scores,
-#|   and it is widest away from the centre."
+#| fig-cap: "Default `RMpersonChange()` figure, with per-respondent critical
+#|   values. Three hundred respondents on a scale of six items with four
+#|   response categories, generated with a true shift of 0.7 logits between
+#|   occasions. The grey band covers the follow-up locations that would not be
+#|   flagged from each baseline score, so a point lies outside it if and only
+#|   if that respondent was flagged. Its steps are the attainable scores, and
+#|   it is widest away from the centre."
 #| fig-alt: "Scatter plot of person location at occasion 1 against occasion 2,
 #|   both in logits from about -4 to 4. Points fall on a discrete grid because
 #|   attainable scores are discrete. A grey stepped band runs along the
@@ -373,7 +574,7 @@ also makes the discreteness visible rather than hiding it behind a smooth curve.
 #|   and labelled as no detected change, points above it are green and labelled
 #|   as an increase, and one point below it is orange and labelled as a
 #|   decrease. Most points sit above the diagonal, reflecting the simulated
-#|   improvement."
+#|   shift."
 set.seed(1)
 thr_demo <- mk(6, 4)
 names(thr_demo) <- paste0("I", seq_along(thr_demo))
@@ -385,70 +586,58 @@ colnames(t1) <- colnames(t2) <- names(thr_demo)
 
 # Item parameters are estimated from the data here, as a reader would, so that
 # this figure and the reliability output below share one calibration.
-RMpersonChange(t1, t2, critical = "exact", output = "ggplot")
+RMpersonChange(t1, t2, output = "ggplot")
 ```
 
-The band table below gives the same object numerically.
-
 ```{r band}
-#| echo: true
-thr6 <- mk(6, 4)
-crit <- exact_crit(thr6, theta)
-
-band_rows <- function(thr_list, lo, hi) {
-  steps <- vapply(thr_list, length, integer(1L))
-  lut <- vapply(0:sum(steps), function(r) {
-    easyRasch2:::.theta_wle(
-      easyRasch2:::.score_pattern(r, steps), thr_list, c(-10, 10)
-    )
-  }, numeric(2L))
-  th <- lut[1L, ]
-  se <- lut[2L, ]
-  do.call(rbind, lapply(seq_along(th), function(i) {
-    rci <- (th - th[i]) / sqrt(se[i]^2 + se^2)
-    keep <- rci <= hi & rci >= lo
-    data.frame(baseline = th[i], lower = min(th[keep]), upper = max(th[keep]))
-  }))
-}
-
-b <- band_rows(thr6, crit[["lower"]], crit[["upper"]])
-b$width <- b$upper - b$lower
-kable(b, digits = 2, row.names = FALSE,
-      col.names = c("Baseline theta", "Lower", "Upper", "Width"))
+#| include: false
+# The band for the true item parameters, per-respondent critical values, with
+# limits wide enough that no row is clipped (@tbl-rci-band)
+full <- paste(seq_along(thr_demo), collapse = ",")
+band <- easyRasch2:::.pc_band(
+  data.frame(crit_lower = NA_real_, crit_upper = NA_real_), full, full,
+  thr_demo, 0, "WLE", c(-10, 10), NULL, c(-20, 20), per_respondent = TRUE,
+  probs = easyRasch2:::.pc_tail_probs("two.sided", 0.05)
+)
+lk <- easyRasch2:::.pc_score_lookup(thr_demo, seq_along(thr_demo), "WLE",
+                                   c(-10, 10))
+band$baseline <- sort(lk$theta)
+band$width <- band$upper - band$lower
+mid <- which.min(abs(band$baseline))
+widest <- which.max(band$width)
 ```
 
 The width is not monotone in distance from the centre, which is worth knowing
-before reading a figure. It peaks off centre, where the standard error is
-already large but the scale has not run out of room, and narrows again at the
-boundary itself because there are no further attainable scores to move to. For
-this scale, six items with four categories, the widest band is 3.62 logits at a
-baseline near $\pm 1.2$, against 2.47 at the centre and 2.39 at the extremes.
+before reading a figure (@tbl-rci-band). It peaks off centre, where the
+standard error is already large but the scale has not run out of room, and
+narrows again at the boundary itself because there are no further attainable
+scores to move to. For this scale, with the true item parameters, the widest
+band is `r f2(band$width[widest])` logits at a baseline near
+$\pm `r f2(abs(band$baseline[widest]))`$, against
+`r f2(band$width[mid])` at the centre and `r f2(band$width[1])` at the
+extremes.
 
-Two cases remain indicative rather than exact, and are documented as such: with
-mixed missingness the band is drawn for the most common pair of answered-item
-sets, and under `conditional_crit = TRUE` it uses the median critical values.
+Two cases remain indicative rather than exact: with mixed missingness the band
+is drawn for the most common pair of answered-item sets, and with simulated
+per-respondent critical values it uses their medians.
 
 ## What the change figure is resting on {#sec-rci-reliability}
 
 A change verdict is only as good as the precision behind it, and the reader of
-the figure above has no way to judge that from the figure alone. The same scale,
-six items with four response categories, summarised the two ways the package
-offers.
+the figure above has no way to judge that from the figure alone. The same
+scale, six items with four response categories, can be summarised the two ways
+the package offers, by a set of reliability coefficients
+(@tbl-rci-reliability) and by the conditional reliability curve
+(@fig-rci-relcurve).
 
-```{r reliability-table}
-#| echo: true
-RMreliability(t1, draws = 200, rmu_iter = 10, seed = 1, boot = TRUE)
-```
-
-Marginal reliability near .85 is respectable for six items with four response
-categories, and the gap down to PSI is the ordinary one between a model-based
+Marginal reliability near .85 is respectable for a six-item scale with four
+response categories, and the gap down to PSI is the ordinary one between a model-based
 coefficient integrated over the fitted latent density and a sample-based one
-computed from the observed spread of the estimates.
-
-The "Marginal (curve mean)" row and the dashed line in the curve below are the
-same number, the latent-density-weighted mean of the conditional reliability
-curve. `RMreliabilityCurve()` returns it as the `marginal_ratio` attribute, and
-the two agree to machine precision whenever both are given the same data and the
+computed from the observed spread of the estimates. The "Marginal (curve mean)"
+row and the dashed line in the curve are the same number, the conditional
+reliability curve averaged over the latent density.
+`RMreliabilityCurve()` returns it as the `marginal_ratio` attribute, and the
+two agree to machine precision whenever both are given the same data and the
 same calibration.
 
 A single coefficient hides where that precision lies, which is the same point
@@ -471,14 +660,16 @@ the stepped band makes in the change figure.
 RMreliabilityCurve(t1, statistic = "reliability", benchmark = 0.8)
 ```
 
-Read @fig-rci-change and @fig-rci-relcurve together. Where this curve is high the band in the change
-figure is narrow and a modest change is detectable. Where it falls away the band
-widens and only a large change clears it. The band narrowing again at the very
-extremes is not precision returning, it is the scale running out of scores.
+Read @fig-rci-change and @fig-rci-relcurve together. Where this curve is high
+the band in the change figure is narrow and a modest change is detectable.
+Where it falls away the band widens and only a large change clears it. The band
+narrowing again at the very extremes is not precision returning, it is the
+scale running out of scores.
 
 ## Response dependence between occasions {#sec-rci-carryover}
 
-Everything above assumes the two occasions are independent given $\theta$. That
+Everything above assumes conditional independence of the two occasions given
+$\theta$. That
 is a conditional statement, and it is compatible with the two estimates being
 strongly correlated marginally, which they are. Both measure the same person,
 and that shared $\theta$ is what makes their difference interpretable. The
@@ -487,153 +678,94 @@ assumption concerns what is left once $\theta$ is accounted for.
 What it rules out is carry-over: a time-2 answer depending on the time-1 answer
 to the same item beyond what $\theta$ explains. Administering the occasions
 separately does not deliver conditional independence on its own.
-@marais2009 models the failure by shifting the time-2 difficulty of item $j$ by
-$(1 - 2x_{j1})d$, so a positive response at time 1 makes that item easier at
-time 2 and a negative one makes it harder. @marais2008a separate this
-**response dependence** from **trait dependence**, which is multidimensionality.
-Only the second is a failure of unidimensionality, and the two call for
-different remedies.
+@marais2009 models the failure by adding $(1 - 2x_{j1})d$ to the time-2
+difficulty of item $j$, so a positive response at time 1 makes that item easier at
+time 2 and a negative one makes it harder. For an item with maximum score
+$m_j$, shifting every threshold by $(1 - 2x_{j1}/m_j)d$ generalises it to
+polytomous items. @marais2008a separate this **response dependence** from
+**trait dependence**, which is multidimensionality. Only the second is a
+failure of unidimensionality, and the two call for different remedies.
 
 This matters here in a way it does not for the PCA/t-test protocol
-(@sec-tt-statistic). There, conditional independence between the two item subsets is the
-null hypothesis, so a failure of it is what the test exists to detect. Here it
-is an auxiliary assumption: the null is that $\theta$ did not change, and
-carry-over can be present while $\theta$ is fixed.
+(@sec-tt-statistic). There, conditional independence between the two item
+subsets is the null hypothesis, so a failure of it is what the test exists to
+detect. Here it is an auxiliary assumption: the null is that $\theta$ did not
+change, and carry-over can be present while $\theta$ is fixed.
 
-```{r carryover-setup}
-#| echo: true
-# Marais's model, generalised to polytomous items by shifting every threshold
-# of item j by (1 - 2 * x_j1 / m_j) * d, which reduces to her dichotomous form
-# when m_j = 1. Shifting all thresholds by s is the same as shifting theta by
-# -s, so the shift is applied as an effective theta.
-rpcm <- function(theta_eff, thr) {
-  m <- length(thr)
-  num <- matrix(0, length(theta_eff), m + 1L); cs <- cumsum(thr)
-  for (k in seq_len(m)) num[, k + 1L] <- k * theta_eff - cs[k]
-  num <- exp(num - apply(num, 1L, max))
-  cp <- t(apply(num / rowSums(num), 1L, cumsum))
-  max.col(cp >= runif(length(theta_eff)), ties.method = "first") - 1L
-}
+The values in this section are exact. A two-dimensional Lord-Wingersky
+recursion over the pairs of item responses gives the joint distribution of the
+two scores under carry-over, and the critical values are calibrated under
+independence, as a user would (`scripts/rci/numbers.R`). The generator was
+checked against Marais's published Table 4 by simulation
+(`scripts/rci/carryover_dependence.R`), reproducing her mean same-item
+residual correlations of −0.01, 0.14, 0.31 and 0.47 as −0.02, 0.13, 0.28 and
+0.44. Unless stated otherwise the scale has twenty four-category items spread from
+−2.5 to 2.5 logits, following Marais.
 
-sim_pair <- function(thr_list, theta1, theta2, d = 0) {
-  k <- length(thr_list); n <- length(theta1)
-  mj <- vapply(thr_list, length, integer(1L))
-  x1 <- vapply(seq_len(k), function(j) rpcm(theta1, thr_list[[j]]), integer(n))
-  sh <- if (d == 0) matrix(0, n, k) else (1 - 2 * sweep(x1, 2L, mj, "/")) * d
-  x2 <- vapply(seq_len(k), function(j)
-          rpcm(theta2 - sh[, j], thr_list[[j]]), integer(n))
-  list(t1 = x1, t2 = x2)
-}
-
-# Wider item spread than mk() above, following Marais's [-2.5, 2.5]
-mk_wide <- function(k, ncat) {
-  lapply(seq(-2.5, 2.5, length.out = k),
-         function(b) b + seq(-0.9, 0.9, length.out = ncat - 1L))
-}
-
-score_lut <- function(thr_list) {
-  steps <- vapply(thr_list, length, integer(1L))
-  vapply(0:sum(steps), function(r)
-    easyRasch2:::.theta_wle(easyRasch2:::.score_pattern(r, steps),
-                            thr_list, c(-10, 10)), numeric(2L))[1L, ]
-}
-```
-
-The mechanism is easiest to see with no true change at all. Holding every
-respondent at one location and generating both occasions from it, the mean
-observed change should be zero at every location, and is when $d = 0$. Twenty
-items, four categories, item locations over [-2.5, 2.5], 4000 respondents per
-cell, change in logits.
-
-```{r drift}
-#| echo: true
-set.seed(808)
-thr_d <- mk_wide(20, 4); th_lut <- score_lut(thr_d)
-grid_t <- seq(-2.5, 2.5, by = 0.5)
-drift <- sapply(c(0, 0.5, 1, 1.5), function(d)
-  sapply(grid_t, function(t0) {
-    p <- sim_pair(thr_d, rep(t0, 4000), rep(t0, 4000), d = d)
-    mean(th_lut[rowSums(p$t2) + 1L] - th_lut[rowSums(p$t1) + 1L])
-  }))
-dimnames(drift) <- list(sprintf("%.1f", grid_t),
-                        paste0("d = ", c(0, 0.5, 1, 1.5)))
-kable(drift, digits = 3)
-```
-
-Carry-over produces an antisymmetric **outward drift**: zero at the item mean,
-pushing respondents further out the further out they already are, and reaching
-almost half a logit at the ends by $d = 1.5$. This is the individual-level
-mechanism behind the group-level result Marais reports [@marais2009], where easy items
-put the sample above the item mean, everyone drifts up, and a group mean shows
-change that did not happen.
+The mechanism is easiest to see with no true change at all. With $d = 0$ the
+expected estimated change is zero at every location. With carry-over it is an
+antisymmetric **outward drift**: zero at the centre of the items, positive
+above it and negative below it, and growing with distance from the centre
+(@tbl-rci-drift). An unchanged respondent at $\theta = 2.5$ has an expected
+estimated change of `r f2(dr(2.5, 0.5, 0))` logits when $d = 0.5$ and
+`r f2(dr(2.5, 1, 0))` when $d = 1$, with the mirror image at $\theta = -2.5$.
+This is the individual-level mechanism behind the group-level result Marais
+reports [@marais2009], where easy items put the sample above the item mean,
+everyone drifts up, and a group mean shows change that did not happen.
 
 ### What it does to the test
 
-The remaining results come from `scripts/rci/carryover_dependence.R`, which is not run
-at render time. That script also validates the generator against Marais's
-published Table 4, reproducing her mean same-item residual correlations of
--0.01, 0.14, 0.31 and 0.47 as -0.02, 0.13, 0.28 and 0.44.
+Carry-over shrinks the spread of the RCI below what the null assumes, from a
+null SD of `r f2(co("20 items", 0, "sd"))` without carry-over to
+`r f2(co("20 items", 0.5, "sd"))` with $d = 0.5$ and
+`r f2(co("20 items", 1, "sd"))` with $d = 1$. The critical values calibrated
+under independence are then too wide for the null actually in force. The Type
+I error rate, `r pct(co("20 items", 0, "size"))` percent without carry-over,
+drops to `r pct(co("20 items", 0.5, "size"))` percent with $d = 0.5$ and
+`r pct(co("20 items", 1, "size"))` percent with $d = 1$ (@tbl-rci-carry). On six items with
+the narrower item spread used elsewhere in this chapter it falls from
+`r pct(co("6 items", 0, "size"))` to `r pct(co("6 items", 0.5, "size"))` and
+`r pct(co("6 items", 1, "size"))` percent.
 
-With no true change, and critical values calibrated under independence as this
-note recommends, the test becomes conservative rather than liberal. The
-standard deviation of the RCI falls from about 0.97 to between 0.63 and 0.73,
-so the exact critical values are too wide for the null actually in force.
-Type I error against a nominal .05, on-target sample:
+The direction of the false positives is the part that does damage. Without
+carry-over they split evenly. With it they polarise, because the drift carries
+each respondent away from the centre of the items and the sign of that
+movement is fixed by where the respondent already was. Among respondents above
+the items, `r pct(co("20 items", 0.5, "up_share_hi"), 0)` percent of the false
+positives are increases at $d = 0.5$ and
+`r pct(co("20 items", 1, "up_share_hi"), 0)` percent at $d = 1$.
 
-| Scale | d = 0 | d = 0.5 | d = 1 | d = 1.5 |
-|---|---|---|---|---|
-| 20 items, 4 cat | .0487 | .0267 | .0133 | .0074 |
-| 6 items, 4 cat | .0509 | .0261 | .0121 | .0056 |
-| 25 items, 2 cat | .0488 | .0262 | .0103 | .0032 |
-
-The direction of the false positives is the part that does damage. At $d = 0$
-they split evenly, as they must. As dependence grows they polarise, because the
-drift carries each respondent away from the item mean and the sign of that
-movement is fixed by where the respondent already was. Twenty items with four
-categories, on target:
-
-| d | share "increase" among those above the items | share "decrease" among those below |
-|---|---|---|
-| 0 | 0.51 | 0.49 |
-| 0.5 | 0.75 | 0.75 |
-| 1.0 | 0.88 | 0.89 |
-| 1.5 | 0.97 | 1.00 |
-
-With a real change the same drift manufactures a severity gradient. Simulating
-a uniform improvement of 0.5 logits for every respondent on twenty items with
-four categories, the estimated change in logits comes out as:
-
-| d | overall | below items | near items | above items | above - below |
-|---|---|---|---|---|---|
-| 0 | 0.498 | 0.497 | 0.498 | 0.496 | -0.001 |
-| 0.5 | 0.436 | 0.349 | 0.431 | 0.544 | 0.195 |
-| 1.0 | 0.374 | 0.225 | 0.368 | 0.551 | 0.326 |
-| 1.5 | 0.324 | 0.138 | 0.316 | 0.547 | 0.409 |
-
-A flat treatment effect reads as a 0.41 logit gradient in baseline severity, and
-a reader with no access to $d$ has no way to tell that apart from a real
-interaction between treatment and baseline. Power falls at the same time, from
-.189 to .043 on twenty items and from .083 to .013 on six.
+With a real change the same drift manufactures a severity gradient. Give every
+respondent the same true change of 0.5 logits. With $d = 0.5$ it is estimated
+as `r f2(dr(-2, 0.5, 0.5))` logits at $\theta = -2$ against
+`r f2(dr(2, 0.5, 0.5))` at $\theta = 2$, and with $d = 1$ as
+`r f2(dr(-2, 1, 0.5))` and `r f2(dr(2, 1, 0.5))`. A uniform change
+then reads as a gradient in baseline severity, and a reader with no access to
+$d$ has no way to tell that apart from change that really depends on where the
+respondent started. Power against that change falls at the same time, from
+`r pct(co("20 items", 0, "power"), 0)` percent to
+`r pct(co("20 items", 0.5, "power"), 0)` and
+`r pct(co("20 items", 1, "power"), 0)` percent on twenty items, and from
+`r pct(co("6 items", 0, "power"))` to `r pct(co("6 items", 0.5, "power"))` and
+`r pct(co("6 items", 1, "power"))` percent on six.
 
 ### Why `null = "retest"` does not help
 
 `retest_sd` adds an independent occasion deviation at each administration. That
-is symmetric extra variance, and it widens an already conservative null. The
+is symmetric extra variance, and it widens a null that is already too wide. The
 drift above is an antisymmetric shift in the conditional mean, which extra
 variance does not touch. The two estimands in `RMpersonChange()` are both
 defined under conditional independence, so neither covers this.
 
 ### Detecting it
 
-Racking the two occasions into one analysis of $2k$ items and screening the
-same-item pairs against `RMlocdepQ3Cutoff()` finds it well below the level that
-does damage. Twenty items, four categories, $n = 500$:
-
-| d | pairs flagged of 20 | runs flagging any |
-|---|---|---|
-| 0 | 0.0 | 0% |
-| 0.5 | 3.3 | 100% |
-| 1.0 | 14.2 | 100% |
+Stacking the two occasions side by side as one analysis with $2k$ columns,
+and checking the residual correlation between each item and its repeat against
+`RMlocdepQ3Cutoff()`, finds it well below the level that
+does damage. In 25 simulated runs per condition with twenty items, four
+categories and $n = 500$ (`scripts/rci/carryover_dependence.R`), the screen
+flagged no pair without carry-over and caught $d = 0.5$ in every run
+(@tbl-rci-q3).
 
 @marais2009 judged $d = 0.5$ likely to pass unnoticed and $d = 1$
 possibly so, working from raw residual correlations and from differential item
@@ -649,10 +781,241 @@ the reference and costs power: at $d = 0.5$ the two centrings detect in 96 and
 100 percent of runs respectively, and the gap widens when real change is also
 present.
 
-**Heterogeneous true change does not masquerade as carry-over**, which was the
-objection worth settling before recommending the screen at all. Both act on the
-cross-occasion block, so it is not obvious on paper that they separate. They do,
-because carry-over is item-specific and change is not:
+**Heterogeneous true change does not masquerade as carry-over.** Both act on
+the cross-occasion block, so it is not obvious on paper that they separate.
+They do, because carry-over is item-specific and change is not
+(@tbl-rci-q3-signatures). Uniform change is absorbed into the time-2 item
+locations and leaves no trace, which is the property Marais relies on for the
+rack analysis. Change that varies between respondents is a second person
+dimension: it lifts the within-occasion pairs, depresses the cross-occasion
+block as a whole, and leaves the contrast flat. Carry-over lifts the same-item
+pairs and nothing else. When both are present the two signatures add without
+interfering. Screened against the simulated cutoff, no run out of five flagged
+a single pair under heterogeneous change at SD 0.6 or SD 1.0, so the screen
+does not confuse the two.
+
+## Scope and limits {#sec-rci-scope}
+
+* **Conditional independence between occasions is assumed, not tested.** The
+  enumeration is correct under it and says nothing about carry-over. See
+  @sec-rci-carryover, and screen for it before relying on a change verdict.
+* **Item parameters are treated as known.** With item parameters estimated
+  from the same data the rate varies between samples (see
+  @sec-rci-itemest).
+* **Incomplete data** breaks sufficiency of a single sum score. Each pair of
+  answered-item sets has its own score distributions and lookups, so the
+  enumeration runs within each pair, and the conditional test uses the joint
+  score distribution of the two sets. The figure's band is then drawn for the
+  most common pair.
+* **`null = "retest"`** adds continuous occasion deviations, so the joint
+  becomes an integral over them rather than a pure sum. They are independent,
+  so the joint factorises and quadrature at 21 nodes keeps the computation
+  deterministic and cheap. The conditional test does not cover this null.
+* **EAP is supported.** On complete data EAP, like WLE, depends on the
+  responses only through the sum score, and the lookup holds the prior at the one the respondents
+  were scored under.
+* Validated for WLE with CML thresholds. Not checked against MML item
+  parameters.
+
+## In the package {#sec-rci-implemented}
+
+In `RMpersonChange()`, `critical = "exact"` (the default) enumerates the null,
+and `crit_scope = "respondent"` (the default) computes it at each respondent's
+own location, with `crit_scope = "pooled"` for one pair of critical values over
+the sample. `critical = "conditional"` gives the test conditional on the total
+with mid-P p-values, `critical = "simulate"` estimates the null by drawing
+response vectors, and a number gives a fixed cutoff on a normal reference. On
+one simulated sample of `r val$single$n` respondents and six items, the exact
+reference and a simulated one with
+`r formatC(val$single$sim_iter, big.mark = ",")` iterations agreed on the
+critical values and on every respondent's classification, with
+p-values differing by at most
+`r formatC(val$single$p_max_abs_diff, format = "f", digits = 4)`. On one core
+the enumeration took `r f2(val$single$seconds_exact)` seconds and the
+simulation `r formatC(val$single$seconds_sim, format = "f", digits = 0)`.
+
+## Reproduction {#sec-rci-reproduction}
+
+Run from the book root. Saved results are in `results/rci/`.
+
+- `scripts/rci/helpers.R`: the exact-null functions used by the three scripts
+  below, including the per-respondent flags, the test conditional on the total
+  and the two-dimensional recursion for carry-over.
+- `scripts/rci/numbers.R`: every exact quantity in this chapter, saved to
+  `numbers.rds`. Runs in seconds.
+- `scripts/rci/plugin_itemest.R`: estimated item parameters, 9,000 samples,
+  about six minutes on ten cores. Saved to `plugin_itemest.rds`.
+- `scripts/rci/validation.R`: the enumeration against simulated response
+  vectors and the two reference paths of `RMpersonChange()`, about 13 minutes
+  on ten cores. Saved to `validation.rds`.
+- `scripts/rci/rci_crit_by_length.R`: critical values up to 600 items.
+- `scripts/rci/conditional_total_null.R`: the check that the conditional null
+  is free of $\theta$.
+- `scripts/rci/carryover_dependence.R`: the carry-over generator, its check
+  against Marais's Table 4, and the Q3 screen.
+
+The exact computation in the `exact-fns` chunk above is self-contained and
+needs only `easyRasch2:::.pcm_cat_probs()`, `:::.theta_wle()` and
+`:::.score_pattern()`.
+
+## Appendix: tables {.unnumbered}
+
+```{r}
+#| label: tbl-rci-validation
+#| echo: false
+#| tbl-cap: "The exact null against one million simulated respondents per
+#|   configuration, with WLEs estimated from full response vectors. Critical
+#|   values are two-sided at the 5 percent level. MCSE is the Monte Carlo
+#|   standard error of the simulated rate."
+vp <- val$pooled
+kable(data.frame(
+  Items = vp$items, Latent = vp$latent,
+  `Exact crit` = f3(vp$crit_exact),
+  `Simulated quantiles` = paste(f3(vp$q_sim_lower), f3(vp$q_sim_upper), sep = " / "),
+  `Exact rate` = formatC(vp$size_exact, format = "f", digits = 4),
+  `Simulated rate` = formatC(vp$size_sim, format = "f", digits = 4),
+  MCSE = formatC(vp$size_sim_mcse, format = "f", digits = 4),
+  check.names = FALSE), row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-rci-length
+#| echo: false
+#| tbl-cap: "Pooled exact critical value by number of items, four response
+#|   categories, the Type I error rate of the 1.96 rule, and marginal
+#|   reliability."
+kable(data.frame(Items = nu$length$items, `Critical value` = f3(nu$length$crit),
+                 `Rate at 1.96` = f3(nu$length$size196),
+                 `Marginal reliability` = f3(nu$length$reliability),
+                 check.names = FALSE),
+      row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-rci-cats
+#| echo: false
+#| tbl-cap: "Six items: pooled exact critical value, rate of the 1.96 rule and
+#|   marginal reliability by number of response categories."
+kable(data.frame(Categories = nu$cats$categories,
+                 `Critical value` = f3(nu$cats$crit),
+                 `Rate at 1.96` = f3(nu$cats$size196),
+                 `Marginal reliability` = f3(nu$cats$reliability),
+                 check.names = FALSE), row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-rci-targeting
+#| echo: false
+#| tbl-cap: "Pooled exact critical value by latent distribution, four response
+#|   categories. Extreme is the share of respondents with an extreme score on
+#|   at least one occasion. Rate is the Type I error rate of the value computed
+#|   for that distribution, rate with N(0, 1.4^2) value that of the value
+#|   computed for N(0, 1.4^2) and carried over."
+tt <- nu$targeting
+kable(data.frame(Items = tt$items, Distribution = tt$dist,
+                 Extreme = f3(tt$extreme), `Critical value` = f3(tt$crit),
+                 Rate = f3(tt$size), `Rate with N(0, 1.4^2) value` = f3(tt$size_ref),
+                 `Rate at 1.96` = f3(tt$size196), check.names = FALSE),
+      row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-rci-one
+#| echo: false
+#| tbl-cap: "Rejection rate for one respondent at a known true location (logits
+#|   from the centre of the items), four response categories. Type I error with
+#|   no change, power against a true change of one logit. Pooled is the value
+#|   for N(0, 1.4^2)."
+o1 <- nu$one
+kable(data.frame(Items = o1$items,
+                 Quantity = ifelse(o1$what == "type1", "Type I error", "Power"),
+                 Theta = o1$theta,
+                 Pooled = f3(o1$pooled), `1.96` = f3(o1$z196),
+                 `Per-respondent` = f3(o1$plugin),
+                 `Conditional, mid-P` = f3(o1$midp),
+                 `Conditional, strict` = f3(o1$strict), check.names = FALSE),
+      row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-rci-itemest
+#| echo: false
+#| tbl-cap: "Type I error rate with estimated item parameters, by number of
+#|   items (four response categories) and sample size, averaged over 1,000
+#|   samples from N(0, 1.4^2). The rate of each sample's critical values is
+#|   computed exactly under the true model. Crit 5-95% is the spread of the
+#|   pooled critical value between samples."
+kable(data.frame(
+  Items = pie_tab$k, n = pie_tab$n,
+  `Crit 5-95%` = paste(f3(pie_tab$crit_lo), f3(pie_tab$crit_hi), sep = "-"),
+  `Pooled, true items` = f3(pie_tab$size_plugin_true),
+  `Pooled, estimated` = f3(pie_tab$size_plugin_est),
+  `Pooled, 95th pct` = f3(pie_tab$q95_plugin_est),
+  `Per-respondent, estimated` = f3(pie_tab$size_perresp_est),
+  `Per-respondent, 95th pct` = f3(pie_tab$q95_perresp_est),
+  `Conditional, estimated` = f3(pie_tab$size_cond_est),
+  `Conditional, 95th pct` = f3(pie_tab$q95_cond_est),
+  check.names = FALSE), row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-rci-band
+#| echo: false
+#| tbl-cap: "The no-change band for six items with four response categories,
+#|   true item parameters and per-respondent critical values: for each
+#|   baseline score, the range of follow-up locations that would not be
+#|   flagged."
+kable(data.frame(`Baseline theta` = f2(band$baseline), Lower = f2(band$lower),
+                 Upper = f2(band$upper), Width = f2(band$width),
+                 check.names = FALSE), row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-rci-reliability
+#| echo: true
+#| tbl-cap: "Reliability coefficients for the six-item scale of the change
+#|   figure."
+RMreliability(t1, draws = 200, rmu_iter = 10, seed = 1, boot = TRUE)
+```
+
+```{r}
+#| label: tbl-rci-drift
+#| echo: false
+#| tbl-cap: "Expected estimated change (logits) by true location under
+#|   carry-over of size d, twenty items with four categories between -2.5 and
+#|   2.5 logits. True change 0 or a uniform 0.5 logits."
+dd <- nu$drift
+wide <- reshape(transform(dd, col = paste0("d = ", d, ", change ", delta))[,
+                c("theta", "col", "change")],
+                idvar = "theta", timevar = "col", direction = "wide")
+names(wide) <- sub("^change\\.", "", names(wide))
+names(wide)[1] <- "Theta"
+wide[-1] <- lapply(wide[-1], f2)
+kable(wide, row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-rci-carry
+#| echo: false
+#| tbl-cap: "Carry-over of size d, critical values calibrated under
+#|   independence, sample from N(0, 1.4^2). Twenty items span -2.5 to 2.5
+#|   logits, six items -1.2 to 1.2. Increases share is the share of increases
+#|   among false positives above the centre of the items. Power is against a
+#|   uniform change of 0.5 logits."
+cy <- nu$carryover
+kable(data.frame(Scale = cy$items, d = cy$d, `Null SD` = f3(cy$sd),
+                 `Type I error` = f3(cy$size),
+                 `Increases share` = f2(cy$up_share_hi),
+                 Power = f3(cy$power), check.names = FALSE), row.names = FALSE)
+```
+
+| d | pairs flagged of 20 | runs flagging any |
+|---|---|---|
+| 0 | 0.0 | 0% |
+| 0.5 | 3.3 | 100% |
+| 1.0 | 14.2 | 100% |
+
+: Racked Q3 screen for carry-over: twenty items with four categories, $n = 500$, 25 runs per condition, same-item pairs centred on the other cross-occasion pairs and compared with the simulated `RMlocdepQ3Cutoff()`. {#tbl-rci-q3}
 
 | condition | same-item | other cross-occasion | contrast | within-occasion |
 |---|---|---|---|---|
@@ -663,64 +1026,11 @@ because carry-over is item-specific and change is not:
 | carry-over d = 1.0 | 0.274 | -0.008 | 0.281 | -0.007 |
 | both, d = 1 and SD 0.6 | 0.224 | -0.032 | 0.255 | 0.020 |
 
-Uniform change is absorbed into the time-2 item locations and leaves no trace,
-which is the property Marais relies on for the rack analysis. Change that varies
-between respondents is a second person dimension: it lifts the within-occasion
-pairs, depresses the cross-occasion block as a whole, and leaves the contrast
-flat. Carry-over lifts the same-item pairs and nothing else. When both are
-present the two signatures add without interfering. Screened against the
-simulated cutoff, no run out of five flagged a single pair under heterogeneous
-change at SD 0.6 or SD 1.0, so the screen does not confuse the two.
-
-## Scope and limits {#sec-rci-scope}
-
-* **Complete data only.** Missing data breaks sufficiency of a single sum score.
-  Each distinct missingness pattern has its own score distribution and its own
-  lookup, so the enumeration still works but per pattern.
-* **`null = "retest"` needs quadrature.** The occasion deviations are
-  continuous, so the joint becomes a double integral over $u_1, u_2$ rather than
-  a pure sum. Still deterministic and cheap at, say, 21 nodes a side.
-* **EAP is fine.** On complete data an EAP estimate is also a function of the
-  sum score.
-* Validated here for WLE with CML thresholds. Not yet checked against MML item
-  parameters.
-* **Conditional independence between occasions is assumed, not tested.** The
-  enumeration is correct under it and says nothing about carry-over. See
-  @sec-rci-carryover, and screen for it before relying on a change verdict.
-
-## Implemented {#sec-rci-implemented}
-
-Shipped as `critical = "exact"`, now the default in `RMpersonChange()`, in
-`R/person_change_exact.R`. Measured against a 4000-iteration simulation on the
-same data: critical values agree to within Monte Carlo error, p-values correlate
-at 0.9998, classifications are identical, and the exact path takes 0.08 s
-against 13.7 s. Incomplete data is enumerated within each missingness pattern,
-`null = "retest"` integrates the occasion deviations out by quadrature (they are
-independent, so the joint factorises and the retest null costs no more than the
-measurement null), and EAP is supported by holding the prior at the one the
-observed respondents were scored under.
-
-Having an exact reference immediately paid for itself twice. It exposed a bug in
-the simulation path, which had been re-estimating the EAP prior from each null
-dataset rather than holding it at the observed one. That is now fixed, and the
-two paths agree to four decimals under EAP. It also supplied the lookup needed
-to fix the figure, described in @sec-rci-band.
-
-It also removes the one real objection to `conditional_crit = TRUE`: a
-per-respondent critical value from simulation rests on `sim_iter` draws, roughly
-25 of which land in each tail at alpha = .05, whereas $P(r \mid \theta_i)$ is
-available per respondent for free.
-
-It would also improve the planned simulation study, whose first aim is the
-realised Type I error of the simulated critical value. Much of the noise in that
-comparison disappears if the reference is exact.
-
-## Reproduction {#sec-rci-reproduction}
-
-Scratch scripts used for the simulated column are not part of the package. The
-exact computation is self-contained in the `exact-fns` chunk above and needs
-only `easyRasch2:::.pcm_cat_probs()`, `:::.theta_wle()` and `:::.score_pattern()`.
+: Mean Q3 by block of the racked data under carry-over and under true change that varies between respondents. Contrast is same-item minus other cross-occasion. {#tbl-rci-q3-signatures}
 
 ## Revision history {.unnumbered}
 
 - 2026-10-04: first version in this book, moved from `easyRasch2/dev/rci_exact_null.qmd`.
+- 2026-12-07: per-respondent and conditional tests, estimated item parameters,
+  exact carry-over values and a note on causal interpretation. All numbers
+  computed by the scripts in `scripts/rci/`.

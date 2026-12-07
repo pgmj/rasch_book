@@ -3,7 +3,7 @@ title: "An exact null for the PCA/t-test unidimensionality protocol"
 subtitle: "Why the person-level t-test is not a 5% test, and what that does to the binomial step"
 author: "Magnus Johansson"
 date: 2026-10-04
-date-modified: 2026-10-04
+date-modified: 2026-12-07
 ---
 
 ```{r setup}
@@ -30,17 +30,25 @@ The PCA/t-test protocol compares two person estimates per respondent with a
 t-test against 1.96 and refers the proportion of significant tests to 5%. The
 person-level statistic is the Rasch change index with item subtests in place of
 occasions, and its null can be computed exactly, conditional on the total score
-and free of the latent distribution. The 1.96 rule has a true size of 1.4% to
-3.9% under a unidimensional Rasch model, and many respondents cannot be flagged
-at all. The 5% benchmark is therefore too lenient, which biases the protocol
-toward declaring unidimensionality. The choice of binomial interval matters much
-less than this. Selecting the split from the data pushes the other way, and how
-the two errors balance is not settled here.
+and free of the latent distribution. The 1.96 rule has a true size of 1.6% to
+3.9% under a unidimensional Rasch model on 12 to 40 items, and 0.6% at the
+recommended minimum of 12 thresholds, where more than half of the respondents
+cannot be flagged at all. The 5% benchmark is therefore too lenient, which
+biases the protocol toward declaring unidimensionality. The choice of binomial
+interval matters much less than this. Selecting the split from the data pushes
+the other way, and how the two errors balance is not settled here. Calibrated
+tests of a split specified in advance already exist, in the Martin-Löf test for
+the sample and an exact conditional test for each respondent, and a split
+that the residuals suggest needs testing again on new data.
 :::
 
 ## Purpose {#sec-tt-purpose}
 
-The PCA/t-test protocol [@smith2002; @tennant2006] splits a scale into two item
+@smith2002 introduced the person-level comparison on one real data set. For
+each person he set the estimate from the items that seemed to load on a second
+dimension against the estimate from the full scale, and reported the share of
+significant tests with no benchmark to judge it against. The protocol as it is
+now applied [@tennant2006; @hagell2014] splits a scale into two disjoint item
 sets from a principal component analysis of residuals, estimates a person
 location from each set, compares them per respondent with a t-test against
 1.96, and refers the resulting proportion of significant tests to a 5%
@@ -52,8 +60,9 @@ rather than as a definite test.
 That leaves the reference proportion itself unexamined. This note shows that the
 1.96 rule is not a 5% test, computes its exact size, and records what that does
 to the binomial step. The conclusion is that the choice of interval method is a
-second-order question about the shape of a distribution whose center is wrong by
-a factor of 1.3 to 3.7. The direction is uniform, so the protocol is biased toward
+second-order question about the shape of a distribution whose centre is wrong by
+a factor of 1.3 to 3.1 on 12 to 40 items, and by more at the recommended
+minimum. The direction is uniform, so the protocol is biased toward
 declaring unidimensionality.
 
 ## The statistic is the change index with subtests in place of occasions {#sec-tt-statistic}
@@ -63,15 +72,24 @@ The protocol computes
 $$t = \frac{\hat\theta_A - \hat\theta_B}{\sqrt{SE(\hat\theta_A)^2 + SE(\hat\theta_B)^2}}$$
 
 which is the Rasch change index of the [RCI chapter](rci-exact-null.qmd) with
-item subtests in place of occasions. Both mechanisms documented there
-(@sec-rci-mechanisms) carry over.
+item subtests in place of occasions. All three features documented there
+(@sec-rci-mechanisms) carry over, and because each subtest is short the first
+two are strong.
+
+**Overstated standard errors.** Away from the centre of each subtest,
+$SE(\hat\theta_A)$ and $SE(\hat\theta_B)$ overstate how much the estimates
+vary, so the statistic has a null SD below 1. For twelve items with four
+response categories split into alternating halves, the SD is 0.89.
 
 **Self-normalisation.** $SE(\hat\theta_A)$ and $SE(\hat\theta_B)$ are
 deterministic functions of the realised subtest scores, so the denominator is
-not independent of the numerator, both tails of the null are damped, and the
-critical value falls below 1.96. The "t" label is a misnomer for the same
-reason: a t denominator is independent of its numerator, which is the one
-property this denominator does not have.
+not independent of the numerator and the tails are damped beyond the difference
+in scale. This matters more here than for change, because the subtests are
+short and need not be parallel. For the same twelve items split into the six
+easiest and six hardest, the null SD is again 0.89, but the critical value is
+1.465, and rescaled to unit SD it would still only be 1.65. The "t" label is a
+misnomer for the same reason: a t denominator is independent of its numerator,
+which is the one property this denominator does not have.
 
 **Discreteness.** With complete data each subtest score is sufficient, so
 $\hat\theta_A$ and $\hat\theta_B$ take only as many values as there are subtest
@@ -105,8 +123,8 @@ procedure's name carries.
 ## Conditioning on the total score removes the latent distribution {#sec-tt-conditioning}
 
 The RCI chapter enumerates the null at a set of person locations and pools over
-them, which makes the pooled critical value a property of the sample as well as
-the items. The subtest case admits a stronger construction. Under the Rasch
+them, so the pooled critical value depends on the sample and not only on the
+items. The subtest case admits a stronger construction. Under the Rasch
 model the conditional distribution of $r_A$ given the total score $r_A + r_B$ is
 free of $\theta$, by the same sufficiency that underlies CML estimation:
 
@@ -127,10 +145,13 @@ estimation.
 
 ```{r exact-fns}
 # Thresholds: k items, ncat response categories, locations spread over
-# [-spread, spread]. Same constructor as the RCI chapter.
+# [-spread, spread]. Same constructor as the RCI chapter. Dichotomous items sit
+# at the item location itself, since seq(-0.9, 0.9, length.out = 1) would
+# shift every item down by 0.9 logits and confound categories with targeting.
 mk <- function(k, ncat, spread = 1.2) {
-  lapply(seq(-spread, spread, length.out = k),
-         function(b) b + seq(-0.9, 0.9, length.out = ncat - 1L))
+  b <- seq(-spread, spread, length.out = k)
+  if (ncat == 2L) return(as.list(b))
+  lapply(b, function(bb) bb + seq(-0.9, 0.9, length.out = ncat - 1L))
 }
 
 # Lord-Wingersky: exact sum-score distribution given theta under a PCM
@@ -278,7 +299,8 @@ res <- do.call(rbind, list(
   run("20 items, 2 cat",               20, 2, seq(1, 20, by = 2)),
   run("20 items, 7 cat",               20, 7, seq(1, 20, by = 2)),
   run("20 items, 4 cat, easy/hard",    20, 4, 1:10),
-  run("20 items, 4 cat, 2 logits off", 20, 4, seq(1, 20, by = 2), mu = -2)))
+  run("20 items, 4 cat, 2 logits off", 20, 4, seq(1, 20, by = 2), mu = -2),
+  run("4 items, 4 cat",                 4, 4, c(1, 3))))
 
 kable(data.frame(res$config, res$subtests, round(res$alpha, 4),
                  round(res$ratio, 2), round(res$pct_zero, 1)),
@@ -287,30 +309,43 @@ kable(data.frame(res$config, res$subtests, round(res$alpha, 4),
       row.names = FALSE)
 ```
 
-The true size of the 1.96 rule runs from 1.4% to 3.9%. It never reaches 5%, and
-at 40 items split 20/20 it is still short by a factor of 1.27. Dichotomous items
-are the worst, with the polytomous-versus-dichotomous contrast at 0.0137, and a sample two
-logits off target is nearly as bad at 0.0177. Both findings match the RCI chapter (@sec-rci-length and @sec-rci-targeting),
+On 12 to 40 items the true size of the 1.96 rule runs from 1.6% to 3.9%. It
+never reaches 5%, and at 40 items split 20/20 it is still short by a factor of
+1.27. Among the 20-item scales, dichotomous items are the worst, at 0.0160, and
+a sample two logits off target is nearly as bad at 0.0177. Both findings match the RCI chapter (@sec-rci-length and @sec-rci-targeting),
 where response categories moved the critical value mainly in the step from two
-to more than two, and where mistargeting dropped the pooled value from 1.695 to
-1.522 because a floor-bound sample is located where the statistic is most
-damped.
+to more than two, and where a sample two logits off target lowered the pooled
+value from 1.725 to 1.551 because a floor-bound sample is located where the standard errors most
+overstate how much the estimates vary.
 
 The effective test length here is the subtest, not the scale, which is what
 makes the protocol worse than the change case rather than equivalent to it. The
 length table in @sec-rci-length reads 1.644 at 4 items, 1.725 at 6, 1.815 at 10 and
 1.868 at 20, four categories throughout and persons from $N(0, 1.4)$. A 20-item scale splitting 10/10 is
-governed by two 10-item instruments. The published recommendation to use the
-protocol with at least 12 item response thresholds [@tennant2006; @horton2010]
-amounts to four items at four categories, which is the worst row of that
-table.
+governed by two 10-item instruments.
+
+Citing @tennant2006 and @horton2010, @hagell2014 writes that simulations
+support the protocol, especially when the scale has 12 or more item response
+thresholds. Neither source went through peer review. @tennant2006 is a brief
+note with a single simulated data set per condition, every one of them a
+20-item scale, and the journal has since attached an editor's note to the
+online version reporting a fault in the random-number generator used for those
+simulations. The note says nothing about a 12-threshold minimum, and
+@horton2010 is a conference presentation that was never published. Twelve
+thresholds corresponds to four four-category items, two in each subtest,
+shorter than any row of the length table. The last
+row of the table above is that scale: the 1.96 rule has a size of
+`r sprintf("%.4f", res$alpha[12])`, and `r round(res$pct_zero[12])`% of
+respondents cannot be flagged at all (@sec-tt-unflaggable).
 
 ## A large share of respondents cannot be flagged at all {#sec-tt-unflaggable}
 
 The last column above counts respondents for whom **no attainable pair of
 subtest scores produces $|t| > 1.96$**. Their contribution to the significant
 count is zero with probability one, not 0.05. At 20 dichotomous items that is
-44% of the sample and on an off-target polytomous scale 46%.
+36% of the sample, on an off-target polytomous scale 46%, and at the
+12-threshold minimum more than half. Those respondents cannot add to the count
+whatever the dimensionality of the data.
 
 ```{r}
 #| label: fig-tt-alpha
@@ -351,10 +386,10 @@ of the test alternates rather than varying smoothly. The RCI chapter found the s
 structure in the conditional critical value, which formed an arch across the
 score range rather than a constant.
 
-@fig-tt-alpha also shows that the conservatism is not a uniform shrinkage. Around
+@fig-tt-alpha also shows that the shortfall is not uniform across scores. Around
 the middle of the scale the size peaks at 0.062, 0.062 and 0.054 in the three
-panels, so the test is mildly anti-conservative there. Under the $N(0, 1.4)$
-weighting, 20%, 6% and 10% of respondents hold a total score whose size exceeds
+panels, so the test rejects slightly more than 5% there. Under the $N(0, 1.4)$
+weighting, 20%, 6% and 12% of respondents hold a total score whose size exceeds
 0.05. The whole of the deficit comes from the ends, where attainable scores run
 out and the size falls to zero. Averaging over the score distribution is what
 the protocol does when it pools respondents into one proportion, and that
@@ -375,14 +410,13 @@ kable(data.frame(res$config[sel], res$subtests[sel], round(res$lo[sel], 3),
       row.names = FALSE)
 ```
 
-The RCI chapter (@sec-rci-validation) corrected an earlier belief that two-sided simulated critical values
-were asymmetric: under the change null the two occasions are exchangeable, so the
+Under the change null the two occasions are exchangeable (@sec-rci-validation), so the
 difference is symmetric about zero however skewed $\hat\theta$ is, and
 exchangeability fails only when the occasions differ in missingness. Subtests
 break exchangeability by construction, because they differ in length, targeting
 and information. A balanced interleaved split is nearly symmetric, so the change
-result transfers there. An unbalanced or difficulty-confounded split is not. The
-ten easiest items against the ten hardest gives correct two-sided values of
+result transfers there. An unbalanced or difficulty-confounded split is not. Splitting
+off the ten easiest items from the ten hardest gives correct two-sided values of
 -2.001 and 1.578, so the upper value is stricter than 1.96 while the lower is
 more lenient. A principal component of residuals often separates items by
 location as well as by content, which makes that row the relevant one.
@@ -521,42 +555,87 @@ kable(data.frame(ex$config, round(ex$all, 4), round(ex$pct_ex, 1),
       row.names = FALSE)
 ```
 
-Dropping extremes moves the size by two or three thousandths. The finding is not
+Dropping extremes moves the size by at most four thousandths, the largest shift being on the off-target scale. The finding is not
 an artifact of the person estimator's behaviour at the boundary.
 
 ## What this changes about the protocol {#sec-tt-implications}
 
 The protocol's decision rule compares an observed proportion against 5%. That
-benchmark is too lenient by a factor of 1.3 to 3.7 across everything tried here,
-worst on dichotomous items and off-target samples, which are common in health
-measurement. The direction is uniform, so the protocol is biased toward
-declaring unidimensionality.
+benchmark is too lenient by a factor of 1.3 to 3.1 on 12 to 40 items, worst on
+dichotomous items and off-target samples, which are common in health
+measurement, and by a factor of `r round(res$ratio[12], 1)` at the 12-threshold
+minimum. The direction is uniform, so the protocol is biased toward declaring
+unidimensionality.
 
-This also gives a mechanism for Hagell's central finding [@hagell2014]. Comparing against
-a benchmark that is too lenient shifts the whole power curve toward passing, so
-conclusions flipping with sample size is ordinary power behaviour against a
-biased reference rather than a pathology of the binomial interval. With the
-correct reference, mild multidimensionality would be rejected at appreciably
-smaller samples, and larger $n$ would behave the way it does in any well posed
-test.
+This also gives a mechanism for Hagell's central finding [@hagell2014].
+Comparing against a benchmark that is too lenient shifts the whole power curve
+toward passing, so conclusions flipping with sample size is ordinary power
+behaviour against a biased reference rather than a pathology of the binomial
+interval. Against the correct reference the same data are rejected more often at
+every sample size, because the benchmark is lower.
 
-The constructive version is cheap. The enumeration needed to state the correct
-reference is the same machinery that produced it: one Lord-Wingersky recursion
-per subtest and one score-to-measure lookup, both of which the package already
-builds for `RMscoreSE()`. From that, either report the exact $\bar\alpha$ and
-test the observed count against it, or replace 1.96 with the exact per-score
-critical values so that the 5% benchmark becomes true by construction. The
-second is closer to what users expect the protocol to mean and needs no change
-to how results are reported.
+The reference can be corrected with the machinery that produced it: one
+Lord-Wingersky recursion per subtest and one score-to-measure lookup, both of
+which the package already builds for `RMscoreSE()`. From that, either report the
+exact $\bar\alpha$ and test the observed count against it, or replace 1.96 with
+the exact per-score critical values so that the 5% benchmark holds by
+construction. Neither repairs the step that chooses the split from the data
+(@sec-tt-split), so a proportion within the benchmark is not evidence of
+unidimensionality on its own, with either reference. The better course is a
+test built for the question (@sec-tt-prespecified).
 
-## Not yet done: the split is chosen from the data {#sec-tt-split}
+## Calibrated tests of a split specified in advance {#sec-tt-prespecified}
 
-Everything above conditions on a fixed, known split. The protocol chooses the
-split by principal component analysis of residuals, taking loadings above +0.3
-and below -0.3, a cutoff whose rationale @hagell2014 already calls unclear.
-That is a selection step, and the null conditional on a data-chosen contrast is not
-the null for a fixed one. The enumeration therefore understates the size of the
-protocol as practised.
+Tests of a fixed split with a calibrated reference already exist, at both
+levels the protocol works on.
+
+**For each respondent.** @klauer1991 gave an exact test, conditional on the
+total score, of whether a respondent's location differs between two subsets of
+a dichotomous test, and @fischer2003 extended the construction to the partial
+credit model, with identical, overlapping or disjoint item sets. With item
+subsets taking the place of occasions it is the test of @sec-rci-conditional,
+and it rests on
+the sufficiency argument of @sec-tt-conditioning. Instead of a location estimate
+and a standard error for each subset, it uses the conditional distribution of
+the subset score given the total directly, so neither overstated standard
+errors nor self-normalisation enter.
+
+**For the sample.** Where exact individual tests have been combined, it has not
+been done by counting how many are significant and setting the count against a
+nominal proportion. Of that kind of count, @gittler2011 write that it "rests
+mainly on intuition" (p. 57). They instead draw their conclusions from one
+test that pools the individual p-values, and @klauer1991 likewise pooled the
+respondents' p-values into one test for the whole group. The Martin-Löf test
+addresses the partition at the sample level directly. It sets the conditional
+likelihood of the data under a single dimension against the conditional
+likelihood when each subset has its own dimension. @christensen2002
+generalised it to polytomous items and to more than two subsets. At realistic
+sample sizes its asymptotic chi-square approximation rejects too rarely, losing
+power, and Monte Carlo p-values avoid the problem [@christensen2007]. In easyRasch2, `RMdimMartinLof()` takes the partition as an
+argument and computes p-values from a parametric bootstrap under the
+unidimensional model.
+
+Both assume that the partition was fixed before anyone looked at the data.
+@christensen2002 warn against using their test for "routine screening" and
+describe it as "intended to test a few a priori hypotheses" (p. 573), and
+@christensen2007 repeat that it "requires specification of hypotheses in
+advance" (p. 28). The PCA/t-test protocol reverses that order: the residuals
+of a data set pick the split, and the same data set is then used to test it.
+A split that rests on content, such as the subscales a scale was designed with
+or a facet suggested by earlier studies, can be tested with either of the
+tests above. A split suggested by the residuals is a hypothesis for new data.
+
+## The split is chosen from the data {#sec-tt-split}
+
+Everything in the size and count sections conditions on a fixed, known split.
+The protocol chooses the split by principal component analysis of residuals,
+taking loadings above +0.3 and below -0.3, a cutoff whose rationale
+@hagell2014 already calls unclear. Items loading between the two cutoffs are
+left out of both subtests, so what gets tested is a pair of subsets built from
+only part of the scale. Choosing the split is also a selection step,
+and the null conditional on a data-chosen contrast is not the null for a fixed
+one. The enumeration therefore understates the size of the protocol as
+practised.
 
 The two errors run in opposite directions. Referring to 1.96, together with the
 respondents who cannot be flagged at all, pushes the realised proportion below
@@ -565,6 +644,16 @@ pushes it up and makes the protocol too strict. Which dominates depends on item
 count, response categories, targeting and how unbalanced the split is, and
 nothing here settles it.
 
+The sources cited for the protocol do not settle it either. @smith2002 did not
+simulate the person-level test. His simulation study covered item fit and the
+principal component analysis of residuals, and the t-test appears only in the
+real-data example. @tennant2006 simulated one unidimensional data set of 20
+items and 400 respondents, with a data-chosen split, and found 7.0% significant
+tests, a result the editor's note on the random-number generator now
+places in doubt. One data set
+cannot show whether the two errors cancel, and a cancellation would not be
+stable across the conditions in the first table.
+
 Settling it needs a parametric bootstrap of the whole pipeline: generate under
 the fitted unidimensional model, run the PCA, take the split, run the t-tests,
 count. That is the same shape as `RMdimResidualPCACutoff()` and the infit and Q3
@@ -572,17 +661,11 @@ cutoff work, and the exact component above would serve as its reference, which
 removes most of the noise from the comparison the way the exact RCI null did for
 the change study.
 
-It is worth holding open that the two errors partly cancel. Existing simulation
-work reporting the protocol as well behaved under unidimensionality would be
-consistent with that, and a cancellation would not be stable across the
-conditions in the first table. I have not checked what @smith2002 or @horton2010 report on this point, so that reading is a conjecture to verify
-against the sources rather than a finding of this note.
-
 ## Scope and limits {#sec-tt-scope}
 
-* **Complete data only**, as in the RCI chapter (@sec-rci-scope). Missing responses break
-  sufficiency of a single subtest score, so the enumeration would run per
-  missingness pattern.
+* **Complete data only.** Missing responses break sufficiency of a single
+  subtest score, so the enumeration would have to run per missingness
+  pattern, as it does for the change index (see @sec-rci-scope).
 * **Fixed split.** See @sec-tt-split.
 * **WLE with CML-style thresholds.** RUMM2030's person estimator may differ. It
   would move the centering column more than the size column, since dropping
@@ -592,7 +675,7 @@ against the sources rather than a finding of this note.
   the assumed $N(\mu, \sigma)$.
 * The 1.96 figure is taken as the rule in force. Software referring to a $t$
   distribution with finite degrees of freedom uses a slightly larger value,
-  which makes the test more conservative, not less.
+  which lowers the size further.
 
 ## Reproduction {#sec-tt-reproduction}
 
@@ -605,3 +688,4 @@ chapter uses.
 ## Revision history {.unnumbered}
 
 - 2026-10-04: first version in this book, moved from `easyRasch2/dev/ttest_protocol_exact_null.qmd`.
+- 2026-12-07: size table gains the 12-threshold minimum, sources for the protocol described, calibrated tests of a prespecified split added, figures quoted from the RCI chapter updated.

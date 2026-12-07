@@ -112,7 +112,7 @@ f4b <- function(st, tst = "C_package") {
 ::: {.callout-note appearance="simple" icon=false}
 ## About this chapter
 
-**Status:** draft<br>
+**Status:** complete<br>
 **Simulated:** the null behaviour of the pooled infit on 2026-11-28 and
 2026-12-02, the options that reuse complete-data simulations on 2026-11-29,
 power by imputation method from 2026-11-30 to 2026-12-02, and the null that
@@ -590,10 +590,14 @@ in parallel by default.
 
 ### Limitations {#sec-imi-limitations}
 
-The power of the test on imputed data was not studied. @sec-imi-power used
-nulls built from the generating parameters, and `RMitemInfitCutoffMI()`
-estimates them from the completed data. How much power that costs was not
-measured. Only pmm was used for the calibration in @sec-imi-pipeline, with
+The power of `RMitemInfitCutoffMI()` itself was not studied. The power in
+@sec-imi-power was computed against nulls simulated from the generating
+item and person parameters, which an analyst never knows.
+`RMitemInfitCutoffMI()` simulates its null from thresholds and person
+locations estimated from the completed data (@sec-imi-pipeline), so its
+power may differ from the rates in @tbl-imi-power. @sec-imi-pipeline shows
+that this null keeps the familywise error close to that of the
+complete-data test, but not how often it flags a misfitting item. Only pmm was used for the calibration in @sec-imi-pipeline, with
 25% missing and one MAR mechanism. Stronger MAR, MAR driven by partly
 observed items, and missingness that depends on the missing responses
 themselves are not covered.

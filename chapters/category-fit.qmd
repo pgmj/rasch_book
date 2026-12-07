@@ -205,7 +205,7 @@ spec_vs_main <- cal_items |>
 ::: {.callout-note appearance="simple" icon=false}
 ## About this chapter
 
-**Status:** draft<br>
+**Status:** complete<br>
 **Simulated:** the category statistics on 2026-11-17, the calibration test on
 2026-11-18 and 2026-11-19, the residual ranges and the item slope on
 2026-11-20, item misfit against category problems on 2026-11-23, with
@@ -364,13 +364,13 @@ q1 <- sim_steps(theta, WIDE)
 q1 <- c(0L, 2L, 1L, 3L, 4L)[q1 + 1L]              # categories 1 and 2 swapped
 q2 <- sim_steps(theta, WIDE, c(0, 1, 1, 1))       # categories 0 and 1 interchangeable
 ex <- as.data.frame(cbind(q1, q2, sim_pcm(theta, other_items(7))))
-names(ex) <- paste0("Q", seq_len(ncol(ex)))
+names(ex) <- paste0("q", seq_len(ncol(ex)))
 ```
 
 The example has `r n_ex` simulated respondents and `r ncol(ex)` items with
-five categories (0 to 4). Items Q3 to Q8 follow the PCM. Q1 follows the PCM
+five categories (0 to 4). Items q3 to q8 follow the PCM. Item q1 follows the PCM
 with ordered thresholds, but categories 1 and 2 are swapped, as when the
-second and third response options are in the wrong order. In Q2, categories
+second and third response options are in the wrong order. In q2, categories
 0 and 1 are interchangeable: the first step does not depend on the person
 location.
 
@@ -384,15 +384,15 @@ all_ordered <- all(vapply(thr_ex, function(t) !is.unsorted(t), logical(1L)))
 The usual first look at the response categories is a plot of the category
 probability curves against the person location (@fig-cfit-example-catprob).
 In these data the threshold estimates of every item are
-`r if (all_ordered) "ordered" else "not all ordered"`, Q1 at
-(`r thr_txt("Q1")`) and Q2 at (`r thr_txt("Q2")`), and the curves of Q1 and
-Q2 look like those of the PCM items. Nothing in this plot shows that two of
+`r if (all_ordered) "ordered" else "not all ordered"`, q1 at
+(`r thr_txt("q1")`) and q2 at (`r thr_txt("q2")`), and the curves of q1 and
+q2 look like those of the PCM items. Nothing in this plot shows that two of
 the items do not work as scored.
 
 ```{r}
 #| label: fig-cfit-example-catprob
 #| fig-height: 7
-#| fig-cap: "Category probability curves of the example data, from RMitemCatProb(). The thresholds of every item, including Q1 and Q2, are estimated in order."
+#| fig-cap: "Category probability curves of the example data, from RMitemCatProb(). The thresholds of every item, including q1 and q2, are estimated in order."
 RMitemCatProb(ex)
 ```
 
@@ -409,7 +409,7 @@ out_share <- cal_ex |>
   group_by(item, event) |>
   summarise(share = mean(out), .groups = "drop")
 os <- function(it, ev) pct(out_share$share[out_share$item == it & out_share$event == ev])
-os_pcm <- out_share$share[!out_share$item %in% c("Q1", "Q2")]
+os_pcm <- out_share$share[!out_share$item %in% c("q1", "q2")]
 res_ex <- RMitemCatFitPlot(ex, type = "residuals", fit = fit, output = "dataframe")
 n_out <- tapply(res_ex$z < res_ex$lower | res_ex$z > res_ex$upper, res_ex$item,
                 sum, na.rm = TRUE)
@@ -428,20 +428,20 @@ slope <- function(it, pr, col) {
   a <- adj_ex[adj_ex$item == it & adj_ex$pair == pr, ]
   unname(stats::coef(stats::lm(a[[col]] ~ a$score, weights = a$n_pair))[2])
 }
-q2_ratio <- slope("Q2", "1 vs 0", "observed") / slope("Q2", "1 vs 0", "expected")
+q2_ratio <- slope("q2", "1 vs 0", "observed") / slope("q2", "1 vs 0", "expected")
 ```
 
 The test table has one row per item with the p for each event, the item p and
 the item p corrected across items (@tbl-cfit-example in the appendix). For
-Q1 the item p is the smallest attainable with `r fit$iterations_used`
-simulated datasets (p `r pq("Q1")`, corrected p `r pq("Q1", "padj")`), and
+q1 the item p is the smallest attainable with `r fit$iterations_used`
+simulated datasets (p `r pq("q1")`, corrected p `r pq("q1", "padj")`), and
 its event $X \ge 2$, the step between the swapped categories, has
-p `r pq("Q1", "p_2")`. For Q2, p `r pq("Q2")` and corrected
-p `r pq("Q2", "padj")`, with p `r pq("Q2", "p_1")` for $X \ge 1$, the step
-between the interchangeable categories. For the PCM item Q3, p `r pq("Q3")`
-and corrected p `r pq("Q3", "padj")`. With eight items, an item
+p `r pq("q1", "p_2")`. For q2, p `r pq("q2")` and corrected
+p `r pq("q2", "padj")`, with p `r pq("q2", "p_1")` for $X \ge 1$, the step
+between the interchangeable categories. For the PCM item q3, p `r pq("q3")`
+and corrected p `r pq("q3", "padj")`. With eight items, an item
 p near .02 for some item is not unusual when the model holds, which is what
-the correction accounts for. In these data the correction leaves Q2's
+the correction accounts for. In these data the correction leaves q2's
 departure undetected as well.
 
 The calibration plot (@fig-cfit-example-calibration) shows each item's
@@ -455,9 +455,9 @@ corrected p under its label when the result of `RMitemCatFit()` is passed as
 RMitemCatFitPlot(ex, type = "calibration", fit = fit)
 ```
 
-For Q1 the curve for $X \ge 2$ is much flatter than the diagonal, and
-`r os("Q1", "X ≥ 2")` of its points lie outside the band. For Q2 it is the
-curve for $X \ge 1$ that is flatter (`r os("Q2", "X ≥ 1")` of the points
+For q1 the curve for $X \ge 2$ is much flatter than the diagonal, and
+`r os("q1", "X ≥ 2")` of its points lie outside the band. For q2 it is the
+curve for $X \ge 1$ that is flatter (`r os("q2", "X ≥ 1")` of the points
 outside). For the six PCM items, `r rng(os_pcm)` of the points per event lie
 outside. The band is pointwise, so with many points some fall outside it when
 the model holds, and the plot shows where to look rather than whether an item
@@ -471,9 +471,9 @@ RMitemCatFitPlot(ex, type = "residuals", fit = fit)
 ```
 
 The residual plot (@fig-cfit-example-residuals) splits the respondents into
-groups of total scores. For Q1, category 2 is chosen more often than expected
+groups of total scores. For q1, category 2 is chosen more often than expected
 in the low score groups and category 1 in the high groups, with
-`r n_out["Q1"]` of `r n_cells["Q1"]` residuals outside their range, against
+`r n_out["q1"]` of `r n_cells["q1"]` residuals outside their range, against
 `r rng(n_out[3:8], function(x) x)` per PCM item. The range of each residual
 comes from the datasets that `RMitemCatFit()` simulated, since the residuals
 do not follow a standard normal distribution when the model holds
@@ -488,8 +488,8 @@ RMitemCatFitPlot(ex, type = "adjacent", fit = fit)
 ```
 
 Under the PCM, the share in the upper of two adjacent categories rises with
-the total score (@fig-cfit-example-adjacent). For Q1 the share in category 2
-among respondents in categories 1 or 2 falls instead. For Q2 the share in
+the total score (@fig-cfit-example-adjacent). For q1 the share in category 2
+among respondents in categories 1 or 2 falls instead. For q2 the share in
 category 1 among respondents in 0 or 1 rises with the score, but at about
 `r sprintf("%.0f%%", 100 * q2_ratio)` of the expected slope.
 
@@ -503,7 +503,7 @@ RMitemCatFitPlot(ex, type = "restscore", fit = fit)
 The rest-score plot (@fig-cfit-example-restscore) compares the rest score (total
 score minus the item's score) of the respondents in each category with its
 expected value. These are the statistics studied in @sec-cfit-categories. For
-Q1, `r rs_out["Q1"]` of the 10 statistics lie outside their range. The
+q1, `r rs_out["q1"]` of the 10 statistics lie outside their range. The
 plot is most useful for "don't know" use, which shows as a wider spread of
 the rest score in the middle category (@sec-cfit-categories). The pattern
 across categories also separates a category problem from a misfitting item.

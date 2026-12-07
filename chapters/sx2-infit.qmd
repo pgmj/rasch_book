@@ -3,7 +3,7 @@ title: "Generalized S-X2 and conditional infit"
 subtitle: "Calibrating S-X2 for Rasch models, and what it adds to infit"
 author: "Magnus Johansson"
 date: 2026-10-05
-date-modified: 2026-10-05
+date-modified: 2026-12-06
 ---
 
 ```{r common}
@@ -77,9 +77,16 @@ differences between sample sizes can be noise from that one dataset.
 mirt computes the degrees of freedom of S-X2 for each item as the number of
 score groups left after collapsing sparse cells, minus the item's own
 parameters, minus every estimated latent parameter. For `itemtype = "Rasch"`
-the latent variance is estimated, so each item loses one degree of freedom that
-the definition of @orlando2000 does not remove. The variance acts as a slope
-shared by all items, and charging it to every item counts it once per item. The
+the latent variance is estimated, so each item loses one more degree of
+freedom. For the Rasch model, the same statistic computed from conditional
+estimates was introduced by @vandenwollenberg1982, with k - 2 degrees of
+freedom for k items without collapsing: k - 1 score groups, minus one for the
+item's own parameter, and nothing for the latent distribution. @orlando2000
+define the degrees of freedom as the score groups left after collapsing minus
+"the number of parameters used to calibrate the item" (p. 56), and do not say
+whether the slope shared by all items in their one-parameter model counts
+toward each item. The variance acts as such a shared slope, and charging it to
+every item counts it once per item. The
 deduction is deliberate: mirt's NEWS lists it under version 1.20.1 as a df
 adjustment "for models where the latent trait hyper-parameters have been
 estimated".
@@ -808,3 +815,8 @@ flags |>
   bootstrap with the resistance to the cascade, because asymptotic S-X2 with BH
   cascaded more. With Holm it does not, so the resistance belongs to S-X2
   itself. Interpretation 4 and the summary are corrected.
+- 2026-12-06: the paragraph on the degrees of freedom (@sec-sx2-df) said that
+  the definition of @orlando2000 does not remove the latent variance. Their
+  text does not settle this for their one-parameter model. The paragraph now
+  cites @vandenwollenberg1982, who introduced the statistic for the Rasch model
+  with conditional estimates and k - 2 degrees of freedom. No results change.
