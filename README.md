@@ -1,49 +1,65 @@
 # Rasch Measurement Explorations
 
-Simulation studies and methods notes from the development of the R package
-[easyRasch2](https://github.com/pgmj/easyRasch2), collected as a Quarto book.
+Simulation studies and methods notes on Rasch measurement, written while
+developing the R package [easyRasch2](https://pgmj.github.io/easyRasch2/).
+Each chapter starts from a question that came up when choosing a default, a
+cutoff or a statistic for the package, and reports what the simulations showed.
 
-Read it at <https://pgmj.github.io/rasch_book/>.
+Read the book at <https://pgmj.github.io/rasch_book/>.
 
-## Layout
+## Contents
 
-- `index.qmd`: preface, including the status and versioning conventions.
-- `chapters/`: one `.qmd` per study.
-- `scripts/<topic>/`: simulations too slow to run at render time.
-- `results/<topic>/`: saved simulation results that chapters read with
-  `readRDS()`. A chapter whose simulation runs inline caches its results here.
-- `_common.R`: sourced by every chapter's setup chunk.
-- `references.bib`: shared bibliography.
-- `_freeze/`: stored chapter output. Commit it.
-- `slides/`: prebuilt revealjs decks and PDFs, listed on `presentations.qmd`.
-  The sources live in `presentations/` outside this repo. Re-render a deck
-  there and copy the self-contained `.html` (and `.pdf`) here to update it.
+The parts follow the order of a Rasch analysis.
 
-## Rendering
+- **Item fit**
+  - Calibration of the asymptotic item-restscore test
+  - Generalized S-X2 and conditional infit
+  - Conditional infit after multiple imputation
+- **Ordered response categories**
+  - Do the response categories work as scored?
+- **Dimensionality**
+  - An exact null for the PCA/t-test unidimensionality protocol
+- **Differential item functioning**
+  - Anchored DIF tests for two groups
+  - The practical impact of DIF
+- **Person-level change**
+  - An exact null for the Rasch change index
 
-```bash
-quarto render
-```
+Slides presenting some of the findings are on the book's Presentations page.
 
-Chapters are frozen, so only changed chapters re-run. The GitHub Pages workflow
-publishes from `_freeze/` without running R.
+Each chapter opens with a box giving its status (complete, preliminary or
+superseded), the easyRasch2 and R versions it was computed with, and a
+suggested citation. Chapters are revised in place. A revision that changes a
+result is listed in the chapter's revision history, and the full history is in
+this repository.
 
-## Adding a study from easyRasch2/dev
+## Reproducing the results
 
-1. Copy the `.qmd` into `chapters/` and its scripts into `scripts/<topic>/`.
-2. Replace the setup chunk with `source("_common.R")`.
-3. Add the "About this chapter" box and summary (copy from an existing chapter).
-4. Label sections (`{#sec-...}`) and figures (`#| label: fig-...`), and turn
-   references to other studies into cross-references.
-5. Move references into `references.bib`.
-6. Add the chapter to `_quarto.yml` and render.
-7. Leave a one-line pointer in `easyRasch2/dev` to the book chapter.
+The code behind every table and figure is in the chapter, folded by default.
+Simulations that take more than a few minutes are in `scripts/<topic>/`, and
+their saved results in `results/<topic>/`. Each chapter says which script
+produced which result. Rendering the book needs R, Quarto and the easyRasch2
+version given in the chapter's opening box. Some chapters call internal
+easyRasch2 functions with `easyRasch2:::`, which may change between package
+versions.
 
-## Citation and DOIs
+## Citing
 
-Connect the repository to Zenodo to get a DOI for each GitHub release. Release
-when a chapter is added or a result changes.
+Cite a chapter as a chapter in this book, with its last revised date. Each
+chapter's opening box gives the suggested citation, and `CITATION.cff` gives
+the citation for the book as a whole.
+
+## Feedback
+
+Corrections and questions are welcome as
+[GitHub issues](https://github.com/pgmj/rasch_book/issues). The "Report an
+issue" button on each chapter page opens one for that chapter.
 
 ## License
 
-To be decided. A common choice is CC BY 4.0 for text and figures and MIT for code.
+The text and figures are licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): you may share and
+adapt them for any purpose, provided you give appropriate credit. The code, in
+the chapters and in `scripts/`, is licensed under the
+[GNU General Public License, version 3 or later](https://www.gnu.org/licenses/gpl-3.0.html),
+the same license as easyRasch2.
