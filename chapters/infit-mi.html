@@ -107,9 +107,9 @@ div.csl-indent {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-39cbe70d8ad49dd0f8de25287be8b35c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-9366d2071bc186ebe2deb061e9383507.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-39cbe70d8ad49dd0f8de25287be8b35c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-fd437c11ef914449285a5c26e0daa494.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-c22d121c1962cb4eb0d4148300656303.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-fd437c11ef914449285a5c26e0daa494.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -528,7 +528,7 @@ div.csl-indent {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><strong>Status:</strong> draft<br> <strong>Simulated:</strong> the null behaviour of the pooled infit on 2026-11-28 and 2026-12-02, the options that reuse complete-data simulations on 2026-11-29, power by imputation method from 2026-11-30 to 2026-12-02, and the null that repeats the imputation on 2026-12-03 and 2026-12-04, with R 4.6.1. The example in <a href="#sec-imi-example" class="quarto-xref"><span>Section 3.2</span></a> is computed when the chapter is rendered, with easyRasch2 1.4.0.9012, mice 3.19.0, R 4.6.1.<br> <strong>Cite as:</strong> Johansson, M. (2026). Conditional infit after multiple imputation. In <em>Rasch Measurement Explorations</em>. <a href="https://pgmj.github.io/rasch_book/chapters/infit-mi.html" class="uri">https://pgmj.github.io/rasch_book/chapters/infit-mi.html</a></p>
+<p><strong>Status:</strong> complete<br> <strong>Simulated:</strong> the null behaviour of the pooled infit on 2026-11-28 and 2026-12-02, the options that reuse complete-data simulations on 2026-11-29, power by imputation method from 2026-11-30 to 2026-12-02, and the null that repeats the imputation on 2026-12-03 and 2026-12-04, with R 4.6.1. The example in <a href="#sec-imi-example" class="quarto-xref"><span>Section 3.2</span></a> is computed when the chapter is rendered, with easyRasch2 1.4.0.9013, mice 3.19.0, R 4.6.1.<br> <strong>Cite as:</strong> Johansson, M. (2026). Conditional infit after multiple imputation. In <em>Rasch Measurement Explorations</em>. <a href="https://pgmj.github.io/rasch_book/chapters/infit-mi.html" class="uri">https://pgmj.github.io/rasch_book/chapters/infit-mi.html</a></p>
 </div>
 </div>
 <div class="callout callout-style-simple callout-tip no-icon callout-titled">
@@ -921,7 +921,7 @@ Figure&nbsp;3.3: Familywise error at a nominal .05 when the model holds, for the
 </section>
 <section id="sec-imi-limitations" class="level3" data-number="3.3.7">
 <h3 data-number="3.3.7" class="anchored" data-anchor-id="sec-imi-limitations"><span class="header-section-number">3.3.7</span> Limitations</h3>
-<p>The power of the test on imputed data was not studied. <a href="#sec-imi-power" class="quarto-xref"><span>Section 3.3.4</span></a> used nulls built from the generating parameters, and <code>RMitemInfitCutoffMI()</code> estimates them from the completed data. How much power that costs was not measured. Only pmm was used for the calibration in <a href="#sec-imi-pipeline" class="quarto-xref"><span>Section 3.3.5</span></a>, with 25% missing and one MAR mechanism. Stronger MAR, MAR driven by partly observed items, and missingness that depends on the missing responses themselves are not covered.</p>
+<p>The power of <code>RMitemInfitCutoffMI()</code> itself was not studied. The power in <a href="#sec-imi-power" class="quarto-xref"><span>Section 3.3.4</span></a> was computed against nulls simulated from the generating item and person parameters, which an analyst never knows. <code>RMitemInfitCutoffMI()</code> simulates its null from thresholds and person locations estimated from the completed data (<a href="#sec-imi-pipeline" class="quarto-xref"><span>Section 3.3.5</span></a>), so its power may differ from the rates in <a href="#tbl-imi-power" class="quarto-xref">Table&nbsp;<span>3.1</span></a>. <a href="#sec-imi-pipeline" class="quarto-xref"><span>Section 3.3.5</span></a> shows that this null keeps the familywise error close to that of the complete-data test, but not how often it flags a misfitting item. Only pmm was used for the calibration in <a href="#sec-imi-pipeline" class="quarto-xref"><span>Section 3.3.5</span></a>, with 25% missing and one MAR mechanism. Stronger MAR, MAR driven by partly observed items, and missingness that depends on the missing responses themselves are not covered.</p>
 </section>
 </section>
 <section id="sec-imi-reproduction" class="level2" data-number="3.4">
@@ -2197,7 +2197,7 @@ Yanarateş, T. (2026). Are the machine learning-based multiple imputation method
 <span id="cb8-112"><a href="#cb8-112" aria-hidden="true" tabindex="-1"></a>::: {.callout-note appearance="simple" icon=false}</span>
 <span id="cb8-113"><a href="#cb8-113" aria-hidden="true" tabindex="-1"></a><span class="fu">## About this chapter</span></span>
 <span id="cb8-114"><a href="#cb8-114" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-115"><a href="#cb8-115" aria-hidden="true" tabindex="-1"></a>**Status:** draft<span class="dt">&lt;</span><span class="kw">br</span><span class="dt">&gt;</span></span>
+<span id="cb8-115"><a href="#cb8-115" aria-hidden="true" tabindex="-1"></a>**Status:** complete<span class="dt">&lt;</span><span class="kw">br</span><span class="dt">&gt;</span></span>
 <span id="cb8-116"><a href="#cb8-116" aria-hidden="true" tabindex="-1"></a>**Simulated:** the null behaviour of the pooled infit on 2026-11-28 and</span>
 <span id="cb8-117"><a href="#cb8-117" aria-hidden="true" tabindex="-1"></a>2026-12-02, the options that reuse complete-data simulations on 2026-11-29,</span>
 <span id="cb8-118"><a href="#cb8-118" aria-hidden="true" tabindex="-1"></a>power by imputation method from 2026-11-30 to 2026-12-02, and the null that</span>
@@ -2675,90 +2675,94 @@ Yanarateş, T. (2026). Are the machine learning-based multiple imputation method
 <span id="cb8-596"><a href="#cb8-596" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-597"><a href="#cb8-597" aria-hidden="true" tabindex="-1"></a><span class="fu">### Limitations {#sec-imi-limitations}</span></span>
 <span id="cb8-598"><a href="#cb8-598" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-599"><a href="#cb8-599" aria-hidden="true" tabindex="-1"></a>The power of the test on imputed data was not studied. @sec-imi-power used</span>
-<span id="cb8-600"><a href="#cb8-600" aria-hidden="true" tabindex="-1"></a>nulls built from the generating parameters, and <span class="in">`RMitemInfitCutoffMI()`</span></span>
-<span id="cb8-601"><a href="#cb8-601" aria-hidden="true" tabindex="-1"></a>estimates them from the completed data. How much power that costs was not</span>
-<span id="cb8-602"><a href="#cb8-602" aria-hidden="true" tabindex="-1"></a>measured. Only pmm was used for the calibration in @sec-imi-pipeline, with</span>
-<span id="cb8-603"><a href="#cb8-603" aria-hidden="true" tabindex="-1"></a>25% missing and one MAR mechanism. Stronger MAR, MAR driven by partly</span>
-<span id="cb8-604"><a href="#cb8-604" aria-hidden="true" tabindex="-1"></a>observed items, and missingness that depends on the missing responses</span>
-<span id="cb8-605"><a href="#cb8-605" aria-hidden="true" tabindex="-1"></a>themselves are not covered.</span>
-<span id="cb8-606"><a href="#cb8-606" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-607"><a href="#cb8-607" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reproduction {#sec-imi-reproduction}</span></span>
-<span id="cb8-608"><a href="#cb8-608" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-609"><a href="#cb8-609" aria-hidden="true" tabindex="-1"></a>The scripts are in <span class="in">`scripts/infit-mi/`</span>. They were run from the root of the</span>
-<span id="cb8-610"><a href="#cb8-610" aria-hidden="true" tabindex="-1"></a>easyRasch2 source package with <span class="in">`pkgload::load_all()`</span> (development version</span>
-<span id="cb8-611"><a href="#cb8-611" aria-hidden="true" tabindex="-1"></a>1.4.0.9011 for the scripts in @sec-imi-pipeline), with the per-cell files in <span class="in">`dev/infit_mi/`</span>, and they</span>
-<span id="cb8-612"><a href="#cb8-612" aria-hidden="true" tabindex="-1"></a>read each other's outputs there. The results the chapter reads are in</span>
-<span id="cb8-613"><a href="#cb8-613" aria-hidden="true" tabindex="-1"></a><span class="in">`results/infit-mi/`</span>. The per-cell files with one result per replicate are</span>
-<span id="cb8-614"><a href="#cb8-614" aria-hidden="true" tabindex="-1"></a>not kept. Every replicate has its own seed. All runs used 10 workers on an</span>
-<span id="cb8-615"><a href="#cb8-615" aria-hidden="true" tabindex="-1"></a>Apple M4 Max.</span>
-<span id="cb8-616"><a href="#cb8-616" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-617"><a href="#cb8-617" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Null behaviour.** <span class="in">`stage1_null_shift.R`</span> (pmm and polr, about half an</span>
-<span id="cb8-618"><a href="#cb8-618" aria-hidden="true" tabindex="-1"></a>  hour) writes <span class="in">`stage1_items.rds`</span>. <span class="in">`stage1b_rf_restscore.R`</span> (rf and</span>
-<span id="cb8-619"><a href="#cb8-619" aria-hidden="true" tabindex="-1"></a>  restscore pmm, about half an hour, paired with the pmm replicates of the first script)</span>
-<span id="cb8-620"><a href="#cb8-620" aria-hidden="true" tabindex="-1"></a>  writes <span class="in">`stage1b_summary.rds`</span>.</span>
-<span id="cb8-621"><a href="#cb8-621" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Complete-data nulls.** <span class="in">`stage2_fwer_ab.R`</span>, 4 hours, writes</span>
-<span id="cb8-622"><a href="#cb8-622" aria-hidden="true" tabindex="-1"></a>  <span class="in">`stage2_summary.rds`</span>.</span>
-<span id="cb8-623"><a href="#cb8-623" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Power by imputation method.** <span class="in">`stage3a_power_pmm_polr.R`</span>,</span>
-<span id="cb8-624"><a href="#cb8-624" aria-hidden="true" tabindex="-1"></a>  <span class="in">`stage3b_power_rspmm.R`</span> and <span class="in">`stage3c_power_rf.R`</span>, run in that order on the</span>
-<span id="cb8-625"><a href="#cb8-625" aria-hidden="true" tabindex="-1"></a>  same replicates, use the null distributions saved by the first two</span>
-<span id="cb8-626"><a href="#cb8-626" aria-hidden="true" tabindex="-1"></a>  scripts. The last writes <span class="in">`stage3c_summary.rds`</span>, with all four methods.</span>
-<span id="cb8-627"><a href="#cb8-627" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The null that repeats the imputation.** <span class="in">`stage4_optionC.R`</span>, about 4.3</span>
-<span id="cb8-628"><a href="#cb8-628" aria-hidden="true" tabindex="-1"></a>  hours for each mechanism (<span class="in">`MI4_MECH=MCAR`</span> and <span class="in">`MI4_MECH=MAR`</span>), writes</span>
-<span id="cb8-629"><a href="#cb8-629" aria-hidden="true" tabindex="-1"></a>  <span class="in">`stage4_summary_MCAR.rds`</span> and <span class="in">`stage4_summary_MAR.rds`</span>. <span class="in">`stage4_slim.R`</span></span>
-<span id="cb8-630"><a href="#cb8-630" aria-hidden="true" tabindex="-1"></a>  writes <span class="in">`stage4_slim.rds`</span> from the per-replicate files. <span class="in">`stage4b_recal.R`</span></span>
-<span id="cb8-631"><a href="#cb8-631" aria-hidden="true" tabindex="-1"></a>  (1 hour) repeats the phq9 cell at n = 250 under MCAR with the package</span>
-<span id="cb8-632"><a href="#cb8-632" aria-hidden="true" tabindex="-1"></a>  functions and writes <span class="in">`stage4b_summary.rds`</span>.</span>
-<span id="cb8-633"><a href="#cb8-633" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-634"><a href="#cb8-634" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix: result tables {#sec-imi-appendix}</span></span>
-<span id="cb8-635"><a href="#cb8-635" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-638"><a href="#cb8-638" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb8-639"><a href="#cb8-639" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-imi-power</span></span>
-<span id="cb8-640"><a href="#cb8-640" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Item 5 under misfit, per cell and imputation method. Kept = (mean infit - 1) / (mean complete-data infit - 1). Noise = SD of pooled minus complete-data infit. Sep. = (mean infit - null mean) / null SD. Power = flagged in the right direction at Westfall-Young corrected p &lt; .05, in percent (Monte Carlo SE). vs pmm = difference in power from pmm, in percentage points (paired SE). 500 replicates per cell."</span></span>
-<span id="cb8-641"><a href="#cb8-641" aria-hidden="true" tabindex="-1"></a>cells3 <span class="sc">|&gt;</span></span>
-<span id="cb8-642"><a href="#cb8-642" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">n_lab =</span> <span class="fu">paste0</span>(<span class="st">"n = "</span>, n)) <span class="sc">|&gt;</span></span>
-<span id="cb8-643"><a href="#cb8-643" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(n, <span class="fu">desc</span>(direction), <span class="fu">factor</span>(method, <span class="fu">names</span>(method_labels))) <span class="sc">|&gt;</span></span>
-<span id="cb8-644"><a href="#cb8-644" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Cell =</span> <span class="fu">paste0</span>(n_lab, <span class="st">", "</span>, direction),</span>
-<span id="cb8-645"><a href="#cb8-645" aria-hidden="true" tabindex="-1"></a>            <span class="at">Method =</span> method_labels[method],</span>
-<span id="cb8-646"><a href="#cb8-646" aria-hidden="true" tabindex="-1"></a>            <span class="at">Kept =</span> <span class="fu">f2</span>(retention), <span class="at">Noise =</span> <span class="fu">f3</span>(sd_imp_noise),</span>
-<span id="cb8-647"><a href="#cb8-647" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Null SD</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f3</span>(null_sd),</span>
-<span id="cb8-648"><a href="#cb8-648" aria-hidden="true" tabindex="-1"></a>            <span class="at">Sep. =</span> <span class="fu">f2</span>(separation),</span>
-<span id="cb8-649"><a href="#cb8-649" aria-hidden="true" tabindex="-1"></a>            <span class="at">Power =</span> <span class="fu">paste0</span>(<span class="fu">pct</span>(power), <span class="st">" ("</span>, <span class="fu">pct</span>(power_se), <span class="st">")"</span>),</span>
-<span id="cb8-650"><a href="#cb8-650" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">vs pmm</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">ifelse</span>(method <span class="sc">==</span> <span class="st">"pmm"</span>, <span class="st">""</span>,</span>
-<span id="cb8-651"><a href="#cb8-651" aria-hidden="true" tabindex="-1"></a>                              <span class="fu">paste0</span>(<span class="fu">f1</span>(<span class="dv">100</span> <span class="sc">*</span> diff_vs_pmm), <span class="st">" ("</span>,</span>
-<span id="cb8-652"><a href="#cb8-652" aria-hidden="true" tabindex="-1"></a>                                     <span class="fu">f1</span>(<span class="dv">100</span> <span class="sc">*</span> diff_vs_pmm_se), <span class="st">")"</span>))) <span class="sc">|&gt;</span></span>
-<span id="cb8-653"><a href="#cb8-653" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"llrrrrrr"</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb8-654"><a href="#cb8-654" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-655"><a href="#cb8-655" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-658"><a href="#cb8-658" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb8-659"><a href="#cb8-659" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-imi-fwer</span></span>
-<span id="cb8-660"><a href="#cb8-660" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: !expr paste0("Familywise error (%) when the model holds, by item set, n, missingness mechanism, statistic and B, for the test on imputed data (Imp.) and the complete-data test on the same data (Compl.). B = 100 and 200 use the first 100 and 200 simulated datasets of the B = 400 null. 300 replicates per cell, Monte Carlo SE ", rng(100 * fw4$fwer_mcse, f1), " percentage points.")</span></span>
-<span id="cb8-661"><a href="#cb8-661" aria-hidden="true" tabindex="-1"></a>fw4 <span class="sc">|&gt;</span></span>
-<span id="cb8-662"><a href="#cb8-662" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">col =</span> <span class="fu">paste0</span>(<span class="fu">ifelse</span>(test <span class="sc">==</span> <span class="st">"C"</span>, <span class="st">"Imp."</span>, <span class="st">"Compl."</span>), <span class="st">" "</span>, B)) <span class="sc">|&gt;</span></span>
-<span id="cb8-663"><a href="#cb8-663" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(arm, n, mech, statistic, col, fwer) <span class="sc">|&gt;</span></span>
-<span id="cb8-664"><a href="#cb8-664" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">fwer =</span> <span class="fu">pct</span>(fwer)) <span class="sc">|&gt;</span></span>
-<span id="cb8-665"><a href="#cb8-665" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> col, <span class="at">values_from =</span> fwer) <span class="sc">|&gt;</span></span>
-<span id="cb8-666"><a href="#cb8-666" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">mech =</span> <span class="fu">factor</span>(mech, <span class="fu">c</span>(<span class="st">"MCAR"</span>, <span class="st">"MAR"</span>)),</span>
-<span id="cb8-667"><a href="#cb8-667" aria-hidden="true" tabindex="-1"></a>         <span class="at">arm =</span> <span class="fu">factor</span>(arm, <span class="fu">c</span>(<span class="st">"phq9"</span>, <span class="st">"dich20"</span>))) <span class="sc">|&gt;</span></span>
-<span id="cb8-668"><a href="#cb8-668" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(mech, arm, n, statistic) <span class="sc">|&gt;</span></span>
-<span id="cb8-669"><a href="#cb8-669" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Items =</span> <span class="fu">as.character</span>(arm), n, <span class="at">Missing =</span> <span class="fu">as.character</span>(mech),</span>
-<span id="cb8-670"><a href="#cb8-670" aria-hidden="true" tabindex="-1"></a>            <span class="at">Statistic =</span> <span class="fu">ifelse</span>(statistic <span class="sc">==</span> <span class="st">"infit"</span>, <span class="st">"Infit"</span>, <span class="st">"Outfit"</span>),</span>
-<span id="cb8-671"><a href="#cb8-671" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Imp. 100</span><span class="st">`</span>, <span class="st">`</span><span class="at">Imp. 200</span><span class="st">`</span>, <span class="st">`</span><span class="at">Imp. 400</span><span class="st">`</span>,</span>
-<span id="cb8-672"><a href="#cb8-672" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Compl. 100</span><span class="st">`</span>, <span class="st">`</span><span class="at">Compl. 200</span><span class="st">`</span>, <span class="st">`</span><span class="at">Compl. 400</span><span class="st">`</span>) <span class="sc">|&gt;</span></span>
-<span id="cb8-673"><a href="#cb8-673" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrllrrrrrr"</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb8-674"><a href="#cb8-674" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb8-675"><a href="#cb8-675" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-678"><a href="#cb8-678" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb8-679"><a href="#cb8-679" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-imi-time</span></span>
-<span id="cb8-680"><a href="#cb8-680" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Median run time of one test with B = 400 on one core of an Apple M4 Max, in seconds, for the test on imputed data and the complete-data test. pmm, m = 5, 5 mice iterations, 25% of responses missing. 300 tests per cell and mechanism."</span></span>
-<span id="cb8-681"><a href="#cb8-681" aria-hidden="true" tabindex="-1"></a>cost4 <span class="sc">|&gt;</span></span>
-<span id="cb8-682"><a href="#cb8-682" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">arm =</span> <span class="fu">factor</span>(arm, <span class="fu">c</span>(<span class="st">"phq9"</span>, <span class="st">"dich20"</span>))) <span class="sc">|&gt;</span></span>
-<span id="cb8-683"><a href="#cb8-683" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(arm, n, <span class="fu">factor</span>(mech, <span class="fu">c</span>(<span class="st">"MCAR"</span>, <span class="st">"MAR"</span>))) <span class="sc">|&gt;</span></span>
-<span id="cb8-684"><a href="#cb8-684" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Items =</span> <span class="fu">as.character</span>(arm), n, <span class="at">Missing =</span> mech,</span>
-<span id="cb8-685"><a href="#cb8-685" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Imputed data</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">formatC</span>(sec_c_median, <span class="at">format =</span> <span class="st">"f"</span>, <span class="at">digits =</span> <span class="dv">0</span>),</span>
-<span id="cb8-686"><a href="#cb8-686" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Complete data</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(sec_ref_median)) <span class="sc">|&gt;</span></span>
-<span id="cb8-687"><a href="#cb8-687" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrlrr"</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb8-688"><a href="#cb8-688" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb8-599"><a href="#cb8-599" aria-hidden="true" tabindex="-1"></a>The power of <span class="in">`RMitemInfitCutoffMI()`</span> itself was not studied. The power in</span>
+<span id="cb8-600"><a href="#cb8-600" aria-hidden="true" tabindex="-1"></a>@sec-imi-power was computed against nulls simulated from the generating</span>
+<span id="cb8-601"><a href="#cb8-601" aria-hidden="true" tabindex="-1"></a>item and person parameters, which an analyst never knows.</span>
+<span id="cb8-602"><a href="#cb8-602" aria-hidden="true" tabindex="-1"></a><span class="in">`RMitemInfitCutoffMI()`</span> simulates its null from thresholds and person</span>
+<span id="cb8-603"><a href="#cb8-603" aria-hidden="true" tabindex="-1"></a>locations estimated from the completed data (@sec-imi-pipeline), so its</span>
+<span id="cb8-604"><a href="#cb8-604" aria-hidden="true" tabindex="-1"></a>power may differ from the rates in @tbl-imi-power. @sec-imi-pipeline shows</span>
+<span id="cb8-605"><a href="#cb8-605" aria-hidden="true" tabindex="-1"></a>that this null keeps the familywise error close to that of the</span>
+<span id="cb8-606"><a href="#cb8-606" aria-hidden="true" tabindex="-1"></a>complete-data test, but not how often it flags a misfitting item. Only pmm was used for the calibration in @sec-imi-pipeline, with</span>
+<span id="cb8-607"><a href="#cb8-607" aria-hidden="true" tabindex="-1"></a>25% missing and one MAR mechanism. Stronger MAR, MAR driven by partly</span>
+<span id="cb8-608"><a href="#cb8-608" aria-hidden="true" tabindex="-1"></a>observed items, and missingness that depends on the missing responses</span>
+<span id="cb8-609"><a href="#cb8-609" aria-hidden="true" tabindex="-1"></a>themselves are not covered.</span>
+<span id="cb8-610"><a href="#cb8-610" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-611"><a href="#cb8-611" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reproduction {#sec-imi-reproduction}</span></span>
+<span id="cb8-612"><a href="#cb8-612" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-613"><a href="#cb8-613" aria-hidden="true" tabindex="-1"></a>The scripts are in <span class="in">`scripts/infit-mi/`</span>. They were run from the root of the</span>
+<span id="cb8-614"><a href="#cb8-614" aria-hidden="true" tabindex="-1"></a>easyRasch2 source package with <span class="in">`pkgload::load_all()`</span> (development version</span>
+<span id="cb8-615"><a href="#cb8-615" aria-hidden="true" tabindex="-1"></a>1.4.0.9011 for the scripts in @sec-imi-pipeline), with the per-cell files in <span class="in">`dev/infit_mi/`</span>, and they</span>
+<span id="cb8-616"><a href="#cb8-616" aria-hidden="true" tabindex="-1"></a>read each other's outputs there. The results the chapter reads are in</span>
+<span id="cb8-617"><a href="#cb8-617" aria-hidden="true" tabindex="-1"></a><span class="in">`results/infit-mi/`</span>. The per-cell files with one result per replicate are</span>
+<span id="cb8-618"><a href="#cb8-618" aria-hidden="true" tabindex="-1"></a>not kept. Every replicate has its own seed. All runs used 10 workers on an</span>
+<span id="cb8-619"><a href="#cb8-619" aria-hidden="true" tabindex="-1"></a>Apple M4 Max.</span>
+<span id="cb8-620"><a href="#cb8-620" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-621"><a href="#cb8-621" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Null behaviour.** <span class="in">`stage1_null_shift.R`</span> (pmm and polr, about half an</span>
+<span id="cb8-622"><a href="#cb8-622" aria-hidden="true" tabindex="-1"></a>  hour) writes <span class="in">`stage1_items.rds`</span>. <span class="in">`stage1b_rf_restscore.R`</span> (rf and</span>
+<span id="cb8-623"><a href="#cb8-623" aria-hidden="true" tabindex="-1"></a>  restscore pmm, about half an hour, paired with the pmm replicates of the first script)</span>
+<span id="cb8-624"><a href="#cb8-624" aria-hidden="true" tabindex="-1"></a>  writes <span class="in">`stage1b_summary.rds`</span>.</span>
+<span id="cb8-625"><a href="#cb8-625" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Complete-data nulls.** <span class="in">`stage2_fwer_ab.R`</span>, 4 hours, writes</span>
+<span id="cb8-626"><a href="#cb8-626" aria-hidden="true" tabindex="-1"></a>  <span class="in">`stage2_summary.rds`</span>.</span>
+<span id="cb8-627"><a href="#cb8-627" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Power by imputation method.** <span class="in">`stage3a_power_pmm_polr.R`</span>,</span>
+<span id="cb8-628"><a href="#cb8-628" aria-hidden="true" tabindex="-1"></a>  <span class="in">`stage3b_power_rspmm.R`</span> and <span class="in">`stage3c_power_rf.R`</span>, run in that order on the</span>
+<span id="cb8-629"><a href="#cb8-629" aria-hidden="true" tabindex="-1"></a>  same replicates, use the null distributions saved by the first two</span>
+<span id="cb8-630"><a href="#cb8-630" aria-hidden="true" tabindex="-1"></a>  scripts. The last writes <span class="in">`stage3c_summary.rds`</span>, with all four methods.</span>
+<span id="cb8-631"><a href="#cb8-631" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The null that repeats the imputation.** <span class="in">`stage4_optionC.R`</span>, about 4.3</span>
+<span id="cb8-632"><a href="#cb8-632" aria-hidden="true" tabindex="-1"></a>  hours for each mechanism (<span class="in">`MI4_MECH=MCAR`</span> and <span class="in">`MI4_MECH=MAR`</span>), writes</span>
+<span id="cb8-633"><a href="#cb8-633" aria-hidden="true" tabindex="-1"></a>  <span class="in">`stage4_summary_MCAR.rds`</span> and <span class="in">`stage4_summary_MAR.rds`</span>. <span class="in">`stage4_slim.R`</span></span>
+<span id="cb8-634"><a href="#cb8-634" aria-hidden="true" tabindex="-1"></a>  writes <span class="in">`stage4_slim.rds`</span> from the per-replicate files. <span class="in">`stage4b_recal.R`</span></span>
+<span id="cb8-635"><a href="#cb8-635" aria-hidden="true" tabindex="-1"></a>  (1 hour) repeats the phq9 cell at n = 250 under MCAR with the package</span>
+<span id="cb8-636"><a href="#cb8-636" aria-hidden="true" tabindex="-1"></a>  functions and writes <span class="in">`stage4b_summary.rds`</span>.</span>
+<span id="cb8-637"><a href="#cb8-637" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-638"><a href="#cb8-638" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix: result tables {#sec-imi-appendix}</span></span>
+<span id="cb8-639"><a href="#cb8-639" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-642"><a href="#cb8-642" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb8-643"><a href="#cb8-643" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-imi-power</span></span>
+<span id="cb8-644"><a href="#cb8-644" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Item 5 under misfit, per cell and imputation method. Kept = (mean infit - 1) / (mean complete-data infit - 1). Noise = SD of pooled minus complete-data infit. Sep. = (mean infit - null mean) / null SD. Power = flagged in the right direction at Westfall-Young corrected p &lt; .05, in percent (Monte Carlo SE). vs pmm = difference in power from pmm, in percentage points (paired SE). 500 replicates per cell."</span></span>
+<span id="cb8-645"><a href="#cb8-645" aria-hidden="true" tabindex="-1"></a>cells3 <span class="sc">|&gt;</span></span>
+<span id="cb8-646"><a href="#cb8-646" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">n_lab =</span> <span class="fu">paste0</span>(<span class="st">"n = "</span>, n)) <span class="sc">|&gt;</span></span>
+<span id="cb8-647"><a href="#cb8-647" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(n, <span class="fu">desc</span>(direction), <span class="fu">factor</span>(method, <span class="fu">names</span>(method_labels))) <span class="sc">|&gt;</span></span>
+<span id="cb8-648"><a href="#cb8-648" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Cell =</span> <span class="fu">paste0</span>(n_lab, <span class="st">", "</span>, direction),</span>
+<span id="cb8-649"><a href="#cb8-649" aria-hidden="true" tabindex="-1"></a>            <span class="at">Method =</span> method_labels[method],</span>
+<span id="cb8-650"><a href="#cb8-650" aria-hidden="true" tabindex="-1"></a>            <span class="at">Kept =</span> <span class="fu">f2</span>(retention), <span class="at">Noise =</span> <span class="fu">f3</span>(sd_imp_noise),</span>
+<span id="cb8-651"><a href="#cb8-651" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Null SD</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f3</span>(null_sd),</span>
+<span id="cb8-652"><a href="#cb8-652" aria-hidden="true" tabindex="-1"></a>            <span class="at">Sep. =</span> <span class="fu">f2</span>(separation),</span>
+<span id="cb8-653"><a href="#cb8-653" aria-hidden="true" tabindex="-1"></a>            <span class="at">Power =</span> <span class="fu">paste0</span>(<span class="fu">pct</span>(power), <span class="st">" ("</span>, <span class="fu">pct</span>(power_se), <span class="st">")"</span>),</span>
+<span id="cb8-654"><a href="#cb8-654" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">vs pmm</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">ifelse</span>(method <span class="sc">==</span> <span class="st">"pmm"</span>, <span class="st">""</span>,</span>
+<span id="cb8-655"><a href="#cb8-655" aria-hidden="true" tabindex="-1"></a>                              <span class="fu">paste0</span>(<span class="fu">f1</span>(<span class="dv">100</span> <span class="sc">*</span> diff_vs_pmm), <span class="st">" ("</span>,</span>
+<span id="cb8-656"><a href="#cb8-656" aria-hidden="true" tabindex="-1"></a>                                     <span class="fu">f1</span>(<span class="dv">100</span> <span class="sc">*</span> diff_vs_pmm_se), <span class="st">")"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb8-657"><a href="#cb8-657" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"llrrrrrr"</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb8-658"><a href="#cb8-658" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb8-659"><a href="#cb8-659" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-662"><a href="#cb8-662" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb8-663"><a href="#cb8-663" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-imi-fwer</span></span>
+<span id="cb8-664"><a href="#cb8-664" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: !expr paste0("Familywise error (%) when the model holds, by item set, n, missingness mechanism, statistic and B, for the test on imputed data (Imp.) and the complete-data test on the same data (Compl.). B = 100 and 200 use the first 100 and 200 simulated datasets of the B = 400 null. 300 replicates per cell, Monte Carlo SE ", rng(100 * fw4$fwer_mcse, f1), " percentage points.")</span></span>
+<span id="cb8-665"><a href="#cb8-665" aria-hidden="true" tabindex="-1"></a>fw4 <span class="sc">|&gt;</span></span>
+<span id="cb8-666"><a href="#cb8-666" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">col =</span> <span class="fu">paste0</span>(<span class="fu">ifelse</span>(test <span class="sc">==</span> <span class="st">"C"</span>, <span class="st">"Imp."</span>, <span class="st">"Compl."</span>), <span class="st">" "</span>, B)) <span class="sc">|&gt;</span></span>
+<span id="cb8-667"><a href="#cb8-667" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(arm, n, mech, statistic, col, fwer) <span class="sc">|&gt;</span></span>
+<span id="cb8-668"><a href="#cb8-668" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">fwer =</span> <span class="fu">pct</span>(fwer)) <span class="sc">|&gt;</span></span>
+<span id="cb8-669"><a href="#cb8-669" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> col, <span class="at">values_from =</span> fwer) <span class="sc">|&gt;</span></span>
+<span id="cb8-670"><a href="#cb8-670" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">mech =</span> <span class="fu">factor</span>(mech, <span class="fu">c</span>(<span class="st">"MCAR"</span>, <span class="st">"MAR"</span>)),</span>
+<span id="cb8-671"><a href="#cb8-671" aria-hidden="true" tabindex="-1"></a>         <span class="at">arm =</span> <span class="fu">factor</span>(arm, <span class="fu">c</span>(<span class="st">"phq9"</span>, <span class="st">"dich20"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb8-672"><a href="#cb8-672" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(mech, arm, n, statistic) <span class="sc">|&gt;</span></span>
+<span id="cb8-673"><a href="#cb8-673" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Items =</span> <span class="fu">as.character</span>(arm), n, <span class="at">Missing =</span> <span class="fu">as.character</span>(mech),</span>
+<span id="cb8-674"><a href="#cb8-674" aria-hidden="true" tabindex="-1"></a>            <span class="at">Statistic =</span> <span class="fu">ifelse</span>(statistic <span class="sc">==</span> <span class="st">"infit"</span>, <span class="st">"Infit"</span>, <span class="st">"Outfit"</span>),</span>
+<span id="cb8-675"><a href="#cb8-675" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Imp. 100</span><span class="st">`</span>, <span class="st">`</span><span class="at">Imp. 200</span><span class="st">`</span>, <span class="st">`</span><span class="at">Imp. 400</span><span class="st">`</span>,</span>
+<span id="cb8-676"><a href="#cb8-676" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Compl. 100</span><span class="st">`</span>, <span class="st">`</span><span class="at">Compl. 200</span><span class="st">`</span>, <span class="st">`</span><span class="at">Compl. 400</span><span class="st">`</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-677"><a href="#cb8-677" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrllrrrrrr"</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb8-678"><a href="#cb8-678" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb8-679"><a href="#cb8-679" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-682"><a href="#cb8-682" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb8-683"><a href="#cb8-683" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-imi-time</span></span>
+<span id="cb8-684"><a href="#cb8-684" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Median run time of one test with B = 400 on one core of an Apple M4 Max, in seconds, for the test on imputed data and the complete-data test. pmm, m = 5, 5 mice iterations, 25% of responses missing. 300 tests per cell and mechanism."</span></span>
+<span id="cb8-685"><a href="#cb8-685" aria-hidden="true" tabindex="-1"></a>cost4 <span class="sc">|&gt;</span></span>
+<span id="cb8-686"><a href="#cb8-686" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">arm =</span> <span class="fu">factor</span>(arm, <span class="fu">c</span>(<span class="st">"phq9"</span>, <span class="st">"dich20"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb8-687"><a href="#cb8-687" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(arm, n, <span class="fu">factor</span>(mech, <span class="fu">c</span>(<span class="st">"MCAR"</span>, <span class="st">"MAR"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb8-688"><a href="#cb8-688" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Items =</span> <span class="fu">as.character</span>(arm), n, <span class="at">Missing =</span> mech,</span>
+<span id="cb8-689"><a href="#cb8-689" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Imputed data</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">formatC</span>(sec_c_median, <span class="at">format =</span> <span class="st">"f"</span>, <span class="at">digits =</span> <span class="dv">0</span>),</span>
+<span id="cb8-690"><a href="#cb8-690" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Complete data</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(sec_ref_median)) <span class="sc">|&gt;</span></span>
+<span id="cb8-691"><a href="#cb8-691" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrlrr"</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb8-692"><a href="#cb8-692" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

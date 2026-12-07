@@ -107,9 +107,9 @@ div.csl-indent {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-39cbe70d8ad49dd0f8de25287be8b35c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-9366d2071bc186ebe2deb061e9383507.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-39cbe70d8ad49dd0f8de25287be8b35c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-fd437c11ef914449285a5c26e0daa494.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-c22d121c1962cb4eb0d4148300656303.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-fd437c11ef914449285a5c26e0daa494.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -571,7 +571,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><strong>Status:</strong> draft<br> <strong>Simulated:</strong> the category statistics on 2026-11-17, the calibration test on 2026-11-18 and 2026-11-19, the residual ranges and the item slope on 2026-11-20, item misfit against category problems on 2026-11-23, with psychotools 0.7-6 and R 4.6.1. The example in <a href="#sec-cfit-example" class="quarto-xref"><span>Section 4.3</span></a> is computed when the chapter is rendered, with easyRasch2 1.4.0.9007, R 4.6.1.<br> <strong>Cite as:</strong> Johansson, M. (2026). Do the response categories work as scored? In <em>Rasch Measurement Explorations</em> (last modified November 23, 2026). <a href="https://pgmj.github.io/rasch_book/chapters/category-fit.html" class="uri">https://pgmj.github.io/rasch_book/chapters/category-fit.html</a></p>
+<p><strong>Status:</strong> complete<br> <strong>Simulated:</strong> the category statistics on 2026-11-17, the calibration test on 2026-11-18 and 2026-11-19, the residual ranges and the item slope on 2026-11-20, item misfit against category problems on 2026-11-23, with psychotools 0.7-6 and R 4.6.1. The example in <a href="#sec-cfit-example" class="quarto-xref"><span>Section 4.3</span></a> is computed when the chapter is rendered, with easyRasch2 1.4.0.9012, R 4.6.1.<br> <strong>Cite as:</strong> Johansson, M. (2026). Do the response categories work as scored? In <em>Rasch Measurement Explorations</em> (last modified November 23, 2026). <a href="https://pgmj.github.io/rasch_book/chapters/category-fit.html" class="uri">https://pgmj.github.io/rasch_book/chapters/category-fit.html</a></p>
 </div>
 </div>
 <div class="callout callout-style-simple callout-tip no-icon callout-titled">
@@ -618,8 +618,8 @@ window.Quarto = {
 </section>
 <section id="sec-cfit-example" class="level2" data-number="4.3">
 <h2 data-number="4.3" class="anchored" data-anchor-id="sec-cfit-example"><span class="header-section-number">4.3</span> Using the functions</h2>
-<p>The example has 1000 simulated respondents and 8 items with five categories (0 to 4). Items Q3 to Q8 follow the PCM. Q1 follows the PCM with ordered thresholds, but categories 1 and 2 are swapped, as when the second and third response options are in the wrong order. In Q2, categories 0 and 1 are interchangeable: the first step does not depend on the person location.</p>
-<p>The usual first look at the response categories is a plot of the category probability curves against the person location (<a href="#fig-cfit-example-catprob" class="quarto-xref">Figure&nbsp;<span>4.1</span></a>). In these data the threshold estimates of every item are ordered, Q1 at (-1.55, -.06, .26, 1.31) and Q2 at (-.90, -.37, .42, 1.62), and the curves of Q1 and Q2 look like those of the PCM items. Nothing in this plot shows that two of the items do not work as scored.</p>
+<p>The example has 1000 simulated respondents and 8 items with five categories (0 to 4). Items q3 to q8 follow the PCM. Item q1 follows the PCM with ordered thresholds, but categories 1 and 2 are swapped, as when the second and third response options are in the wrong order. In q2, categories 0 and 1 are interchangeable: the first step does not depend on the person location.</p>
+<p>The usual first look at the response categories is a plot of the category probability curves against the person location (<a href="#fig-cfit-example-catprob" class="quarto-xref">Figure&nbsp;<span>4.1</span></a>). In these data the threshold estimates of every item are ordered, q1 at (-1.55, -.06, .26, 1.31) and q2 at (-.90, -.37, .42, 1.62), and the curves of q1 and q2 look like those of the PCM items. Nothing in this plot shows that two of the items do not work as scored.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -632,7 +632,7 @@ window.Quarto = {
 <img src="category-fit_files/figure-html/fig-cfit-example-catprob-1.png" class="img-fluid figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cfit-example-catprob-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;4.1: Category probability curves of the example data, from RMitemCatProb(). The thresholds of every item, including Q1 and Q2, are estimated in order.
+Figure&nbsp;4.1: Category probability curves of the example data, from RMitemCatProb(). The thresholds of every item, including q1 and q2, are estimated in order.
 </figcaption>
 </figure>
 </div>
@@ -644,7 +644,7 @@ Figure&nbsp;4.1: Category probability curves of the example data, from RMitemCat
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">RMitemCatFit</span>(ex, <span class="at">seed =</span> <span class="dv">1</span>, <span class="at">output =</span> <span class="st">"list"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>The test table has one row per item with the p for each event, the item p and the item p corrected across items (<a href="#tbl-cfit-example" class="quarto-xref">Table&nbsp;<span>4.1</span></a> in the appendix). For Q1 the item p is the smallest attainable with 1000 simulated datasets (p &lt; .001, corrected p &lt; .001), and its event <span class="math inline">\(X \ge 2\)</span>, the step between the swapped categories, has p &lt; .001. For Q2, p = .027 and corrected p = .149, with p = .006 for <span class="math inline">\(X \ge 1\)</span>, the step between the interchangeable categories. For the PCM item Q3, p = .022 and corrected p = .149. With eight items, an item p near .02 for some item is not unusual when the model holds, which is what the correction accounts for. In these data the correction leaves Q2’s departure undetected as well.</p>
+<p>The test table has one row per item with the p for each event, the item p and the item p corrected across items (<a href="#tbl-cfit-example" class="quarto-xref">Table&nbsp;<span>4.1</span></a> in the appendix). For q1 the item p is the smallest attainable with 1000 simulated datasets (p &lt; .001, corrected p &lt; .001), and its event <span class="math inline">\(X \ge 2\)</span>, the step between the swapped categories, has p &lt; .001. For q2, p = .027 and corrected p = .149, with p = .006 for <span class="math inline">\(X \ge 1\)</span>, the step between the interchangeable categories. For the PCM item q3, p = .022 and corrected p = .149. With eight items, an item p near .02 for some item is not unusual when the model holds, which is what the correction accounts for. In these data the correction leaves q2’s departure undetected as well.</p>
 <p>The calibration plot (<a href="#fig-cfit-example-calibration" class="quarto-xref">Figure&nbsp;<span>4.2</span></a>) shows each item’s corrected p under its label when the result of <code>RMitemCatFit()</code> is passed as <code>fit</code>, so the simulations are not repeated.</p>
 <div class="cell">
 <details class="code-fold">
@@ -664,7 +664,7 @@ Figure&nbsp;4.2: Calibration plot of the example data, from RMitemCatFitPlot(typ
 </div>
 </div>
 </div>
-<p>For Q1 the curve for <span class="math inline">\(X \ge 2\)</span> is much flatter than the diagonal, and 58% of its points lie outside the band. For Q2 it is the curve for <span class="math inline">\(X \ge 1\)</span> that is flatter (29% of the points outside). For the six PCM items, 0% to 10% of the points per event lie outside. The band is pointwise, so with many points some fall outside it when the model holds, and the plot shows where to look rather than whether an item fits.</p>
+<p>For q1 the curve for <span class="math inline">\(X \ge 2\)</span> is much flatter than the diagonal, and 58% of its points lie outside the band. For q2 it is the curve for <span class="math inline">\(X \ge 1\)</span> that is flatter (29% of the points outside). For the six PCM items, 0% to 10% of the points per event lie outside. The band is pointwise, so with many points some fall outside it when the model holds, and the plot shows where to look rather than whether an item fits.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -683,7 +683,7 @@ Figure&nbsp;4.3: Standardised residuals of the category counts within five group
 </div>
 </div>
 </div>
-<p>The residual plot (<a href="#fig-cfit-example-residuals" class="quarto-xref">Figure&nbsp;<span>4.3</span></a>) splits the respondents into groups of total scores. For Q1, category 2 is chosen more often than expected in the low score groups and category 1 in the high groups, with 9 of 25 residuals outside their range, against 0 to 2 per PCM item. The range of each residual comes from the datasets that <code>RMitemCatFit()</code> simulated, since the residuals do not follow a standard normal distribution when the model holds (<a href="#sec-cfit-residual-ranges" class="quarto-xref"><span>Section 4.4.6</span></a>). Without <code>fit</code>, the plot shows the residuals alone.</p>
+<p>The residual plot (<a href="#fig-cfit-example-residuals" class="quarto-xref">Figure&nbsp;<span>4.3</span></a>) splits the respondents into groups of total scores. For q1, category 2 is chosen more often than expected in the low score groups and category 1 in the high groups, with 9 of 25 residuals outside their range, against 0 to 2 per PCM item. The range of each residual comes from the datasets that <code>RMitemCatFit()</code> simulated, since the residuals do not follow a standard normal distribution when the model holds (<a href="#sec-cfit-residual-ranges" class="quarto-xref"><span>Section 4.4.6</span></a>). Without <code>fit</code>, the plot shows the residuals alone.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -702,7 +702,7 @@ Figure&nbsp;4.4: Share of respondents in the upper of two adjacent categories at
 </div>
 </div>
 </div>
-<p>Under the PCM, the share in the upper of two adjacent categories rises with the total score (<a href="#fig-cfit-example-adjacent" class="quarto-xref">Figure&nbsp;<span>4.4</span></a>). For Q1 the share in category 2 among respondents in categories 1 or 2 falls instead. For Q2 the share in category 1 among respondents in 0 or 1 rises with the score, but at about 51% of the expected slope.</p>
+<p>Under the PCM, the share in the upper of two adjacent categories rises with the total score (<a href="#fig-cfit-example-adjacent" class="quarto-xref">Figure&nbsp;<span>4.4</span></a>). For q1 the share in category 2 among respondents in categories 1 or 2 falls instead. For q2 the share in category 1 among respondents in 0 or 1 rises with the score, but at about 51% of the expected slope.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -721,7 +721,7 @@ Figure&nbsp;4.5: Rest-score mean and SD per category, observed minus expected, a
 </div>
 </div>
 </div>
-<p>The rest-score plot (<a href="#fig-cfit-example-restscore" class="quarto-xref">Figure&nbsp;<span>4.5</span></a>) compares the rest score (total score minus the item’s score) of the respondents in each category with its expected value. These are the statistics studied in <a href="#sec-cfit-categories" class="quarto-xref"><span>Section 4.4.3</span></a>. For Q1, 3 of the 10 statistics lie outside their range. The plot is most useful for “don’t know” use, which shows as a wider spread of the rest score in the middle category (<a href="#sec-cfit-categories" class="quarto-xref"><span>Section 4.4.3</span></a>). The pattern across categories also separates a category problem from a misfitting item. An item that discriminates less than the model expects raises the SD in every category and pulls the category means together (<a href="#sec-cfit-slope" class="quarto-xref"><span>Section 4.4.7</span></a>). A raised SD in one category points to that category.</p>
+<p>The rest-score plot (<a href="#fig-cfit-example-restscore" class="quarto-xref">Figure&nbsp;<span>4.5</span></a>) compares the rest score (total score minus the item’s score) of the respondents in each category with its expected value. These are the statistics studied in <a href="#sec-cfit-categories" class="quarto-xref"><span>Section 4.4.3</span></a>. For q1, 3 of the 10 statistics lie outside their range. The plot is most useful for “don’t know” use, which shows as a wider spread of the rest score in the middle category (<a href="#sec-cfit-categories" class="quarto-xref"><span>Section 4.4.3</span></a>). The pattern across categories also separates a category problem from a misfitting item. An item that discriminates less than the model expects raises the SD in every category and pulls the category means together (<a href="#sec-cfit-slope" class="quarto-xref"><span>Section 4.4.7</span></a>). A raised SD in one category points to that category.</p>
 </section>
 <section id="sec-cfit-study" class="level2" data-number="4.4">
 <h2 data-number="4.4" class="anchored" data-anchor-id="sec-cfit-study"><span class="header-section-number">4.4</span> Simulation study</h2>
@@ -1152,7 +1152,7 @@ Table&nbsp;4.1: RMitemCatFit() on the example data: p for each cumulative event,
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">Q1</td>
+<td style="text-align: left;">q1</td>
 <td style="text-align: left;">0.5415</td>
 <td style="text-align: left;">0.0010</td>
 <td style="text-align: left;">0.0160</td>
@@ -1161,7 +1161,7 @@ Table&nbsp;4.1: RMitemCatFit() on the example data: p for each cumulative event,
 <td style="text-align: left;">0.0010</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Q2</td>
+<td style="text-align: left;">q2</td>
 <td style="text-align: left;">0.0060</td>
 <td style="text-align: left;">0.2128</td>
 <td style="text-align: left;">0.3067</td>
@@ -1170,7 +1170,7 @@ Table&nbsp;4.1: RMitemCatFit() on the example data: p for each cumulative event,
 <td style="text-align: left;">0.1489</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Q3</td>
+<td style="text-align: left;">q3</td>
 <td style="text-align: left;">0.0060</td>
 <td style="text-align: left;">0.7582</td>
 <td style="text-align: left;">0.5944</td>
@@ -1179,7 +1179,7 @@ Table&nbsp;4.1: RMitemCatFit() on the example data: p for each cumulative event,
 <td style="text-align: left;">0.1489</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Q4</td>
+<td style="text-align: left;">q4</td>
 <td style="text-align: left;">0.2378</td>
 <td style="text-align: left;">0.8741</td>
 <td style="text-align: left;">0.9620</td>
@@ -1188,7 +1188,7 @@ Table&nbsp;4.1: RMitemCatFit() on the example data: p for each cumulative event,
 <td style="text-align: left;">0.9860</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Q5</td>
+<td style="text-align: left;">q5</td>
 <td style="text-align: left;">0.4885</td>
 <td style="text-align: left;">0.7253</td>
 <td style="text-align: left;">0.9221</td>
@@ -1197,7 +1197,7 @@ Table&nbsp;4.1: RMitemCatFit() on the example data: p for each cumulative event,
 <td style="text-align: left;">0.9860</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Q6</td>
+<td style="text-align: left;">q6</td>
 <td style="text-align: left;">0.6314</td>
 <td style="text-align: left;">0.8711</td>
 <td style="text-align: left;">0.9640</td>
@@ -1206,7 +1206,7 @@ Table&nbsp;4.1: RMitemCatFit() on the example data: p for each cumulative event,
 <td style="text-align: left;">0.9860</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Q7</td>
+<td style="text-align: left;">q7</td>
 <td style="text-align: left;">0.4006</td>
 <td style="text-align: left;">0.5055</td>
 <td style="text-align: left;">0.7682</td>
@@ -1215,7 +1215,7 @@ Table&nbsp;4.1: RMitemCatFit() on the example data: p for each cumulative event,
 <td style="text-align: left;">0.9860</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Q8</td>
+<td style="text-align: left;">q8</td>
 <td style="text-align: left;">0.6663</td>
 <td style="text-align: left;">0.0150</td>
 <td style="text-align: left;">0.5874</td>
@@ -9621,7 +9621,7 @@ Wetzel, E., &amp; Carstensen, C. H. (2014). Reversed <span>Thresholds</span> in 
 <span id="cb28-205"><a href="#cb28-205" aria-hidden="true" tabindex="-1"></a>::: {.callout-note appearance="simple" icon=false}</span>
 <span id="cb28-206"><a href="#cb28-206" aria-hidden="true" tabindex="-1"></a><span class="fu">## About this chapter</span></span>
 <span id="cb28-207"><a href="#cb28-207" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb28-208"><a href="#cb28-208" aria-hidden="true" tabindex="-1"></a>**Status:** draft<span class="dt">&lt;</span><span class="kw">br</span><span class="dt">&gt;</span></span>
+<span id="cb28-208"><a href="#cb28-208" aria-hidden="true" tabindex="-1"></a>**Status:** complete<span class="dt">&lt;</span><span class="kw">br</span><span class="dt">&gt;</span></span>
 <span id="cb28-209"><a href="#cb28-209" aria-hidden="true" tabindex="-1"></a>**Simulated:** the category statistics on 2026-11-17, the calibration test on</span>
 <span id="cb28-210"><a href="#cb28-210" aria-hidden="true" tabindex="-1"></a>2026-11-18 and 2026-11-19, the residual ranges and the item slope on</span>
 <span id="cb28-211"><a href="#cb28-211" aria-hidden="true" tabindex="-1"></a>2026-11-20, item misfit against category problems on 2026-11-23, with</span>
@@ -9780,13 +9780,13 @@ Wetzel, E., &amp; Carstensen, C. H. (2014). Reversed <span>Thresholds</span> in 
 <span id="cb28-364"><a href="#cb28-364" aria-hidden="true" tabindex="-1"></a>q1 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>L, <span class="dv">2</span>L, <span class="dv">1</span>L, <span class="dv">3</span>L, <span class="dv">4</span>L)[q1 <span class="sc">+</span> <span class="dv">1</span>L]              <span class="co"># categories 1 and 2 swapped</span></span>
 <span id="cb28-365"><a href="#cb28-365" aria-hidden="true" tabindex="-1"></a>q2 <span class="ot">&lt;-</span> <span class="fu">sim_steps</span>(theta, WIDE, <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>))       <span class="co"># categories 0 and 1 interchangeable</span></span>
 <span id="cb28-366"><a href="#cb28-366" aria-hidden="true" tabindex="-1"></a>ex <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(<span class="fu">cbind</span>(q1, q2, <span class="fu">sim_pcm</span>(theta, <span class="fu">other_items</span>(<span class="dv">7</span>))))</span>
-<span id="cb28-367"><a href="#cb28-367" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(ex) <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"Q"</span>, <span class="fu">seq_len</span>(<span class="fu">ncol</span>(ex)))</span>
+<span id="cb28-367"><a href="#cb28-367" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(ex) <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"q"</span>, <span class="fu">seq_len</span>(<span class="fu">ncol</span>(ex)))</span>
 <span id="cb28-368"><a href="#cb28-368" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb28-369"><a href="#cb28-369" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb28-370"><a href="#cb28-370" aria-hidden="true" tabindex="-1"></a>The example has <span class="in">`r n_ex`</span> simulated respondents and <span class="in">`r ncol(ex)`</span> items with</span>
-<span id="cb28-371"><a href="#cb28-371" aria-hidden="true" tabindex="-1"></a>five categories (0 to 4). Items Q3 to Q8 follow the PCM. Q1 follows the PCM</span>
+<span id="cb28-371"><a href="#cb28-371" aria-hidden="true" tabindex="-1"></a>five categories (0 to 4). Items q3 to q8 follow the PCM. Item q1 follows the PCM</span>
 <span id="cb28-372"><a href="#cb28-372" aria-hidden="true" tabindex="-1"></a>with ordered thresholds, but categories 1 and 2 are swapped, as when the</span>
-<span id="cb28-373"><a href="#cb28-373" aria-hidden="true" tabindex="-1"></a>second and third response options are in the wrong order. In Q2, categories</span>
+<span id="cb28-373"><a href="#cb28-373" aria-hidden="true" tabindex="-1"></a>second and third response options are in the wrong order. In q2, categories</span>
 <span id="cb28-374"><a href="#cb28-374" aria-hidden="true" tabindex="-1"></a>0 and 1 are interchangeable: the first step does not depend on the person</span>
 <span id="cb28-375"><a href="#cb28-375" aria-hidden="true" tabindex="-1"></a>location.</span>
 <span id="cb28-376"><a href="#cb28-376" aria-hidden="true" tabindex="-1"></a></span>
@@ -9800,15 +9800,15 @@ Wetzel, E., &amp; Carstensen, C. H. (2014). Reversed <span>Thresholds</span> in 
 <span id="cb28-384"><a href="#cb28-384" aria-hidden="true" tabindex="-1"></a>The usual first look at the response categories is a plot of the category</span>
 <span id="cb28-385"><a href="#cb28-385" aria-hidden="true" tabindex="-1"></a>probability curves against the person location (@fig-cfit-example-catprob).</span>
 <span id="cb28-386"><a href="#cb28-386" aria-hidden="true" tabindex="-1"></a>In these data the threshold estimates of every item are</span>
-<span id="cb28-387"><a href="#cb28-387" aria-hidden="true" tabindex="-1"></a><span class="in">`r if (all_ordered) "ordered" else "not all ordered"`</span>, Q1 at</span>
-<span id="cb28-388"><a href="#cb28-388" aria-hidden="true" tabindex="-1"></a>(<span class="in">`r thr_txt("Q1")`</span>) and Q2 at (<span class="in">`r thr_txt("Q2")`</span>), and the curves of Q1 and</span>
-<span id="cb28-389"><a href="#cb28-389" aria-hidden="true" tabindex="-1"></a>Q2 look like those of the PCM items. Nothing in this plot shows that two of</span>
+<span id="cb28-387"><a href="#cb28-387" aria-hidden="true" tabindex="-1"></a><span class="in">`r if (all_ordered) "ordered" else "not all ordered"`</span>, q1 at</span>
+<span id="cb28-388"><a href="#cb28-388" aria-hidden="true" tabindex="-1"></a>(<span class="in">`r thr_txt("q1")`</span>) and q2 at (<span class="in">`r thr_txt("q2")`</span>), and the curves of q1 and</span>
+<span id="cb28-389"><a href="#cb28-389" aria-hidden="true" tabindex="-1"></a>q2 look like those of the PCM items. Nothing in this plot shows that two of</span>
 <span id="cb28-390"><a href="#cb28-390" aria-hidden="true" tabindex="-1"></a>the items do not work as scored.</span>
 <span id="cb28-391"><a href="#cb28-391" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb28-394"><a href="#cb28-394" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
 <span id="cb28-395"><a href="#cb28-395" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-cfit-example-catprob</span></span>
 <span id="cb28-396"><a href="#cb28-396" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 7</span></span>
-<span id="cb28-397"><a href="#cb28-397" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Category probability curves of the example data, from RMitemCatProb(). The thresholds of every item, including Q1 and Q2, are estimated in order."</span></span>
+<span id="cb28-397"><a href="#cb28-397" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Category probability curves of the example data, from RMitemCatProb(). The thresholds of every item, including q1 and q2, are estimated in order."</span></span>
 <span id="cb28-398"><a href="#cb28-398" aria-hidden="true" tabindex="-1"></a><span class="fu">RMitemCatProb</span>(ex)</span>
 <span id="cb28-399"><a href="#cb28-399" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb28-400"><a href="#cb28-400" aria-hidden="true" tabindex="-1"></a></span>
@@ -9825,7 +9825,7 @@ Wetzel, E., &amp; Carstensen, C. H. (2014). Reversed <span>Thresholds</span> in 
 <span id="cb28-411"><a href="#cb28-411" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(item, event) <span class="sc">|&gt;</span></span>
 <span id="cb28-412"><a href="#cb28-412" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">share =</span> <span class="fu">mean</span>(out), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
 <span id="cb28-413"><a href="#cb28-413" aria-hidden="true" tabindex="-1"></a>os <span class="ot">&lt;-</span> <span class="cf">function</span>(it, ev) <span class="fu">pct</span>(out_share<span class="sc">$</span>share[out_share<span class="sc">$</span>item <span class="sc">==</span> it <span class="sc">&amp;</span> out_share<span class="sc">$</span>event <span class="sc">==</span> ev])</span>
-<span id="cb28-414"><a href="#cb28-414" aria-hidden="true" tabindex="-1"></a>os_pcm <span class="ot">&lt;-</span> out_share<span class="sc">$</span>share[<span class="sc">!</span>out_share<span class="sc">$</span>item <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Q1"</span>, <span class="st">"Q2"</span>)]</span>
+<span id="cb28-414"><a href="#cb28-414" aria-hidden="true" tabindex="-1"></a>os_pcm <span class="ot">&lt;-</span> out_share<span class="sc">$</span>share[<span class="sc">!</span>out_share<span class="sc">$</span>item <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"q1"</span>, <span class="st">"q2"</span>)]</span>
 <span id="cb28-415"><a href="#cb28-415" aria-hidden="true" tabindex="-1"></a>res_ex <span class="ot">&lt;-</span> <span class="fu">RMitemCatFitPlot</span>(ex, <span class="at">type =</span> <span class="st">"residuals"</span>, <span class="at">fit =</span> fit, <span class="at">output =</span> <span class="st">"dataframe"</span>)</span>
 <span id="cb28-416"><a href="#cb28-416" aria-hidden="true" tabindex="-1"></a>n_out <span class="ot">&lt;-</span> <span class="fu">tapply</span>(res_ex<span class="sc">$</span>z <span class="sc">&lt;</span> res_ex<span class="sc">$</span>lower <span class="sc">|</span> res_ex<span class="sc">$</span>z <span class="sc">&gt;</span> res_ex<span class="sc">$</span>upper, res_ex<span class="sc">$</span>item,</span>
 <span id="cb28-417"><a href="#cb28-417" aria-hidden="true" tabindex="-1"></a>                sum, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
@@ -9844,20 +9844,20 @@ Wetzel, E., &amp; Carstensen, C. H. (2014). Reversed <span>Thresholds</span> in 
 <span id="cb28-430"><a href="#cb28-430" aria-hidden="true" tabindex="-1"></a>  a <span class="ot">&lt;-</span> adj_ex[adj_ex<span class="sc">$</span>item <span class="sc">==</span> it <span class="sc">&amp;</span> adj_ex<span class="sc">$</span>pair <span class="sc">==</span> pr, ]</span>
 <span id="cb28-431"><a href="#cb28-431" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unname</span>(stats<span class="sc">::</span><span class="fu">coef</span>(stats<span class="sc">::</span><span class="fu">lm</span>(a[[col]] <span class="sc">~</span> a<span class="sc">$</span>score, <span class="at">weights =</span> a<span class="sc">$</span>n_pair))[<span class="dv">2</span>])</span>
 <span id="cb28-432"><a href="#cb28-432" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb28-433"><a href="#cb28-433" aria-hidden="true" tabindex="-1"></a>q2_ratio <span class="ot">&lt;-</span> <span class="fu">slope</span>(<span class="st">"Q2"</span>, <span class="st">"1 vs 0"</span>, <span class="st">"observed"</span>) <span class="sc">/</span> <span class="fu">slope</span>(<span class="st">"Q2"</span>, <span class="st">"1 vs 0"</span>, <span class="st">"expected"</span>)</span>
+<span id="cb28-433"><a href="#cb28-433" aria-hidden="true" tabindex="-1"></a>q2_ratio <span class="ot">&lt;-</span> <span class="fu">slope</span>(<span class="st">"q2"</span>, <span class="st">"1 vs 0"</span>, <span class="st">"observed"</span>) <span class="sc">/</span> <span class="fu">slope</span>(<span class="st">"q2"</span>, <span class="st">"1 vs 0"</span>, <span class="st">"expected"</span>)</span>
 <span id="cb28-434"><a href="#cb28-434" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb28-435"><a href="#cb28-435" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb28-436"><a href="#cb28-436" aria-hidden="true" tabindex="-1"></a>The test table has one row per item with the p for each event, the item p and</span>
 <span id="cb28-437"><a href="#cb28-437" aria-hidden="true" tabindex="-1"></a>the item p corrected across items (@tbl-cfit-example in the appendix). For</span>
-<span id="cb28-438"><a href="#cb28-438" aria-hidden="true" tabindex="-1"></a>Q1 the item p is the smallest attainable with <span class="in">`r fit$iterations_used`</span></span>
-<span id="cb28-439"><a href="#cb28-439" aria-hidden="true" tabindex="-1"></a>simulated datasets (p <span class="in">`r pq("Q1")`</span>, corrected p <span class="in">`r pq("Q1", "padj")`</span>), and</span>
+<span id="cb28-438"><a href="#cb28-438" aria-hidden="true" tabindex="-1"></a>q1 the item p is the smallest attainable with <span class="in">`r fit$iterations_used`</span></span>
+<span id="cb28-439"><a href="#cb28-439" aria-hidden="true" tabindex="-1"></a>simulated datasets (p <span class="in">`r pq("q1")`</span>, corrected p <span class="in">`r pq("q1", "padj")`</span>), and</span>
 <span id="cb28-440"><a href="#cb28-440" aria-hidden="true" tabindex="-1"></a>its event $X \ge 2$, the step between the swapped categories, has</span>
-<span id="cb28-441"><a href="#cb28-441" aria-hidden="true" tabindex="-1"></a>p <span class="in">`r pq("Q1", "p_2")`</span>. For Q2, p <span class="in">`r pq("Q2")`</span> and corrected</span>
-<span id="cb28-442"><a href="#cb28-442" aria-hidden="true" tabindex="-1"></a>p <span class="in">`r pq("Q2", "padj")`</span>, with p <span class="in">`r pq("Q2", "p_1")`</span> for $X \ge 1$, the step</span>
-<span id="cb28-443"><a href="#cb28-443" aria-hidden="true" tabindex="-1"></a>between the interchangeable categories. For the PCM item Q3, p <span class="in">`r pq("Q3")`</span></span>
-<span id="cb28-444"><a href="#cb28-444" aria-hidden="true" tabindex="-1"></a>and corrected p <span class="in">`r pq("Q3", "padj")`</span>. With eight items, an item</span>
+<span id="cb28-441"><a href="#cb28-441" aria-hidden="true" tabindex="-1"></a>p <span class="in">`r pq("q1", "p_2")`</span>. For q2, p <span class="in">`r pq("q2")`</span> and corrected</span>
+<span id="cb28-442"><a href="#cb28-442" aria-hidden="true" tabindex="-1"></a>p <span class="in">`r pq("q2", "padj")`</span>, with p <span class="in">`r pq("q2", "p_1")`</span> for $X \ge 1$, the step</span>
+<span id="cb28-443"><a href="#cb28-443" aria-hidden="true" tabindex="-1"></a>between the interchangeable categories. For the PCM item q3, p <span class="in">`r pq("q3")`</span></span>
+<span id="cb28-444"><a href="#cb28-444" aria-hidden="true" tabindex="-1"></a>and corrected p <span class="in">`r pq("q3", "padj")`</span>. With eight items, an item</span>
 <span id="cb28-445"><a href="#cb28-445" aria-hidden="true" tabindex="-1"></a>p near .02 for some item is not unusual when the model holds, which is what</span>
-<span id="cb28-446"><a href="#cb28-446" aria-hidden="true" tabindex="-1"></a>the correction accounts for. In these data the correction leaves Q2's</span>
+<span id="cb28-446"><a href="#cb28-446" aria-hidden="true" tabindex="-1"></a>the correction accounts for. In these data the correction leaves q2's</span>
 <span id="cb28-447"><a href="#cb28-447" aria-hidden="true" tabindex="-1"></a>departure undetected as well.</span>
 <span id="cb28-448"><a href="#cb28-448" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb28-449"><a href="#cb28-449" aria-hidden="true" tabindex="-1"></a>The calibration plot (@fig-cfit-example-calibration) shows each item's</span>
@@ -9871,9 +9871,9 @@ Wetzel, E., &amp; Carstensen, C. H. (2014). Reversed <span>Thresholds</span> in 
 <span id="cb28-459"><a href="#cb28-459" aria-hidden="true" tabindex="-1"></a><span class="fu">RMitemCatFitPlot</span>(ex, <span class="at">type =</span> <span class="st">"calibration"</span>, <span class="at">fit =</span> fit)</span>
 <span id="cb28-460"><a href="#cb28-460" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb28-461"><a href="#cb28-461" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb28-462"><a href="#cb28-462" aria-hidden="true" tabindex="-1"></a>For Q1 the curve for $X \ge 2$ is much flatter than the diagonal, and</span>
-<span id="cb28-463"><a href="#cb28-463" aria-hidden="true" tabindex="-1"></a><span class="in">`r os("Q1", "X ≥ 2")`</span> of its points lie outside the band. For Q2 it is the</span>
-<span id="cb28-464"><a href="#cb28-464" aria-hidden="true" tabindex="-1"></a>curve for $X \ge 1$ that is flatter (<span class="in">`r os("Q2", "X ≥ 1")`</span> of the points</span>
+<span id="cb28-462"><a href="#cb28-462" aria-hidden="true" tabindex="-1"></a>For q1 the curve for $X \ge 2$ is much flatter than the diagonal, and</span>
+<span id="cb28-463"><a href="#cb28-463" aria-hidden="true" tabindex="-1"></a><span class="in">`r os("q1", "X ≥ 2")`</span> of its points lie outside the band. For q2 it is the</span>
+<span id="cb28-464"><a href="#cb28-464" aria-hidden="true" tabindex="-1"></a>curve for $X \ge 1$ that is flatter (<span class="in">`r os("q2", "X ≥ 1")`</span> of the points</span>
 <span id="cb28-465"><a href="#cb28-465" aria-hidden="true" tabindex="-1"></a>outside). For the six PCM items, <span class="in">`r rng(os_pcm)`</span> of the points per event lie</span>
 <span id="cb28-466"><a href="#cb28-466" aria-hidden="true" tabindex="-1"></a>outside. The band is pointwise, so with many points some fall outside it when</span>
 <span id="cb28-467"><a href="#cb28-467" aria-hidden="true" tabindex="-1"></a>the model holds, and the plot shows where to look rather than whether an item</span>
@@ -9887,9 +9887,9 @@ Wetzel, E., &amp; Carstensen, C. H. (2014). Reversed <span>Thresholds</span> in 
 <span id="cb28-477"><a href="#cb28-477" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb28-478"><a href="#cb28-478" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb28-479"><a href="#cb28-479" aria-hidden="true" tabindex="-1"></a>The residual plot (@fig-cfit-example-residuals) splits the respondents into</span>
-<span id="cb28-480"><a href="#cb28-480" aria-hidden="true" tabindex="-1"></a>groups of total scores. For Q1, category 2 is chosen more often than expected</span>
+<span id="cb28-480"><a href="#cb28-480" aria-hidden="true" tabindex="-1"></a>groups of total scores. For q1, category 2 is chosen more often than expected</span>
 <span id="cb28-481"><a href="#cb28-481" aria-hidden="true" tabindex="-1"></a>in the low score groups and category 1 in the high groups, with</span>
-<span id="cb28-482"><a href="#cb28-482" aria-hidden="true" tabindex="-1"></a><span class="in">`r n_out["Q1"]`</span> of <span class="in">`r n_cells["Q1"]`</span> residuals outside their range, against</span>
+<span id="cb28-482"><a href="#cb28-482" aria-hidden="true" tabindex="-1"></a><span class="in">`r n_out["q1"]`</span> of <span class="in">`r n_cells["q1"]`</span> residuals outside their range, against</span>
 <span id="cb28-483"><a href="#cb28-483" aria-hidden="true" tabindex="-1"></a><span class="in">`r rng(n_out[3:8], function(x) x)`</span> per PCM item. The range of each residual</span>
 <span id="cb28-484"><a href="#cb28-484" aria-hidden="true" tabindex="-1"></a>comes from the datasets that <span class="in">`RMitemCatFit()`</span> simulated, since the residuals</span>
 <span id="cb28-485"><a href="#cb28-485" aria-hidden="true" tabindex="-1"></a>do not follow a standard normal distribution when the model holds</span>
@@ -9904,8 +9904,8 @@ Wetzel, E., &amp; Carstensen, C. H. (2014). Reversed <span>Thresholds</span> in 
 <span id="cb28-496"><a href="#cb28-496" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb28-497"><a href="#cb28-497" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb28-498"><a href="#cb28-498" aria-hidden="true" tabindex="-1"></a>Under the PCM, the share in the upper of two adjacent categories rises with</span>
-<span id="cb28-499"><a href="#cb28-499" aria-hidden="true" tabindex="-1"></a>the total score (@fig-cfit-example-adjacent). For Q1 the share in category 2</span>
-<span id="cb28-500"><a href="#cb28-500" aria-hidden="true" tabindex="-1"></a>among respondents in categories 1 or 2 falls instead. For Q2 the share in</span>
+<span id="cb28-499"><a href="#cb28-499" aria-hidden="true" tabindex="-1"></a>the total score (@fig-cfit-example-adjacent). For q1 the share in category 2</span>
+<span id="cb28-500"><a href="#cb28-500" aria-hidden="true" tabindex="-1"></a>among respondents in categories 1 or 2 falls instead. For q2 the share in</span>
 <span id="cb28-501"><a href="#cb28-501" aria-hidden="true" tabindex="-1"></a>category 1 among respondents in 0 or 1 rises with the score, but at about</span>
 <span id="cb28-502"><a href="#cb28-502" aria-hidden="true" tabindex="-1"></a><span class="in">`r sprintf("%.0f%%", 100 * q2_ratio)`</span> of the expected slope.</span>
 <span id="cb28-503"><a href="#cb28-503" aria-hidden="true" tabindex="-1"></a></span>
@@ -9919,7 +9919,7 @@ Wetzel, E., &amp; Carstensen, C. H. (2014). Reversed <span>Thresholds</span> in 
 <span id="cb28-513"><a href="#cb28-513" aria-hidden="true" tabindex="-1"></a>The rest-score plot (@fig-cfit-example-restscore) compares the rest score (total</span>
 <span id="cb28-514"><a href="#cb28-514" aria-hidden="true" tabindex="-1"></a>score minus the item's score) of the respondents in each category with its</span>
 <span id="cb28-515"><a href="#cb28-515" aria-hidden="true" tabindex="-1"></a>expected value. These are the statistics studied in @sec-cfit-categories. For</span>
-<span id="cb28-516"><a href="#cb28-516" aria-hidden="true" tabindex="-1"></a>Q1, <span class="in">`r rs_out["Q1"]`</span> of the 10 statistics lie outside their range. The</span>
+<span id="cb28-516"><a href="#cb28-516" aria-hidden="true" tabindex="-1"></a>q1, <span class="in">`r rs_out["q1"]`</span> of the 10 statistics lie outside their range. The</span>
 <span id="cb28-517"><a href="#cb28-517" aria-hidden="true" tabindex="-1"></a>plot is most useful for "don't know" use, which shows as a wider spread of</span>
 <span id="cb28-518"><a href="#cb28-518" aria-hidden="true" tabindex="-1"></a>the rest score in the middle category (@sec-cfit-categories). The pattern</span>
 <span id="cb28-519"><a href="#cb28-519" aria-hidden="true" tabindex="-1"></a>across categories also separates a category problem from a misfitting item.</span>
