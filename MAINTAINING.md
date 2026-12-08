@@ -62,8 +62,20 @@ done
   claim changes.
 - Render and commit the freeze (see Rendering).
 
-## Citation and DOIs
+## Releases and DOIs
 
-Connect the repository to Zenodo to get a DOI for each GitHub release. Release
-when a chapter is added or a result changes, and add the DOI to
-`CITATION.cff`.
+Zenodo archives each published GitHub release (a tag alone is not enough) and
+mints a DOI for it. Cite the concept DOI, which resolves to the latest release,
+in `CITATION.cff`, the README and the preface.
+
+- Version numbers are calendar based: `vYYYY.MM.N`, with N counting releases
+  within the month from 0 (`v2026.12.0`, `v2026.12.1`).
+- Release when a chapter is added or a result changes. Wording fixes wait for
+  the next release.
+- Before tagging, add an entry to `NEWS.md`: chapters added, chapters whose
+  results changed (one line each, pointing to the revision history),
+  structural changes and new decks. No entries for wording. Copy the entry into
+  the GitHub release notes, which Zenodo shows for the version.
+- `NEWS.md` is shown in the book as the Changelog page through `news.qmd`, so
+  it has no top-level heading of its own. Start each entry with `## vYYYY.MM.N
+  (YYYY-MM-DD)`.

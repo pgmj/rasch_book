@@ -51,6 +51,7 @@ book:
       chapters:
         - chapters/rci-exact-null.qmd
     - presentations.qmd
+    - news.qmd
     - references.qmd
 
 bibliography: references.bib

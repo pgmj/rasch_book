@@ -3,7 +3,7 @@ title: "Generalized S-X2 and conditional infit"
 subtitle: "Calibrating S-X2 for Rasch models, and what it adds to infit"
 author: "Magnus Johansson"
 date: 2026-10-05
-date-modified: 2026-12-06
+date-modified: 2026-12-08
 ---
 
 ```{r common}
@@ -21,7 +21,10 @@ suppressMessages({
 
 **Status:** complete<br>
 **Simulated:** 2026-10-04 and 2026-10-05 with easyRasch2 1.3.1.9002 and mirt
-1.46.1. Rendered from the cached results with `r computed_with(c("easyRasch2", "mirt"))`.<br>
+1.46.1 (@sec-sx2-null, @sec-sx2-comparison), and 2026-12-06 to 2026-12-08 with
+easyRasch2 1.4.0.9013 and 1.4.0.9014 and psychotools 0.7.6 (@sec-sx2-cml).
+Rendered from the cached results with
+`r computed_with(c("easyRasch2", "mirt", "psychotools"))`.<br>
 **Cite as:** Johansson, M. (2026). Generalized S-X2 and conditional infit. In
 *Rasch Measurement Explorations*`r modified_note()`.
 <https://pgmj.github.io/rasch_book/chapters/sx2-infit.html>
@@ -45,6 +48,16 @@ not to the bootstrap, whose role is to hold the error rate under the null.
 Asymptotic S-X2 with the corrected df and Holm gives nearly the same result at
 no extra cost, at a family-wise error rate of 6 to 9 percent. S-X2 is a second
 opinion at large n, not a replacement for infit.
+
+`RMitemSX2()` in easyRasch2 computes S-X2 from conditional estimates and takes
+its p-values from datasets simulated given the observed total scores, with a
+Westfall-Young correction. It needs no latent distribution or degrees of
+freedom. Under the null its family-wise rate was 3 to 7 percent for
+dichotomous and polytomous items, and on the datasets of the comparison it gave
+nearly the same results as the mirt bootstrap. With polytomous items its role is the
+same: infit detects more misfit, and S-X2 flags far fewer fitting items when
+several items misfit and n is large. Neither S-X2 nor infit reliably detects
+two subscales with the same item parameters, which Q3 detects.
 :::
 
 ## Purpose {#sec-sx2-purpose}
@@ -64,8 +77,12 @@ This chapter first checks whether S-X2 holds its nominal level under a true
 Rasch model (@sec-sx2-null), finds that it does not and why, and then compares
 calibrated versions of S-X2 with conditional infit on the same datasets, with
 every method held to a family-wise error rate (@sec-sx2-comparison).
+@sec-sx2-cml then describes `RMitemSX2()`, which computes S-X2 from conditional
+estimates with a reference distribution simulated given the total scores, and
+repeats the calibration and the comparison with it, for dichotomous and
+polytomous items.
 
-Every replication in both studies generates new data. Designs that draw every
+Every replication in every study generates new data. Designs that draw every
 replication from one large simulated dataset leave each sample unbiased but
 make the replications dependent, so their Monte Carlo SEs are too small and
 differences between sample sizes can be noise from that one dataset.
@@ -378,7 +395,7 @@ null_fw |>
 Infit with Westfall-Young holds 4.2 to 4.4 percent at every n. The S-X2
 bootstrap gives 6.2 and 6.6 percent at n = 150 and 500 and 4.8 and 3.8 percent
 at n = 1000 and 2000. The first two are 1.2 and 1.6 Monte Carlo SEs above 5, so
-it is at most slightly liberal at small n. Asymptotic S-X2 with Holm gives 5.8
+at small n it flags slightly too often, if at all. Asymptotic S-X2 with Holm gives 5.8
 to 8.6 percent with the df corrected, in line with @sec-sx2-null, and 8.6 to
 12.0 with mirt's df. RMSEA above .05 flags almost every dataset at n = 150 and none at
 n = 2000 (@tbl-sx2-comp-null).
@@ -386,7 +403,7 @@ n = 2000 (@tbl-sx2-comp-null).
 RMSEA with a bootstrap cutoff behaves like the S-X2 bootstrap in every cell, as
 expected, since both come from the same draws and RMSEA is close to a monotone
 function of S-X2. Infit with Holm on the marginal bootstrap p is close to infit
-with Westfall-Young and slightly more conservative. Both are left out of the
+with Westfall-Young and flags slightly less often. Both are left out of the
 figures and kept in the appendix tables.
 
 ### Detection of the misfitting items {#sec-sx2-comp-detection}
@@ -575,9 +592,575 @@ and not the other. Where the two disagree about a misfitting item, it is almost
 always infit that detects it. The largest counts in the other direction, 15 to
 17 out of 600, are in cells where infit alone detects 92 to 172.
 
+## S-X2 from conditional estimates: `RMitemSX2()` {#sec-sx2-cml}
+
+```{r cml-prep}
+#| include: false
+# Results of the RMitemSX2() study, read from results/sx2/cml/. The scripts
+# are in scripts/sx2/cml/.
+CML <- "results/sx2/cml"
+c0  <- readRDS(file.path(CML, "step0.rds"))
+c1  <- readRDS(file.path(CML, "step1_summary.rds"))
+c2  <- readRDS(file.path(CML, "step2a_summary.rds"))
+c2c <- readRDS(file.path(CML, "step2c_summary.rds"))
+c3  <- readRDS(file.path(CML, "step3_summary.rds"))
+c4  <- readRDS(file.path(CML, "step4_summary.rds"))
+c5  <- readRDS(file.path(CML, "step5_summary.rds"))
+
+f2  <- function(x) formatC(x, format = "f", digits = 2)
+f3  <- function(x) formatC(x, format = "f", digits = 3)
+pct <- function(x, d = 1) formatC(100 * x, format = "f", digits = d)
+rng <- function(x, f = f3) paste(f(min(x)), "to", f(max(x)))
+sci <- function(x) {
+  e <- floor(log10(x))
+  sprintf("%.0f × 10^%d^", x / 10^e, e)
+}
+
+rules <- paste0("OT", c(1, 2, 5, 10, 20))
+
+# Null study
+set_lab <- c(a = "20 dich., [-2, 2]", e = "20 dich., [-4, 4]",
+             c = "9 poly. (4 cat.)", d5 = "5 poly. (5 cat.)",
+             d10 = "10 poly. (5 cat.)")
+n1 <- c1$summary |>
+  mutate(set_l = paste0(set_lab[set], ifelse(dist == "skewed", ", skewed", "")),
+         set_l = factor(set_l, c(set_lab, paste0(set_lab[c("a", "c")], ", skewed"))))
+n1_ot1 <- filter(n1, rule == "OT1")
+band1 <- 0.05 + c(-1, 1) * 1.96 * sqrt(0.05 * 0.95 / c1$reps)
+out1 <- sum(n1_ot1$fw_wy < band1[1] | n1_ot1$fw_wy > band1[2])
+untest <- function(id_, r) n1$p_na[n1$id == id_ & n1$rule == r]
+
+# Dichotomous misfit (the datasets of the comparison above), Westfall-Young
+d2 <- filter(c2$summary, correction == "wy")
+g2 <- function(id_, r, v) d2[[v]][d2$id == id_ & d2$rule == r]
+gain2 <- d2 |>
+  filter(n > 150) |>
+  group_by(id) |>
+  summarise(gain = det[rule == "OT20"] - det[rule == "OT1"], .groups = "drop")
+
+# Polytomous misfit
+mech_lab <- c(dim0.50 = "rho = 0.50", dim0.75 = "rho = 0.75",
+              slope0.55 = "slope 0.55", slope1.60 = "slope 1.6")
+p4 <- c4$summary |>
+  filter(part == "misfit") |>
+  mutate(cond = factor(paste0(mech_lab[mech], ", k = ", k),
+                       paste0(rep(mech_lab, each = 2), ", k = ", c(1, 3))))
+g4 <- function(id_, r, v) p4[[v]][p4$id == id_ & p4$rule == r]
+gap4 <- p4 |>
+  filter(rule != "infit") |>
+  group_by(id) |>
+  summarise(gap = max(perfect) - perfect[rule == "OT1"], .groups = "drop")
+gap2c <- c2c$summary |>
+  filter(part == "misfit") |>
+  group_by(id) |>
+  summarise(gap = max(perfect) - perfect[rule == "OT1"], .groups = "drop")
+w4 <- p4 |>
+  filter(rule %in% c("OT1", "infit")) |>
+  select(id, mech, k, n, rule, det, fit_any, perfect) |>
+  pivot_wider(names_from = rule, values_from = c(det, fit_any, perfect))
+big4 <- filter(w4, fit_any_OT1 > 0.25)
+lg4 <- filter(w4, n >= 1000, mech != "slope1.60")
+
+# Paired with mirt's S-X2 bootstrap and infit
+m3 <- filter(c3$summary, rule == "OT1")
+g3 <- function(id_, m, v) m3[[v]][m3$id == id_ & m3$method == m]
+w3 <- m3 |>
+  select(id, k, rho, n, method, det, fit_any, perfect) |>
+  pivot_wider(names_from = method, values_from = c(det, fit_any, perfect))
+a3 <- filter(c3$agree, rule == "OT1")
+d3 <- filter(c3$discord, rule == "OT1")
+dmax3 <- max(abs(c(w3$det_cml - w3$det_mirt, w3$fit_any_cml - w3$fit_any_mirt,
+                   w3$perfect_cml - w3$perfect_mirt)))
+
+# Two equal subscales
+b4 <- filter(c4$summary, part == "blind")
+g4b <- function(id_, r, v) b4[[v]][b4$id == id_ & b4$rule == r]
+band4b <- 0.05 + c(-1, 1) * 1.96 * sqrt(0.05 * 0.95 / 200)
+
+# Westfall-Young against Holm
+m5 <- c5$misfit
+n5 <- filter(c5$null, study == "step 1")
+g5 <- function(id_, v) m5[[v]][m5$id == id_]
+```
+
+The studies above use mirt's S-X2, computed from marginal maximum likelihood
+(MML) estimates with a normal latent distribution. easyRasch2 has
+`RMitemSX2()`, which computes S-X2 from conditional maximum likelihood (CML)
+estimates and takes its p-values from datasets simulated given the observed
+total scores. It needs neither a latent distribution nor degrees of freedom,
+and it handles polytomous items. Its calibration and power were checked in
+the same designs as above, plus a polytomous study.
+
+### The statistic {#sec-sx2-cml-statistic}
+
+For an item i with categories 0 to $m_i$, the probability of category x given
+the total score r is, under the Rasch and partial credit models,
+
+$$
+P(X_i = x \mid r) = \frac{\varepsilon_{ix}\, \gamma^{(i)}_{r-x}}{\gamma_r},
+$$
+
+where $\varepsilon_{ix}$ is the category weight of the item, $\gamma_r$ the
+elementary symmetric function of order r of all items, and
+$\gamma^{(i)}_{r-x}$ that of all items except i. The expected proportion in
+the S-X2 of @orlando2000 and @kang2008 is a ratio of two integrals over the
+latent distribution. For these two models, the numerator and the denominator
+share a factor that depends only on the latent distribution and r, and it
+cancels. The expected proportion is therefore the expression above, and the
+latent distribution enters only through the item estimates. The expected count
+in score group r is $N_r P(X_i = x \mid r)$, where $N_r$ is the number of
+respondents with total score r.
+
+So for these models mirt's S-X2 is this formula evaluated at MML estimates.
+With mirt's estimates plugged in, the formula reproduced mirt's expected counts
+to within `r sci(max(c0$res_a$max_abs_dE))` and its S-X2 to within
+`r sci(max(abs(c0$res_a$sx2_formula_mml - c0$res_a$sx2_mirt)))`, for 20
+dichotomous and for 5 and 9 polytomous items (`r length(unique(c0$res_a$design))`
+designs, three datasets each). With CML estimates instead, S-X2 differed from
+mirt's by at most `r f2(max(abs(c0$res_b$sx2_cml - c0$res_b$sx2_mirt)))`
+(@tbl-sx2-cml-equiv). For a dichotomous item, S-X2 from CML estimates is the
+statistic $q_i$ of @vandenwollenberg1982, and @glas1988 uses the same expected
+counts in the global test $R_{1c}$.
+
+### The procedure {#sec-sx2-cml-procedure}
+
+1. **Cells.** Respondents with an extreme total score are left out. For each
+   item, observed and expected counts are tabulated by total score and
+   category, and sparse cells are merged until every merged cell has an
+   expected count of at least 1. Within a group of score groups, adjacent
+   categories are merged first, the smallest cell into its smaller neighbour
+   [@kang2008]. A group of score groups in which this leaves fewer than two
+   cells, or a cell below 1, is merged with its neighbour, from both ends of
+   the score range toward the middle [@orlando2000]. An item left with a
+   single group of score groups cannot be tested, since the CML estimating
+   equations then make its observed and expected counts equal. It gets no
+   p-value.
+2. **Reference.** Datasets are simulated from the model given each
+   respondent's total score, at the CML estimates. The item parameters are
+   re-estimated in each, and S-X2 is computed with the cells merged as in
+   the observed data. The p-value of an item is the share of simulated S-X2
+   values at or above the observed one, counting the observed value among
+   them.
+3. **Correction.** The p-values are corrected across items with the
+   Westfall-Young step-down used for infit in easyRasch2 (by default), with
+   Benjamini-Hochberg or Benjamini-Yekutieli, or not at all.
+
+The reference conditions on the total scores, so the person distribution does
+not enter it, and the estimation of the item parameters and the dependence
+between items are part of it. The minimum expected count of 1, the merge order
+and Westfall-Young were chosen from the results in @sec-sx2-cml-rule and
+@sec-sx2-cml-correction.
+
+### Using `RMitemSX2()` {#sec-sx2-cml-example}
+
+```{r cml-example-data}
+# 20 dichotomous items on [-2, 2], 2000 respondents. The items nearest 0, -1
+# and -2 logits respond to a second trait correlated .50 with the first, as in
+# the comparison above (k = 3, rho = 0.50).
+set.seed(2026)
+n <- 2000
+b <- seq(-2, 2, length.out = 20)
+mis <- sapply(c(0, -1, -2), function(l) which.min(abs(b - l)))
+theta <- matrix(rnorm(n * 2), n) %*% chol(matrix(c(1, .5, .5, 1) * 1.5^2, 2))
+eta <- matrix(theta[, 1], n, 20)
+eta[, mis] <- theta[, 2]
+ex <- as.data.frame((matrix(runif(n * 20), n) < plogis(eta - rep(b, each = n))) * 1L)
+names(ex) <- sprintf("i%02d", 1:20)
+```
+
+The example has 20 dichotomous items and 2000 respondents. Items
+`r paste(names(ex)[sort(mis)], collapse = ", ")` respond to a second trait
+correlated .50 with the first, which is the condition with three misfitting
+items and $\rho$ = 0.50 in @sec-sx2-comparison. Conditional infit comes first.
+
+```{r cml-example-infit}
+cut <- RMitemInfitCutoff(ex, iterations = 400, n_cores = 4, seed = 1)
+RMitemInfit(ex, cutoff = cut)
+```
+
+```{r cml-example-sx2}
+t_sx2 <- system.time(
+  fit <- RMitemSX2(ex, n_cores = 4, seed = 2, output = "list")
+)
+fit$kable
+```
+
+```{r cml-example-flags}
+#| include: false
+inf_df <- RMitemInfit(ex, cutoff = cut, output = "dataframe")
+inf_flag <- inf_df$Item[inf_df$padj_infit < .05]
+sx2_flag <- fit$table$item[!is.na(fit$table$padj) & fit$table$padj < .05]
+inf_extra <- setdiff(inf_flag, names(ex)[mis])
+sx2_extra <- setdiff(sx2_flag, names(ex)[mis])
+lst <- function(x) if (length(x)) paste(x, collapse = ", ") else "none"
+i11 <- names(ex)[mis[1]]
+```
+
+Infit flags `r lst(inf_flag)`. S-X2 flags `r lst(sx2_flag)`. Of these, infit
+flags `r length(inf_extra)` fitting item`r if (length(inf_extra) != 1) "s" else ""`
+(`r lst(inf_extra)`) and S-X2 `r length(sx2_extra)`
+(`r lst(sx2_extra)`). This is the pattern of @sec-sx2-comp-falseflags in a
+single dataset: three items on a second trait shift the estimates the other
+items are judged by, and at n = 2000 infit picks up the shift. An item flagged
+by infit and not by S-X2 may be flagged because other items misfit.
+
+The Expected column is the mean S-X2 in the simulated datasets, the value an
+item that fits would give on average. It depends on the number of cells, so it
+differs between items. The call used the default 1000 simulated datasets and
+took `r round(t_sx2[["elapsed"]])` seconds with 4 workers on the machine that
+rendered this chapter.
+
+With `output = "list"`, `cells` holds the merged cells of each item, with
+observed and expected counts. For item `r i11`, which responds to the second
+trait:
+
+```{r cml-example-cells}
+fit$cells[[i11]] |>
+  pivot_wider(id_cols = scores, names_from = categories,
+              values_from = c(observed, expected)) |>
+  kable(digits = 1)
+```
+
+Respondents with low total scores answer 1 more often than expected, and those
+with high total scores less often, so the item discriminates less than the
+others.
+
+### Calibration under the null {#sec-sx2-cml-null}
+
+Data were generated from the Rasch or partial credit model, fresh in every
+replication, for five item sets: 20 dichotomous items with locations evenly
+spaced on [-2, 2] and on [-4, 4], nine items with four categories (locations
+evenly spaced on [-1.5, 1.5], thresholds at the location -1.2, 0 and +1.2),
+and 5 and 10 items with five categories. Person locations came from
+N(0, 1.5²) at n = 150, 500, 1000 and 2000, and for the [-2, 2] set and the
+nine-item set also from a skewed distribution with the same mean and SD (a
+standardised chi-square on 4 df) at n = 500 and 2000. There were
+`r c1$reps` replications per cell and `r c1$B` simulated datasets per
+analysis. The simulation is `scripts/sx2/cml/step1_null.R`.
+
+```{r}
+#| label: fig-sx2-cml-null
+#| fig-width: 8
+#| fig-height: 5
+#| fig-cap: "`RMitemSX2()` under a true Rasch or partial credit model: per-item
+#|   rate of p < .05 and share of datasets with at least one item flagged after
+#|   the Westfall-Young correction, 500 datasets per sample size. The band is
+#|   the 95 percent Monte Carlo interval around 5 percent for 500 datasets."
+#| fig-alt: "Seven panels, one per item set and person distribution, plotting
+#|   two rates against sample size. Both the per-item rate and the share of
+#|   datasets with any item flagged stay between about 3 and 7 percent in every
+#|   panel, mostly inside a grey band around 5 percent, with no trend over
+#|   sample size."
+n1_ot1 |>
+  pivot_longer(c(rate, fw_wy), names_to = "measure", values_to = "v") |>
+  mutate(measure = factor(measure, c("rate", "fw_wy"),
+                          c("Items, p < .05", "Datasets, any item flagged"))) |>
+  ggplot(aes(factor(n), 100 * v, colour = measure, shape = measure,
+             linetype = measure, group = measure)) +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 100 * band1[1],
+           ymax = 100 * band1[2], fill = "grey85", alpha = 0.6) +
+  geom_hline(yintercept = 5, linetype = "dashed", colour = "grey40") +
+  geom_line(linewidth = 0.6) +
+  geom_point(size = 2.2) +
+  facet_wrap(~ set_l, ncol = 4,
+             labeller = as_labeller(\(x) sub("\\., ", ".\n", sub(", skewed", "\nskewed", x)))) +
+  scale_colour_manual(values = c("#0072B2", "#D55E00"), name = NULL) +
+  scale_shape_manual(values = c(16, 17), name = NULL) +
+  scale_linetype_manual(values = c("solid", "dashed"), name = NULL) +
+  scale_y_continuous(limits = c(0, 10), breaks = seq(0, 10, 2)) +
+  labs(x = "Sample size", y = "Rate (%)") +
+  theme(legend.position = "bottom", panel.grid.minor = element_blank())
+```
+
+The per-item rate of p < .05 was `r rng(n1_ot1$rate)` over the
+`r nrow(n1_ot1)` cells, and the share of datasets with at least one item
+flagged after Westfall-Young `r rng(n1_ot1$fw_wy)` (@fig-sx2-cml-null). The
+latter fell outside the 95 percent Monte Carlo interval
+(`r rng(band1)`) in `r out1` of the `r nrow(n1_ot1)` cells. The skewed person
+distributions gave the same rates as the normal ones. Every item could be
+tested in every cell except the 20 items on [-4, 4] at n = 150, where
+`r pct(untest("e_n150_normal", "OT1"))` percent could not. Simulated datasets
+that could not be refitted, because a category was unused, averaged at most
+`r f2(max(c1$cost$draws_dropped))` of `r c1$B` per analysis, all at n = 150
+(@tbl-sx2-cml-null).
+
+### The minimum expected count {#sec-sx2-cml-rule}
+
+Rule OTc merges cells until every merged cell has an expected count of at
+least c. Five minimums, c = 1, 2, 5, 10 and 20, were applied to the same
+datasets and simulated datasets in the null study above, in the dichotomous
+misfit datasets of @sec-sx2-comparison (@sec-sx2-cml-mirt) and in the
+polytomous misfit study (@sec-sx2-cml-poly). Three results fix the minimum at
+1 at every sample size.
+
+First, a larger minimum leaves items with extreme locations untestable at small
+n. For the 20 items on [-4, 4], `r pct(untest("e_n150_normal", "OT5"), 0)`
+percent of the items could not be tested under OT5 at n = 150 and
+`r pct(untest("e_n500_normal", "OT20"), 0)` percent under OT20 at n = 500.
+
+Second, a larger minimum adds false flags among the fitting items where misfit
+is strong and n large, and gains little detection. With three dichotomous items
+on a second trait at $\rho$ = 0.15, a fitting item was flagged in
+`r f2(g2("k3_rho0.15_n1000", "OT1", "fit_any"))` of the datasets under OT1 and
+`r f2(g2("k3_rho0.15_n1000", "OT20", "fit_any"))` under OT20 at n = 1000, and
+in `r f2(g2("k3_rho0.15_n2000", "OT1", "fit_any"))` and
+`r f2(g2("k3_rho0.15_n2000", "OT20", "fit_any"))` at n = 2000. From n = 500,
+OT20 detected at most `r pct(max(gain2$gain), 0)` percentage points more of the
+misfitting items than OT1. A minimum that rises with n would add false flags
+where the extra detection is smallest.
+
+Third, for polytomous items, the perfect recovery of OT1 (every misfitting item
+flagged and no fitting item) was within .05 of the best rule's in
+`r sum(gap4$gap <= 0.05)` of `r nrow(gap4)` cells. The exceptions were n = 150,
+where cells are sparse and a larger minimum detected more, and items with a
+discrimination of 1.6, which every rule rarely detected before n = 2000. A
+variant that merges score groups before categories did not change this: OT1
+was within .05 of the best of all ten rules in `r sum(gap2c$gap <= 0.05)` of
+`r nrow(gap2c)` cells (@tbl-sx2-cml-rules).
+
+### Agreement with the mirt bootstrap {#sec-sx2-cml-mirt}
+
+The misfit datasets of @sec-sx2-comparison were regenerated from their seeds,
+and the regenerated data reproduced the stored infit values. `RMitemSX2()`'s
+procedure was run on them with `r c2$B` simulated datasets, and the results
+were paired with the stored results for mirt's S-X2 bootstrap and conditional
+infit. The simulations are `scripts/sx2/cml/step2a_misfit.R` and
+`step3_compare.R`.
+
+```{r}
+#| label: fig-sx2-cml-mirt
+#| fig-width: 8
+#| fig-height: 3.6
+#| fig-cap: "S-X2 from CML estimates with the conditional bootstrap against
+#|   mirt's S-X2 with a parametric bootstrap, on the same 200 datasets per
+#|   cell of @sec-sx2-comparison, both with Westfall-Young at .05. One point per
+#|   cell. The line is identity."
+#| fig-alt: "Three square panels, for detection, datasets with a fitting item
+#|   flagged and perfect recovery, each plotting the CML rate against the mirt
+#|   rate for the 20 misfit cells. All points lie on or very close to the
+#|   identity line, from 0 to 1 in the detection and perfect recovery panels
+#|   and from 0 to about 0.5 in the false flag panel."
+w3 |>
+  pivot_longer(-c(id, k, rho, n), names_to = c("measure", "method"),
+               names_pattern = "(.*)_(cml|mirt|infit)") |>
+  filter(method != "infit") |>
+  pivot_wider(names_from = method, values_from = value) |>
+  mutate(measure = factor(measure, c("det", "fit_any", "perfect"),
+                          c("Detection", "Datasets with a fitting item flagged",
+                            "Perfect recovery")),
+         k = factor(paste("k =", k))) |>
+  ggplot(aes(mirt, cml, colour = k, shape = k)) +
+  geom_abline(linetype = "dashed", colour = "grey40") +
+  geom_point(size = 2) +
+  facet_wrap(~ measure, labeller = label_wrap_gen(22)) +
+  coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+  scale_colour_manual(values = c("#0072B2", "#D55E00"), name = NULL) +
+  scale_shape_manual(values = c(16, 17), name = NULL) +
+  scale_x_continuous(breaks = c(0, 0.5, 1)) +
+  scale_y_continuous(breaks = c(0, 0.5, 1)) +
+  labs(x = "mirt S-X2, parametric bootstrap", y = "RMitemSX2()") +
+  theme(legend.position = "bottom", panel.grid.minor = element_blank())
+```
+
+Within each cell, the marginal p-values of the two versions correlated
+`r rng(a3$r_p)` (Spearman), and the two agreed on whether to flag an item in
+`r pct(min(a3$same_flag))` to `r pct(max(a3$same_flag))` percent of the item
+results. Detection, the share of datasets with a fitting item flagged and
+perfect recovery differed by at most `r f3(dmax3)` between them in any cell
+(@fig-sx2-cml-mirt, @tbl-sx2-cml-mirt). The results for the S-X2 bootstrap in
+@sec-sx2-comparison therefore hold for `RMitemSX2()`. The paired comparison
+with infit repeats them: S-X2 flagged at most
+`r pct(max(d3$only_cml[d3$other == "infit" & d3$misfit]))` percent of the
+misfitting items that infit missed, and infit flagged up to
+`r pct(max(d3$only_other[d3$other == "infit" & d3$misfit]))` percent that S-X2
+missed.
+
+### Polytomous misfit {#sec-sx2-cml-poly}
+
+Nine items with four categories, as in the null study, and person locations
+from N(0, 1.5²), at n = 150, 500, 1000 and 2000. One misfitting item (the item
+at 0 logits) or three (also the items at -1.125 and -1.5, nearest -1 and -2).
+Misfit came from one of two mechanisms. Either the misfitting items respond to
+a second trait correlated .50 or .75 with the first, or they have a
+discrimination of 0.55 or 1.6 under the generalised partial credit model.
+Every dataset was analysed with `RMitemSX2()`'s procedure and with conditional
+infit (`RMitemInfitCutoff()` and `RMitemInfit()`), both with `r c4$B`
+simulated datasets and Westfall-Young at .05, in `r c4$reps` datasets per
+cell. The simulation is `scripts/sx2/cml/step4_poly.R`.
+
+```{r}
+#| label: fig-sx2-cml-poly
+#| fig-width: 8
+#| fig-height: 10
+#| fig-cap: "Nine polytomous items with four categories, k misfitting items from
+#|   a second trait (rho: its correlation with the first) or a different
+#|   discrimination (slope). Detection of the misfitting items, share of
+#|   datasets with a fitting item flagged, and perfect recovery, for
+#|   `RMitemSX2()` and conditional infit, both with Westfall-Young at .05, 200
+#|   datasets per cell."
+#| fig-alt: "A grid of eight rows, one per misfit condition, and three columns
+#|   for detection, false flags and perfect recovery, each plotting the rate
+#|   against sample size for S-X2 and infit. Infit detects at least as much as
+#|   S-X2 in every row, most clearly at n = 150 and 500 and for the items with
+#|   slope 1.6. Infit's false flag rate climbs towards 1 with sample size in
+#|   most rows, while S-X2's stays low except in a few three-item rows at
+#|   n = 2000. S-X2's perfect recovery is higher than infit's at n = 1000 and
+#|   2000 in most rows."
+p4 |>
+  filter(rule %in% c("OT1", "infit")) |>
+  pivot_longer(c(det, fit_any, perfect), names_to = "measure", values_to = "v") |>
+  mutate(measure = factor(measure, c("det", "fit_any", "perfect"),
+                          c("Detection", "Fitting item flagged",
+                            "Perfect recovery")),
+         method = factor(rule, c("infit", "OT1"),
+                         c("Infit, Westfall-Young", "S-X2, RMitemSX2()"))) |>
+  ggplot(aes(factor(n), 100 * v, colour = method, shape = method,
+             linetype = method, group = method)) +
+  geom_line(linewidth = 0.6) +
+  geom_point(size = 2) +
+  facet_grid(cond ~ measure,
+             labeller = labeller(cond = \(x) sub(", k", "\nk", x))) +
+  scale_colour_manual(values = c("#2a78d6", "#1baf7a"), name = NULL) +
+  scale_shape_manual(values = c(16, 15), name = NULL) +
+  scale_linetype_manual(values = c("solid", "dashed"), name = NULL) +
+  scale_y_continuous(limits = c(0, 100), breaks = c(0, 50, 100)) +
+  labs(x = "Sample size", y = "Rate (%)") +
+  theme(legend.position = "bottom", panel.grid.minor = element_blank(),
+        strip.text.y = element_text(size = 8))
+```
+
+Infit detected at least as many misfitting items as S-X2 in every cell, and
+often far more. With three items of slope 0.55 at n = 500 it detected
+`r f2(g4("slope0.55_k3_n500", "infit", "det"))` of them against
+`r f2(g4("slope0.55_k3_n500", "OT1", "det"))`, and with one item on a second
+trait at $\rho$ = 0.75 and n = 150, `r f2(g4("dim0.75_k1_n150", "infit", "det"))`
+against `r f2(g4("dim0.75_k1_n150", "OT1", "det"))`. An item that discriminates
+more than the others was the hardest case for S-X2: one item with slope 1.6 was
+flagged in `r f2(g4("slope1.60_k1_n1000", "OT1", "det"))` of the datasets at
+n = 1000 and `r f2(g4("slope1.60_k1_n2000", "OT1", "det"))` at n = 2000, against
+`r f2(g4("slope1.60_k1_n1000", "infit", "det"))` and
+`r f2(g4("slope1.60_k1_n2000", "infit", "det"))` for infit (@fig-sx2-cml-poly).
+
+Infit also flagged fitting items more often as n grew, in more than half of
+the datasets at n = 2000 in every condition but one (one item with slope 1.6,
+`r f2(g4("slope1.60_k1_n2000", "infit", "fit_any"))`). S-X2 flagged a fitting
+item in at most .25 of the datasets except in `r nrow(big4)` three-item cells
+at n $\geq$ 1000, the largest `r f2(max(big4$fit_any_OT1))` for slope 1.6 at
+n = 2000. Its perfect recovery was therefore higher than infit's at n = 1000
+and 2000 for a second trait or a low discrimination, in
+`r sum(lg4$perfect_OT1 > lg4$perfect_infit)` of `r nrow(lg4)` cells and by up
+to `r f2(max(lg4$perfect_OT1 - lg4$perfect_infit))`. Infit's was higher at
+n = 150, and for one item with slope 1.6 up to n = 1000 (@tbl-sx2-cml-poly). For polytomous items S-X2
+has the same role as for dichotomous ones, a second opinion at large n, with
+less power relative to infit at small n.
+
+### Two equal subscales {#sec-sx2-cml-blind}
+
+@vandenwollenberg1982 showed that when a scale consists of two subscales with
+identical item parameters, each measuring its own trait with the same
+distribution, the total score distribution and the expected counts of every
+item are those of a unidimensional scale. A test built on observed and expected
+counts in score groups cannot see the second trait. The study tested this with
+two halves of items on traits correlated .50: 20 dichotomous items (two halves
+of 10, locations on [-2, 2]) and 10 items with four categories (two halves of
+5, locations on [-1.5, 1.5], thresholds as above), at n = 500 and 2000, 200
+datasets per cell. Each dataset was also analysed with conditional infit and
+with Q3 (`RMlocdepQ3Cutoff()` and `RMlocdepQ3()`, Westfall-Young), the latter
+as a check that the second trait was detectable.
+
+```{r}
+#| label: fig-sx2-cml-blind
+#| fig-width: 8
+#| fig-height: 5
+#| fig-cap: "Two halves of items with the same parameters on two traits
+#|   correlated .50. Per-item rate of p < .05 (before correction) by item
+#|   location, for S-X2 and conditional infit, averaged over the two items with
+#|   the same location (one per half), 400 item results per point. The band is
+#|   the 95 percent Monte Carlo interval around 5 percent for 400."
+#| fig-alt: "Four panels, rows for 20 dichotomous and 10 polytomous items and
+#|   columns for n = 500 and 2000, plotting the rate of p below .05 against item
+#|   location. For dichotomous items both methods stay near 5 percent at every
+#|   location. For polytomous items at n = 2000, S-X2 rises to about 10 to 15
+#|   percent for the items at the two ends of the scale and stays near 5 to 7
+#|   percent in the middle, while infit stays near 5 percent."
+c4$blind_items |>
+  filter(rule %in% c("OT1", "infit")) |>
+  group_by(items, n, rule, location) |>
+  summarise(raw = mean(raw), .groups = "drop") |>
+  mutate(method = factor(rule, c("infit", "OT1"),
+                         c("Infit", "S-X2, RMitemSX2()")),
+         items = factor(items, c("dich20", "poly10"),
+                        c("20 dichotomous items", "10 items, 4 categories")),
+         n = factor(paste("n =", n), c("n = 500", "n = 2000"))) |>
+  ggplot(aes(location, 100 * raw, colour = method, shape = method,
+             linetype = method)) +
+  annotate("rect", xmin = -Inf, xmax = Inf,
+           ymin = 100 * (0.05 - 1.96 * sqrt(0.05 * 0.95 / 400)),
+           ymax = 100 * (0.05 + 1.96 * sqrt(0.05 * 0.95 / 400)),
+           fill = "grey85", alpha = 0.6) +
+  geom_hline(yintercept = 5, linetype = "dashed", colour = "grey40") +
+  geom_line(linewidth = 0.6) +
+  geom_point(size = 2) +
+  facet_grid(items ~ n) +
+  scale_colour_manual(values = c("#2a78d6", "#1baf7a"), name = NULL) +
+  scale_shape_manual(values = c(16, 15), name = NULL) +
+  scale_linetype_manual(values = c("solid", "dashed"), name = NULL) +
+  scale_y_continuous(limits = c(0, 20)) +
+  labs(x = "Item location (logits)", y = "Items with p < .05 (%)") +
+  theme(legend.position = "bottom", panel.grid.minor = element_blank())
+```
+
+For dichotomous items S-X2 flagged at least one item in
+`r f3(g4b("blind0.50_dich20_n500", "OT1", "fit_any"))` and
+`r f3(g4b("blind0.50_dich20_n2000", "OT1", "fit_any"))` of the datasets at
+n = 500 and 2000, and infit in
+`r f3(g4b("blind0.50_dich20_n500", "infit", "fit_any"))` and
+`r f3(g4b("blind0.50_dich20_n2000", "infit", "fit_any"))`, all within the
+Monte Carlo interval around .05 for 200 datasets (`r rng(band4b)`). Both are
+blind to the second trait, as the theorem predicts. For polytomous items S-X2
+flagged at least one item in
+`r f3(g4b("blind0.50_poly10_n2000", "OT1", "fit_any"))` of the datasets at
+n = 2000 (infit `r f3(g4b("blind0.50_poly10_n2000", "infit", "fit_any"))`),
+mostly the items at the two ends of the scale (@fig-sx2-cml-blind). The
+theorem concerns dichotomous items, and for polytomous items the blind spot is
+not complete, but the signal is too weak to rely on. Q3 flagged a pair of
+items from the same half in `r rng(c4$q3$within)` of the datasets in the four
+cells, and a pair from different halves in none (@tbl-sx2-cml-blind). Neither
+S-X2 nor infit replaces a check of local dependence.
+
+### Westfall-Young or Holm {#sec-sx2-cml-correction}
+
+Both corrections were applied to the same marginal p-values in every cell of
+the null and misfit studies above, with `r c5$B` simulated datasets per
+analysis. Under the null, the share of datasets with at least one item flagged
+was `r rng(n5$wy)` with Westfall-Young and `r rng(n5$holm)` with Holm. The low
+Holm value is the 20 items on [-4, 4] at n = 150, where Westfall-Young gave
+`r f3(n5$wy[n5$id == "e_n150_normal"])`. A simulated p-value cannot fall below
+1/(B + 1), and Holm's first step needs p < .05/m for m items. With 20 items and
+B = 400, Holm can flag an item only if none of the 400 simulated values reached
+its statistic. Westfall-Young compares each statistic with the simulated maxima
+over the items, so its smallest corrected p is 1/(B + 1) whatever the number
+of items.
+
+In the `r nrow(m5)` misfit cells, Westfall-Young detected a larger share of the
+misfitting items than Holm in `r sum(m5$det.wy > m5$det.holm)` cells and a
+smaller one in `r sum(m5$det.wy < m5$det.holm)` (by at most
+`r f3(max(m5$det.holm - m5$det.wy))`). The largest gain was
+`r f3(max(m5$det.wy - m5$det.holm))`, for three items with slope 1.6 at
+n = 2000. Perfect recovery was higher in
+`r sum(m5$perfect.wy > m5$perfect.holm)` cells and lower in
+`r sum(m5$perfect.wy < m5$perfect.holm)`, by at most
+`r f3(max(m5$perfect.holm - m5$perfect.wy))`. The largest loss was in a cell
+where both flag fitting items often: three dichotomous items on a second trait
+at $\rho$ = 0.15 and n = 2000, with a fitting item flagged in
+`r f3(g5("k3_rho0.15_n2000", "fit_any.wy"))` of the datasets under
+Westfall-Young and `r f3(g5("k3_rho0.15_n2000", "fit_any.holm"))` under Holm
+(@tbl-sx2-cml-correction). `RMitemSX2()` uses Westfall-Young, as the other
+bootstrap functions of easyRasch2 do.
+
 ## Interpretation {#sec-sx2-interpretation}
 
-**1. mirt's S-X2 is liberal for Rasch models.** Subtracting the latent variance
+**1. mirt's S-X2 rejects too often for Rasch models.** Subtracting the latent variance
 from every item's df makes S-X2 reject 6 to 7.5 percent of items at a nominal 5
 under a true Rasch or partial credit model. Adding the df back, or fixing the
 variance, gives 4.8 to 5.3. Whether the adjustment is right for other models is
@@ -605,6 +1188,16 @@ still at 5.8 to 8.6 percent.
 both directions. A bootstrap cutoff makes RMSEA usable, but it then behaves like
 the S-X2 bootstrap.
 
+**6. S-X2 from conditional estimates keeps these properties.** With a reference
+simulated given the total scores, `RMitemSX2()` holds the family-wise rate for
+dichotomous and polytomous items without a latent distribution or degrees of
+freedom, and gives nearly the same results as the mirt bootstrap on the same
+datasets.
+For polytomous items it detects much less than infit at small n and rarely
+detects an item that discriminates more than the others before n = 2000, but
+it flags far fewer fitting items at large n. Like infit, it barely reacts to
+two subscales with the same item parameters.
+
 **Against the decision rule.** The rule set before the run was that S-X2 is
 worth adding if its bootstrap version holds 5 percent under the null and, in a
 cell with $\rho$ = 0.50 or 0.75, detects misfit infit misses or flags clearly
@@ -618,20 +1211,26 @@ much less than infit at every n up to 1000.
 So S-X2 is neither a replacement for infit nor a better default. Its use is as
 a second opinion at large n: when infit flags many items, S-X2 separates the
 items that misfit from those that are flagged because others do. The bootstrap
-version holds the null and costs a refit per draw, about 25 to 40 seconds per
-analysis at B = 400 on one core for 20 items. Asymptotic S-X2 with the df
-corrected and Holm gives nearly the same second opinion at no cost, with a
-family-wise error rate of 6 to 9 percent instead of 5.
+holds the null at the cost of a refit per simulated dataset. With mirt this was
+about 25 to 40 seconds per analysis at B = 400 on one core for 20 items, and
+`RMitemSX2()` refits by CML in a fraction of that time
+(@sec-sx2-cml-example). Asymptotic S-X2 with the df corrected and Holm gives
+nearly the same second opinion without simulation, with a family-wise error
+rate of 6 to 9 percent instead of 5.
 
 ## Scope and limits {#sec-sx2-scope}
 
-- The comparison uses dichotomous items only. The null study found S-X2 close
-  to nominal for nine polytomous items after the df correction, so a polytomous
-  comparison is the obvious next step.
-- One misfit mechanism, a second dimension. Other mechanisms, such as
-  discrimination different from the Rasch model, may favour either method.
-- S-X2 is computed by mirt under MML with a normal latent distribution, which
-  matches the data generation here and so favours it slightly.
+- The comparison with mirt's S-X2 uses dichotomous items. Polytomous items
+  were compared with infit only through `RMitemSX2()` (@sec-sx2-cml-poly).
+- Dichotomous misfit came from a second dimension. The polytomous study adds
+  items that discriminate more or less than the others. Local dependence as a
+  source of misfit was not studied.
+- In @sec-sx2-null and @sec-sx2-comparison, S-X2 is computed by mirt under MML
+  with a normal latent distribution, which matches the data generation and so
+  favours it slightly. `RMitemSX2()` assumes no latent distribution, and its
+  null rates were the same with a skewed one.
+- All item sets have at most 20 items, and the misfitting items lie at or below
+  the centre of the person distribution.
 - The bootstrap uses df + 1 only to put S-X2 on a common scale across draws. Its
   reference does not depend on the df otherwise.
 
@@ -804,6 +1403,135 @@ flags |>
   kb()
 ```
 
+### S-X2 from conditional estimates
+
+```{r}
+#| label: tbl-sx2-cml-equiv
+#| tbl-cap: "The conditional formula against mirt, per design, three datasets
+#|   each: largest absolute difference between the formula at mirt's MML
+#|   estimates and mirt's expected counts and S-X2, and for S-X2 from CML
+#|   estimates against mirt's S-X2 (same collapsing as mirt), the correlation
+#|   and the largest absolute difference."
+eq_lab <- c(dich20_n500 = "20 dich., [-2, 2], n = 500",
+            dich20_n2000 = "20 dich., [-2, 2], n = 2000",
+            dich20x_n500 = "20 dich., [-4, 4], n = 500",
+            pcm9_n500 = "9 poly. (4 cat.), n = 500",
+            pcm9_n2000 = "9 poly. (4 cat.), n = 2000",
+            pcm5_n250 = "5 poly. (5 cat.), n = 250")
+left_join(
+  c0$res_a |>
+    group_by(design) |>
+    summarise(`E, formula at MML` = max(max_abs_dE),
+              `S-X2, formula at MML` = max(abs(sx2_formula_mml - sx2_mirt))),
+  c0$res_b |>
+    group_by(design) |>
+    summarise(`r, CML` = cor(sx2_cml, sx2_mirt),
+              `S-X2, CML` = max(abs(sx2_cml - sx2_mirt))),
+  by = "design") |>
+  mutate(design = factor(eq_lab[design], eq_lab),
+         across(2:3, \(x) sprintf("%.0e", x))) |>
+  arrange(design) |>
+  kb(digits = 3)
+```
+
+```{r}
+#| label: tbl-sx2-cml-null
+#| tbl-cap: "`RMitemSX2()` under the null, 500 datasets per cell: per-item rate
+#|   of p < .05, share of datasets with at least one item flagged with
+#|   Westfall-Young and with Holm, mean number of merged cells per item, share
+#|   of items that could not be tested, and mean number of the 400 simulated
+#|   datasets that could not be refitted."
+n1_ot1 |>
+  left_join(select(c1$cost, id, draws_dropped), by = "id") |>
+  arrange(set_l, n) |>
+  transmute(`item set` = set_l, n, `per item` = rate, WY = fw_wy,
+            Holm = fw_holm, cells = cells_mean, untestable = p_na,
+            `not refitted` = draws_dropped) |>
+  kb(digits = 3)
+```
+
+```{r}
+#| label: tbl-sx2-cml-rules
+#| tbl-cap: "Minimum expected count c (rule OTc), Westfall-Young at .05, 200
+#|   datasets per cell: share of misfitting items flagged (det) and share of
+#|   datasets with at least one fitting item flagged (fit) under each rule. Top:
+#|   20 dichotomous items, the misfit cells of @sec-sx2-comparison. Bottom: nine
+#|   polytomous items, @sec-sx2-cml-poly. At n = 150, OT20 left nearly every
+#|   dichotomous item untestable."
+bind_rows(
+  d2 |> mutate(condition = sprintf("dich., rho = %.2f, k = %d", rho, k)),
+  p4 |> filter(rule != "infit") |> mutate(condition = paste("poly.,", cond))) |>
+  mutate(rule = factor(rule, rules)) |>
+  select(condition, n, rule, det, fit = fit_any) |>
+  pivot_wider(names_from = rule, values_from = c(det, fit),
+              names_glue = "{.value} {rule}", names_sort = TRUE) |>
+  arrange(startsWith(condition, "poly"), condition, n) |>
+  kb(digits = 2)
+```
+
+```{r}
+#| label: tbl-sx2-cml-mirt
+#| tbl-cap: "The misfit cells of @sec-sx2-comparison, Westfall-Young at .05, on
+#|   the same 200 datasets per cell: detection (det), share of datasets with a
+#|   fitting item flagged (fit) and perfect recovery (perf) for `RMitemSX2()`
+#|   (cml), mirt's S-X2 bootstrap (mirt) and conditional infit (infit)."
+w3 |>
+  arrange(k, rho, n) |>
+  select(k, rho, n, starts_with("det"), starts_with("fit"), starts_with("perf")) |>
+  rename_with(\(x) sub("_", " ", sub("fit_any", "fit", sub("perfect", "perf", x)))) |>
+  kb(digits = 2)
+```
+
+```{r}
+#| label: tbl-sx2-cml-poly
+#| tbl-cap: "Nine polytomous items with four categories, Westfall-Young at .05,
+#|   200 datasets per cell: detection, share of datasets with a fitting item
+#|   flagged, and perfect recovery, for `RMitemSX2()` (S-X2) and conditional
+#|   infit."
+p4 |>
+  filter(rule %in% c("OT1", "infit")) |>
+  mutate(rule = ifelse(rule == "OT1", "S-X2", "infit")) |>
+  select(cond, n, rule, det, fit = fit_any, perf = perfect) |>
+  pivot_wider(names_from = rule, values_from = c(det, fit, perf),
+              names_glue = "{.value} {rule}") |>
+  arrange(cond, n) |>
+  rename(condition = cond) |>
+  kb(digits = 3)
+```
+
+```{r}
+#| label: tbl-sx2-cml-blind
+#| tbl-cap: "Two halves of items on two traits correlated .50, 200 datasets per
+#|   cell, Westfall-Young at .05: share of datasets with at least one item
+#|   flagged by `RMitemSX2()` (S-X2) and by conditional infit, and share with a
+#|   pair of items from the same half and from different halves flagged by
+#|   Q3."
+b4 |>
+  filter(rule %in% c("OT1", "infit")) |>
+  select(id, items, n, rule, fit_any) |>
+  pivot_wider(names_from = rule, values_from = fit_any) |>
+  left_join(select(c4$q3, id, within, between), by = "id") |>
+  mutate(items = c(dich20 = "20 dich.", poly10 = "10 poly. (4 cat.)")[items]) |>
+  arrange(items, n) |>
+  transmute(items, n, `S-X2` = OT1, infit, `Q3, same half` = within,
+            `Q3, different halves` = between) |>
+  kb(digits = 3)
+```
+
+```{r}
+#| label: tbl-sx2-cml-correction
+#| tbl-cap: "Westfall-Young (wy) against Holm (holm) for `RMitemSX2()`, same
+#|   p-values, 400 simulated datasets per analysis, 200 datasets per cell:
+#|   detection, share of datasets with a fitting item flagged, and perfect
+#|   recovery."
+m5 |>
+  arrange(study, cond, k, n) |>
+  transmute(condition = cond, k, n, `det wy` = det.wy, `det holm` = det.holm,
+            `fit wy` = fit_any.wy, `fit holm` = fit_any.holm,
+            `perf wy` = perfect.wy, `perf holm` = perfect.holm) |>
+  kb(digits = 3)
+```
+
 ## Revision history {.unnumbered}
 
 - 2026-10-05: first version, combining `easyRasch2/dev/sx2_null_diagnostic.qmd`
@@ -820,3 +1548,9 @@ flags |>
   text does not settle this for their one-parameter model. The paragraph now
   cites @vandenwollenberg1982, who introduced the statistic for the Rasch model
   with conditional estimates and k - 2 degrees of freedom. No results change.
+- 2026-12-08: new section @sec-sx2-cml on S-X2 from conditional estimates and
+  `RMitemSX2()`: the statistic, a worked example, calibration under the null,
+  the choice of the minimum expected count, a paired comparison with mirt's
+  S-X2 bootstrap, polytomous misfit, two subscales with the same item
+  parameters, and Westfall-Young against Holm. The summary, purpose,
+  interpretation and scope include it. Earlier results unchanged.

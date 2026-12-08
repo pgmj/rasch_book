@@ -397,7 +397,7 @@ RMitemCatProb(ex)
 ```
 
 ```{r example-fit}
-fit <- RMitemCatFit(ex, seed = 1, output = "list")
+fit <- RMitemCatFit(ex, seed = 1, parallel = FALSE, output = "list")
 ```
 
 ```{r example-numbers}
@@ -410,7 +410,8 @@ out_share <- cal_ex |>
   summarise(share = mean(out), .groups = "drop")
 os <- function(it, ev) pct(out_share$share[out_share$item == it & out_share$event == ev])
 os_pcm <- out_share$share[!out_share$item %in% c("q1", "q2")]
-res_ex <- RMitemCatFitPlot(ex, type = "residuals", fit = fit, output = "dataframe")
+res_ex <- RMitemCatFitPlot(ex, type = "residuals", fit = fit, parallel = FALSE,
+                          output = "dataframe")
 n_out <- tapply(res_ex$z < res_ex$lower | res_ex$z > res_ex$upper, res_ex$item,
                 sum, na.rm = TRUE)
 n_cells <- tapply(!is.na(res_ex$z), res_ex$item, sum)
@@ -467,7 +468,7 @@ fits.
 #| label: fig-cfit-example-residuals
 #| fig-height: 11
 #| fig-cap: "Standardised residuals of the category counts within five groups of total scores, from RMitemCatFitPlot(type = \"residuals\", fit = fit). Grey boxes: pointwise 95% range of each residual in the simulated datasets."
-RMitemCatFitPlot(ex, type = "residuals", fit = fit)
+RMitemCatFitPlot(ex, type = "residuals", fit = fit, parallel = FALSE)
 ```
 
 The residual plot (@fig-cfit-example-residuals) splits the respondents into

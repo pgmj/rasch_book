@@ -1,0 +1,7 @@
+# Changelog {.unnumbered}
+
+Each release of the book is archived with its own DOI. This page lists what
+each release added or changed. Changes to a chapter's results are described in
+that chapter's revision history. Edits to wording are not listed.
+
+{{< include NEWS.md >}}
