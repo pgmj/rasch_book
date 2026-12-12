@@ -15,3 +15,8 @@ results/**/*smoke*
 results/**/*.log
 results/category-fit/spec_infit_ref/
 *_cache/
+
+# Full per-replication results of the DIF impact Study 2 rerun (the slim
+# summary is tracked)
+results/dif-impact/sim2_results.rds
+results/dif-impact/sim2_results_2*.rds

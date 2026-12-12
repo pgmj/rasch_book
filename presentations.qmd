@@ -18,10 +18,12 @@ covering the [RCI chapter](chapters/rci-exact-null.qmd) and the
 ## Simulation-based cutoffs for Rasch item fit
 
 *2026-09-23.* Iterations, multiplicity correction and decision stability for
-conditional infit cutoffs. The chapters behind this deck have not been added to
-the book yet.
+conditional infit cutoffs. The study is reported in a preprint
+[@johansson2026fwer]. The chapters behind this deck have not been added to the
+book yet.
 
 [Open slides](slides/rasch-itemfit-fwer.html){.btn .btn-outline-primary target="_blank"}
 [PDF](slides/rasch-itemfit-fwer.pdf){.btn .btn-outline-secondary target="_blank"}
+[Preprint](https://doi.org/10.31234/osf.io/7pqz4_v4){.btn .btn-outline-secondary target="_blank"}
 
 <iframe src="slides/rasch-itemfit-fwer.html" loading="lazy" title="Slides: Simulation-based cutoffs for Rasch item fit" style="width: 100%; aspect-ratio: 16 / 10; border: 1px solid #ccc;"></iframe>

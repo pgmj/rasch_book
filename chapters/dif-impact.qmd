@@ -3,7 +3,7 @@ title: "The practical impact of DIF"
 subtitle: "How much uniform DIF biases group comparisons and person scores, and how well RMdifImpact() estimates it"
 author: "Magnus Johansson"
 date: 2026-11-19
-date-modified: 2026-11-19
+date-modified: 2026-12-12
 ---
 
 ```{r common}
@@ -27,10 +27,29 @@ th$pos_lab <- factor(th$position, levels = c("central", "offtarget"),
 th$n_lab <- factor(paste0(th$n_ref, "/", th$n_focal),
                    levels = c("500/500", "1000/200", "2000/100"))
 
-sim <- readRDS("results/dif-impact/sim_results_slim.rds")
+sim <- readRDS("results/dif-impact/sim2_results_slim.rds")
 e1 <- readRDS("results/dif-impact/ext_results_slim.rds")
 e2 <- readRDS("results/dif-impact/ext3b_results_slim.rds")
 e3 <- readRDS("results/dif-impact/ext3c_results_slim.rds")
+cv <- readRDS("results/dif-impact/crossed_coverage.rds")
+x3 <- readRDS("results/dif-impact/ext3d_results.rds")
+
+# Study 4: rows of the summary used in the text, figure and table.
+cv_s <- cv$summary
+cv_q <- c(impact = "Impact", projection = "Projected impact",
+          item_central = "Per-item, central item",
+          item_second = "Per-item, second item")
+cv_main <- cv_s[cv_s$context %in% names(cv_q), ]
+cv_imp <- cv_main[cv_main$context %in% c("impact", "projection"), ]
+cv_item <- cv_main[grepl("^item", cv_main$context), ]
+cv_low <- cv_main[cv_main$coverage < 0.925, ]
+cv_rates <- cv_s[grepl("^rates", cv_s$context) & !grepl("^diff", cv_s$quantity) &
+                   cv_s$sd_err > 1e-8, ]
+cv_dz <- cv_s[grepl("^rates", cv_s$context) & grepl("^diff", cv_s$quantity) &
+                cv_s$subset == "rule_differs_focal" & cv_s$reps >= 50 &
+                cv_s$sd_err > 1e-8, ]
+cv_bias <- abs(cv_main$bias) / cv_main$sd_err
+cv_err <- sum(unique(cv_s[, c("type", "k", "gamma", "n", "p_A", "n_errors")])$n_errors)
 
 scen_levels <- c("k5 one central", "k5 one near_cut",
                  "k10 one central", "k10 one near_cut",
@@ -100,6 +119,21 @@ sv <- function(col, tp, pos, kk, dd) {
 or <- pick(sim$estimates, data = "dif", set = "oracle")
 imp <- pick(or, quantity = c("impact_latent", "impact_wle", "impact_sum"))
 
+# Study 3: per-item impacts and projection (x3), one row per quantity and cell
+d3 <- add_scen(do.call(rbind, lapply(x3$results, function(r) {
+  s <- r$summary
+  s$k <- r$cell$k; s$scenario <- r$cell$scenario; s$position <- r$cell$position
+  s$d <- r$cell$d; s$n_ref <- r$cell$n_ref; s$n_focal <- r$cell$n_focal
+  s
+})))
+stopifnot(sum(vapply(x3$results, `[[`, 0, "n_errors")) == 0,
+          all(d3$reps == x3$reps))
+d3_it <- d3[grepl("^item_", d3$quantity), ]
+d3_pi <- pick(d3, context = "projection",
+              quantity = c("impact_latent", "impact_wle", "impact_sum"))
+d3_pb <- pick(d3, context = "projection",
+              quantity = c("bias_in_se_latent", "bias_in_se_wle", "bias_in_se_sum"))
+
 # Study 3: rates of keep and split, theta cut (e2) and sum-score cut (e3)
 s1 <- e1$summary
 s2 <- e2$summary[e2$summary$context != "rule" & !e2$summary$degenerate, ]
@@ -114,9 +148,11 @@ rates_cov <- c(sel2("sample", "theta", c("keep", "split"))$cov_delta,
 ## About this chapter
 
 **Status:** draft<br>
-**Simulated:** Studies 1 and 2 on 2026-11-17, Study 3 on 2026-11-18 and
-2026-11-19, with easyRasch2 1.4.0.9005 (development version), psychotools 0.7-6
-and R 4.6.1. Rendered from the cached results with `r computed_with()`.<br>
+**Simulated:** Study 1 on 2026-11-17 and the rates of Study 3 on 2026-11-18
+and 2026-11-19 with easyRasch2 1.4.0.9005, Study 4 on 2026-12-11 with
+easyRasch2 `r cv$package_version`, Study 2 and the per-item impacts and
+projection of Study 3 on 2026-12-12 with easyRasch2 `r x3$package_version`
+(development versions), psychotools 0.7-6 and R 4.6.1. Rendered from the cached results with `r computed_with()`.<br>
 **Cite as:** Johansson, M. (2026). The practical impact of DIF. In *Rasch
 Measurement Explorations*`r modified_note()`.
 <https://pgmj.github.io/rasch_book/chapters/dif-impact.html>
@@ -128,7 +164,7 @@ Measurement Explorations*`r modified_note()`.
 A test for differential item functioning (DIF) says whether an item works
 differently in two groups, not whether that matters. `RMdifImpact()` estimates
 what keeping the flagged items costs: the bias in the group difference, the
-local bias of person scores, and the classification errors at a cut-off. Three
+local bias of person scores, and the classification errors at a cut-off. Four
 studies with partial credit items and uniform DIF are its basis. Population
 calculations show that a group comparison is affected far more than person
 scores. One central item with DIF = 0.5 in a five-item scale removes
@@ -138,9 +174,16 @@ logits, while it moves a focal person's estimate by at most
 The bias does not shrink with the sample size, so the same DIF makes a
 confidence interval for the group difference miss more often in a larger
 study. In simulations with the true DIF items split, the estimated impact,
-local bias and classification rates were close to unbiased, and delta-method
-intervals covered `r rng(imp$coverage, p2)` for the impact and
-`r rng(rates_cov, p2)` for the rates. The weak point is the item set. With the
+local bias and classification rates were close to unbiased, and the intervals
+covered `r rng(imp$coverage, p2)` for the impact,
+`r rng(d3_it$coverage, p2)` for the per-item impacts,
+`r rng(d3_pi$coverage, p2)` for the projected impact and
+`r rng(rates_cov, p2)` for the rates. In a fourth study, the intervals
+`RMdifImpact()` computes covered `r rng(cv_imp$coverage, p2)` for the impact
+and its projection and `r rng(cv_item$coverage, p2)` for the per-item
+impacts, both for the DIF groups and for groups that differ in their share
+of the focal group, and also when that share was the same in both groups and
+the impact was close to zero. The weak point is the item set. With the
 items `RMdifAnchor()` flagged, a missed DIF item left its part of the impact
 out, and a falsely flagged item in a five-item scale pulled the estimate
 toward zero. After selection on a DIF test, an impact interval that excludes
@@ -201,11 +244,13 @@ $\Delta$ are compared.
    group's raw scores are first equated to the reference items through the test
    characteristic curves, $T_r^{-1}(T_f(\cdot))$.
 
-Every estimator has some bias without DIF (the WLE through extreme scores, the
-sum score through floor and ceiling), and that bias differs between $k$ and
-$k - 1$ items. The **impact** of a strategy is therefore defined as its estimate
-of $\Delta$ under DIF minus the same strategy's estimate for the same persons
-without DIF. Remove and split have zero impact when the anchor items are free of
+The WLE mean is biased without DIF through extreme scores [@kreiner2025], and
+the sum score through floor and ceiling, and that bias differs between $k$ and
+$k - 1$ items. The latent mean is consistent when the latent distributions are
+normal, as they are here, but not when they are misspecified. So that all three
+estimators are treated alike, the **impact** of a strategy is defined as its
+estimate of $\Delta$ under DIF minus the same strategy's estimate for the same
+persons without DIF. Remove and split have zero impact when the anchor items are free of
 DIF. Keep does not.
 
 ### Group-level bias under keep {#sec-dimp-group-bias}
@@ -256,24 +301,21 @@ Given the items to split, the impact is estimated within one dataset as
 $\hat\Delta_\text{keep} - \hat\Delta_\text{split}$ for each estimator. The split
 model is fitted by conditional maximum likelihood with one shift parameter per
 split item, and the local bias is computed from its parameters over the
-estimated latent mixture. Standard errors come from the delta method on the
-estimated DIF sizes $\widehat{\text{DIF}}$, with the other item parameters
-treated as fixed. The difference $\hat\Delta_\text{keep} -
+estimated latent mixture. The difference $\hat\Delta_\text{keep} -
 \hat\Delta_\text{remove}$ is not used, since it also carries the difference in
 estimator bias between $k$ and $k - 1$ items.
 
-```{r shift-share}
-#| include: false
-sp_rows <- pick(th, strategy = "split")
-sp_rows <- sp_rows[sp_rows$se_param > 0, ]
-shift_share <- (sp_rows$se_shift / sp_rows$se_param)^2
-```
-
-Treating the other item parameters as fixed is an approximation. In the
-population calculation of Study 1, the variance from the shifts alone was a
-median of `r pc_(stats::median(shift_share))` of the full parameter variance of
-$\hat\Delta_\text{split}$. Studies 2 and 3 check the resulting intervals
-directly.
+The keep and split estimates come from the same persons, and much of their
+error cancels in the impact. `RMdifImpact()` therefore computes the SE of the
+impact from each person's influence value, the person's contribution to the
+error of the pooled and the split CML estimates and to the raw-score
+distribution of their group. The per-item impacts use the same influence
+values, with the model that keeps the item common in place of the pooled
+model. The local bias has delta-method SEs on the estimated DIF sizes
+$\widehat{\text{DIF}}$, and the classification rates and the projection have
+delta-method SEs on all parameters of the split model and the estimated
+latent means and SDs. Studies 2 to 4 check the intervals the function
+computes.
 
 ## Study 1: population values {#sec-dimp-study1}
 
@@ -342,6 +384,27 @@ halving <- unlist(lapply(split(hv, list(hv$type, hv$d)), function(y) {
   y$impact[-1] / y$impact[-nrow(y)]
 }))
 stopifnot(all(halving > 0.45 & halving < 0.55))
+
+# DIF by gender, A/B compared (crossed_theory.R)
+cr <- readRDS("results/dif-impact/crossed_results.rds")$results
+cr$dp <- cr$p_B - cr$p_A
+cr$pair <- sprintf("%s/%s", sub("^0\\.", ".", cr$p_A), sub("^0\\.", ".", cr$p_B))
+ckey <- c("type", "k", "position", "d", "gamma", "estimator", "p_A", "p_B")
+crk <- pick(cr, strategy = "keep")
+crk <- merge(crk, setNames(pick(crk, dp = 1)[c(ckey[1:6], "impact")],
+                           c(ckey[1:6], "imp_full")), by = ckey[1:6])
+crk$rel <- crk$impact / crk$imp_full
+crl <- pick(crk, estimator = "latent")
+cr_eq <- pick(crl, dp = 0)
+cr_eq_max <- cr_eq[which.max(abs(cr_eq$impact)), ]
+crs <- merge(pick(cr, strategy = "split")[c(ckey, "se_total_smd", "impact")],
+             pick(cr, strategy = "remove")[c(ckey, "se_total_smd")], by = ckey)
+crs$ratio <- crs$se_total_smd.x / crs$se_total_smd.y
+crs_l <- pick(crs, estimator = "latent")
+crs_w <- pick(crs, estimator = "wle")
+cr_gain <- function(kk) round(100 * (1 - min(pick(crs_l, k = kk)$ratio)))
+stopifnot(all(pick(cr, strategy = "split", estimator = "latent")$impact |> abs() < 0.005),
+          all(cr$conv == 0))
 ```
 
 **Size of the bias under keep.** @fig-dimp-s1-impact shows the population
@@ -493,6 +556,30 @@ difference by `r lk_pct(5, min)` to `r lk_pct(5, max)`% at five items and by at
 most `r lk_pct(20, max)`% at 20 items, much less than the loss in reliability,
 since that SE is dominated by the variance between persons.
 
+**DIF by another variable.** Everything above assumes that the groups compared
+are the DIF groups. When the DIF is by another variable, for example gender,
+and groups A and B are compared, the split item informs $\Delta$ through the
+comparison within each gender. A second population calculation crossed the two:
+the DIF item was harder for women, the share of women in A and B was .5/.5,
+.2/.2, .3/.7, .1/.9 or 0/1, the true A−B difference was 0.5 within each gender,
+women had the same mean as men or one 0.5 lower, and the scale, item position
+and DIF size varied as above (500/500, @tbl-dimp-s1-crossed). Under keep, the
+bias in the latent mean difference grew with the difference in the share of
+women. At .3/.7 it was `r pct(range(pick(crl, p_A = 0.3)$rel))` of the bias at
+0/1, which is the setting of the rest of this chapter, and at .1/.9 it was
+`r pct(range(pick(crl, p_A = 0.1)$rel))`. With equal shares the bias did not
+vanish. It reached `r r3(cr_eq_max$impact)` logits, `r r2(abs(cr_eq_max$bias_in_se))`
+SE at 500/500, for a central four-category item in a five-item scale with
+DIF = `r r1(cr_eq_max$d)`. Split had no bias. For the latent mean it was more
+precise than remove, by up to `r cr_gain(5)`% in SE at five items and
+`r cr_gain(20)`% at 20 items. The gain was largest with equal shares and gone
+at 0/1, as above. For the WLE mean, split gained nothing over remove in SMD units (SE ratio
+`r rng(pick(crs_w, p_A = c(0.2, 0.5))$ratio, r3)` with equal shares) and lost
+precision as the shares grew apart, up to a ratio of
+`r r3(max(crs_w$ratio))` at 0/1.
+The local bias and the classification at a cut-off compare women and men with
+the same $\theta$, so they do not depend on how A and B are composed.
+
 **Local against group-mean bias.** The largest absolute local bias over the
 central 95% of the latent distribution is
 `r rng(pick(kl, position = "central")$loc_ratio, r1)` times the group-mean bias
@@ -512,7 +599,7 @@ rt <- as.numeric(sim$run_time, units = "hours")
 ```
 
 The simulation checks the estimates `RMdifImpact()` reports: their bias, their
-delta-method SE, and the coverage of their confidence intervals. It also covers
+SE, and the coverage of their confidence intervals. It also covers
 what happens when the items to split are those `RMdifAnchor()` flags instead of
 the true DIF items. Study 1 covers the range of scale types, so the simulation
 is restricted to four-category items (thresholds as in Study 1), a focal mean
@@ -662,25 +749,23 @@ tab_or <- do.call(rbind, lapply(names(qlab), function(q) {
                check.names = FALSE)
   }))
 }))
-low_cov <- imp[imp$coverage < 0.925, ]
+imp_low <- imp[which.min(imp$se_ratio), ]
 bhi <- pick(or, quantity = "b_hi", grp = "Other scenarios")
 ```
 
 With the true DIF items split, the estimates are close to unbiased, and the
-delta-method confidence intervals are near nominal (@fig-dimp-s2-oracle). The
-SE ratio is the mean delta-method SE divided by the empirical SD over
-replications. A coverage of .95 has a Monte Carlo SE of
-`r mcse(sim$reps)` at `r sim$reps` replications. The lowest coverages for the
-impact (`r rng(low_cov$coverage, p2)`) are at DIF = 0.8 with items near the
-cut, where the delta method on $\widehat{\text{DIF}}$ alone understates the SD
-by up to `r round(100 * (1 - min(imp$se_ratio)))`%. A bootstrap is not needed
-for these estimates.
+confidence intervals are near nominal (@fig-dimp-s2-oracle). The SE ratio is
+the mean SE divided by the empirical SD over replications. A coverage of .95
+has a Monte Carlo SE of `r mcse(sim$reps)` at `r sim$reps` replications. The
+impact intervals covered `r rng(imp$coverage, p3)`, with SE ratios of
+`r rng(imp$se_ratio)`, also with two DIF items in opposite directions and with
+groups of 800 and 200. A bootstrap is not needed for these estimates.
 
 ```{r}
 #| echo: false
 #| label: fig-dimp-s2-oracle
 #| fig-height: 4.2
-#| fig-cap: "Study 2. Coverage of nominal 95% confidence intervals (left) and SE ratio, the mean delta-method SE divided by the empirical SD (right), with the true DIF items split, DIF data. One point per cell, jittered vertically. Two opposite: the scenario with two DIF items in opposite directions. Grey band: .95 ± two Monte Carlo SEs. The smallest local bias is shown for DIF in one direction only. Values, with the largest absolute bias, in @tbl-dimp-s2-oracle."
+#| fig-cap: "Study 2. Coverage of nominal 95% confidence intervals (left) and SE ratio, the mean SE divided by the empirical SD (right), with the true DIF items split, DIF data. One point per cell, jittered vertically. Two opposite: the scenario with two DIF items in opposite directions. Grey band: .95 ± two Monte Carlo SEs. The smallest local bias is shown for DIF in one direction only. Values, with the largest absolute bias, in @tbl-dimp-s2-oracle."
 ol <- or[or$quantity %in% names(qlab) & !(or$quantity == "b_hi" & or$grp == "Two opposite"), ]
 ol$q_lab <- factor(qlab[ol$quantity], levels = rev(unname(qlab)))
 ol_long <- rbind(data.frame(ol[c("q_lab", "grp")], what = "Coverage", value = ol$coverage),
@@ -905,8 +990,8 @@ one10 <- pick(sim$targets, quantity = "impact_latent", scenario = "one", k = 10,
 ```
 
 When `RMdifAnchor()` flags an item in a no-DIF twin, the impact estimate for
-that item is not zero, and its confidence interval excludes zero in most of
-these datasets (@tbl-dimp-s2-null). The item was flagged because its estimated
+that item is not zero, and its confidence interval excludes zero in
+`r rng(nf$ci_excludes_0, p2)` of these datasets (@tbl-dimp-s2-null). The item was flagged because its estimated
 shift was large, and the estimated impact is roughly the shift times the item's
 information share. The impact interval therefore restates the DIF test and adds
 no evidence that the DIF exists. What it adds is the size. With ten items, a
@@ -973,17 +1058,18 @@ the DIF data of the same `r nrow(e1$cells)` cells as Study 2.
    population of 40 000 reference persons from $N(0, 1)$ and 10 000 focal
    persons from $N(0.25, 1.25^2)$. It differs from every simulated cell.
 
-The outputs were simulated in three parts. The projected impact and its size in
-SE units come from `r e1$reps` replications per cell. The rates at the $\theta$
-cut and the per-item impacts come from `r e2$reps` replications per cell, with
-delta-method intervals and, for comparison, intervals from `r e2$n_draws` draws
-of the parameters. The rates at the sum-score cut come from another
-`r e3$reps` replications per cell, in which every estimate, SE and
-classification rule was computed by the package's own code. The first two
-parts used the development version of the same computations, which gives the
-same results as the package to four decimals on a test dataset. A coverage of
-.95 has a Monte Carlo SE of `r mcse(e1$reps)` with `r e1$reps` and
-`r mcse(e2$reps)` with `r e2$reps` replications. No replication failed.
+The outputs were simulated in three parts, each with `r e2$reps` replications
+per cell. The rates at the $\theta$ cut come from the first, with
+delta-method intervals and, for comparison, intervals from `r e2$n_draws`
+draws of the parameters. It used the development version of the same
+computations, which gives the same results as the package to four decimals on
+a test dataset. In the other two parts every estimate, SE and classification
+rule was computed by the package's own code: the rates at the sum-score cut in
+the second, and the per-item impacts and the projection in the third. A
+coverage of .95 has a Monte Carlo SE of `r mcse(e2$reps)` with `r e2$reps`
+replications. The comparison with the rates of the population rule
+(@sec-dimp-s3-rule) comes from an earlier run with `r e1$reps` replications
+per cell. No replication failed.
 
 ### Which classification rule the rates describe {#sec-dimp-s3-rule}
 
@@ -1012,19 +1098,17 @@ above the cut per group and strategy.
 
 ```{r s3-coverage}
 #| include: false
-sel1 <- function(ctx, qs) s1[s1$context == ctx & s1$q %in% qs, ]
-est3 <- c("impact_latent", "impact_wle", "impact_sum")
 dz <- e2$diff_nz
 dz3 <- e3$diff_nz
 dz_th <- dz[dz$scale == "theta", ]
 cov_rows <- list(
-  list("Projected impact, three estimators", e1$reps, sel1("projection", est3), "coverage", "se_ratio"),
-  list("Projected bias / SE, three estimators", e1$reps, sel1("projection", c("bias_in_se_latent", "bias_in_se_wle", "bias_in_se_sum")), "coverage", "se_ratio"),
+  list("Projected impact, three estimators", x3$reps, d3_pi, "coverage", "se_ratio"),
+  list("Projected bias / SE, three estimators", x3$reps, d3_pb, "coverage", "se_ratio"),
   list("Rates, θ cut, sample", e2$reps, sel2("sample", "theta", c("keep", "split")), "cov_delta", "se_ratio_delta"),
   list("Rates, θ cut, projected", e2$reps, sel2("projection", "theta", c("keep", "split")), "cov_delta", "se_ratio_delta"),
   list("Rates, sum-score cut, sample", e3$reps, s3k[s3k$context == "sample", ], "coverage", "se_ratio"),
   list("Rates, sum-score cut, projected", e3$reps, s3k[s3k$context == "projection", ], "coverage", "se_ratio"),
-  list("Per-item impact", e2$reps, s2[s2$scale == "item", ], "cov_delta", "se_ratio_delta"),
+  list("Per-item impact", x3$reps, d3_it, "coverage", "se_ratio"),
   list("Keep − split, θ cut, rules differ", e2$reps, dz_th[dz_th$reps_nonzero >= 100, ], "cov_delta", "se_ratio_delta"),
   list("Keep − split, sum-score cut, rules differ", e3$reps, dz3[dz3$reps_nonzero >= 100, ], "coverage", "se_ratio"))
 tab_cov <- do.call(rbind, lapply(cov_rows, function(r) {
@@ -1039,9 +1123,7 @@ low_lim <- 0.95 - 2 * sqrt(0.95 * 0.05 / e2$reps)
 ks2 <- sel2("sample", "theta", c("keep", "split"))
 k3s <- s3k[s3k$context == "sample", ]
 k3p <- s3k[s3k$context == "projection", ]
-it2 <- s2[s2$scale == "item", ]
-it_low <- it2[which.min(it2$cov_delta), ]
-stopifnot(it_low$scenario == "two_same", it_low$position == "central")
+it_opp <- pick(d3_it, scenario = "two_opposite")
 pool <- function(y, cv) sum(y[[cv]] * y$reps_nonzero) / sum(y$reps_nonzero)
 dz_th_s <- dz_th[dz_th$context == "sample", ]
 dz3s <- dz3[dz3$context == "sample", ]
@@ -1060,7 +1142,9 @@ whenever their rules agree, so many rows are duplicates, and the excess of low
 rows is a slight undercoverage and no more. The delta-method SE agrees with the
 SD of the parameter draws (ratio `r rng(dd_ratio)`, median
 `r r3(stats::median(dd_ratio))`), so the draws are not needed. The projected
-impact and its size in SE units are calibrated as well.
+impact covered `r mr(d3_pi$coverage)` and its size in SE units
+`r mr(d3_pb$coverage)`, for a target population whose latent SDs differ from
+those of the sample.
 
 ```{r}
 #| echo: false
@@ -1106,17 +1190,11 @@ lowest is `r p3(min(dz3_100$coverage))`. When the rules differ by one raw score,
 the difference is the share of persons with that score, and its error is
 skewed. This interval is the least accurate of the outputs.
 
-**Per-item impact.** The per-item estimate is close to proportional to
-$\widehat{\text{DIF}}_j$, so its SE is the slope of that line times the SE of
-the shift, $|\widehat{\text{impact}}_j / \widehat{\text{DIF}}_j| \times
-SE(\widehat{\text{DIF}}_j)$, with the SE from the CML covariance matrix. It
-covers `r mr(it2$cov_delta)`. The lowest value is for an item in the cell with
-two central items, DIF = `r it_low$d` and
-`r it_low$n_ref`/`r it_low$n_focal`. The SE from the local gradient of the
-split model, $|\partial \Delta_\text{split} / \partial\, \text{DIF}_j| \times
-SE(\widehat{\text{DIF}}_j)$, covered only `r mr(e1$item_check$cov_old)`, since
-making item $j$ common moves $\Delta$ by more than the local gradient
-predicts.
+**Per-item impact.** The SE comes from the influence values of the model that
+keeps item $j$ common (@sec-dimp-estimation). The intervals covered
+`r mr(d3_it$coverage)`, with SE ratios of `r rng(d3_it$se_ratio)`, and
+`r rng(it_opp$coverage, p3)` with two DIF items in opposite directions, where
+the impacts of the two items partly cancel.
 
 ### Signed rates {#sec-dimp-s3-rates}
 
@@ -1227,17 +1305,105 @@ ggplot(rl, aes(y = scen)) +
   labs(x = "Share of the group", y = NULL)
 ```
 
+## Study 4: comparing groups that are not the DIF groups {#sec-dimp-study4}
+
+### Design {#sec-dimp-s4-design}
+
+With `compare_var`, the DIF is estimated between the DIF groups and the impact
+refers to the difference between two other groups (DIF by another variable in
+@sec-dimp-s1-results). The DIF was by gender, with men as the reference group
+and women as the focal group, and two items were harder for women: the central
+item by DIF = 1 and the item nearest to location 1 by DIF = 0.6. Groups A and
+B had shares of women of .5/.5, .3/.7 or 0/1, the last being the comparison
+of the DIF groups as in Studies 2 and 3. Each group had 200 or 500 persons,
+with fixed numbers of women. Latent values were normal with SD 1, mean 0 in A
+and 0.5 in B, and women had the same mean as men or one 0.5 lower. The scales
+had 5 or 10 four-category items (locations evenly spaced on [−1.5, 1.5]) or 10
+or 20 dichotomous items (on [−2, 2]). The `r nrow(cv$cells)` cells had
+`r cv$reps` replications each.
+
+Each replication ran the package's estimation function, the code
+`RMdifImpact()` runs, with groups A and B compared, a sum-score cut (the
+rounded expected raw score of men at $\theta$ = 0.5) and a target population
+of 1000 persons per group. The target had shares of women of .2/.8, or the
+sample shares for the designs with equal shares and with shares 0/1. The
+impacts were compared with their population values at the true parameters
+and the sample design, the projected impact with its value in the target
+population, and the rates with those of the fitted rule under the true model.
+
+### Results {#sec-dimp-s4-results}
+
+`r if (cv_err == 0) "No" else cv_err` replications failed, and every interval
+was close to nominal (@fig-dimp-s4-coverage, @tbl-dimp-s4). The impact
+intervals covered `r rng(pick(cv_main, context = "impact")$coverage, p3)`
+(SE ratio `r rng(pick(cv_main, context = "impact")$se_ratio)`), the projected
+impact `r rng(pick(cv_main, context = "projection")$coverage, p3)`, the
+per-item impacts `r rng(cv_item$coverage, p3)` and the rates of keep and
+split `r rng(cv_rates$coverage, p3)`. With equal shares of women, the bias of
+the DIF items is about the same in both groups and the impact is close to
+zero, and the intervals still covered
+`r rng(pick(cv_main, context = "impact", p_A = 0.5)$coverage, p3)` for the
+impact and `r rng(pick(cv_main, context = "projection", p_A = 0.5)$coverage, p3)`
+for the projected impact to a target with equal shares.
+
+Of the `r nrow(cv_main)` rows of the impacts, `r nrow(cv_low)` covered less
+than .925, `r sum(grepl("^item", cv_low$context) & cv_low$p_A == 0.5 & cv_low$n == 200)`
+of them per-item impacts with equal shares and 200 persons per group. Their
+SE ratios were `r rng(cv_low$se_ratio)`, so the SE had the right size and the
+lower coverage came from heavier tails of the error. The bias was at most
+`r r2(max(cv_bias))` SD of the error (median `r r2(stats::median(cv_bias))`).
+With two DIF items the keep and split rules differed in a few replications
+only, and where they differed in at least 50, the interval for keep − split
+covered `r rng(cv_dz$coverage, p3)`.
+
+```{r}
+#| label: fig-dimp-s4-coverage
+#| echo: false
+#| fig-height: 4.2
+#| fig-cap: "Study 4. Coverage of nominal 95% confidence intervals (left) and SE ratio, the mean SE divided by the SD of the error (right), by the shares of women (the focal DIF group) in the two compared groups. Each point is one estimator (impacts) or one rate in one cell, jittered vertically. Rates: keep and split, per compared group, in the sample and the target population. Grey band: .95 ± two Monte Carlo SEs. Values in @tbl-dimp-s4."
+lev4 <- c(unname(cv_q), "Rates, keep and split")
+f4 <- rbind(
+  data.frame(out = unname(cv_q[cv_main$context]), p_A = cv_main$p_A,
+             coverage = cv_main$coverage, se_ratio = cv_main$se_ratio),
+  data.frame(out = lev4[5], p_A = cv_rates$p_A, coverage = cv_rates$coverage,
+             se_ratio = cv_rates$se_ratio))
+f4 <- rbind(data.frame(f4[, c("out", "p_A")], what = "Coverage", value = f4$coverage),
+            data.frame(f4[, c("out", "p_A")], what = "SE ratio", value = f4$se_ratio))
+f4$out <- factor(f4$out, levels = rev(lev4))
+f4$shares <- factor(f4$p_A, levels = c(0.5, 0.3, 0),
+                    labels = c(".5/.5", ".3/.7", "0/1"))
+half4 <- 2 * sqrt(0.95 * 0.05 / cv$reps)
+band4 <- data.frame(what = "Coverage", xmin = 0.95 - half4, xmax = 0.95 + half4,
+                    ymin = 0.5, ymax = length(lev4) + 0.5)
+ref4 <- data.frame(what = c("Coverage", "SE ratio"), x = c(0.95, 1))
+set.seed(20261211)
+ggplot(f4, aes(value, out, colour = shares, shape = shares)) +
+  geom_rect(data = band4, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
+            inherit.aes = FALSE, fill = "grey88") +
+  geom_vline(data = ref4, aes(xintercept = x), linetype = "dotted") +
+  geom_jitter(height = 0.25, width = 0, size = 1.5, alpha = 0.6) +
+  scale_colour_manual(name = "Shares of women (A/B)",
+                      values = c(".5/.5" = "#D55E00", ".3/.7" = "#0072B2",
+                                 "0/1" = "#009E73")) +
+  scale_shape_manual(name = "Shares of women (A/B)",
+                     values = c(".5/.5" = 16, ".3/.7" = 17, "0/1" = 15)) +
+  facet_wrap(~ what, scales = "free_x") +
+  labs(x = NULL, y = NULL)
+```
+
 ## RMdifImpact() {#sec-dimp-implemented}
 
 The studies are the basis for what `RMdifImpact()` reports and how.
 
 1. **Estimates and intervals.** With the right items split, the impact on the
    group difference (all three estimators), the local bias where its absolute
-   value is largest and the local bias at a cut-off are close to unbiased, and
-   their delta-method intervals are close to nominal (@sec-dimp-s2-oracle). The
-   same holds for the classification rates, the per-item impacts and the
-   projection (@sec-dimp-s3-coverage). Every interval in `RMdifImpact()` is a
-   delta-method interval, so the function needs no bootstrap and no seed.
+   value is largest and the local bias at a cut-off are close to unbiased
+   (@sec-dimp-s2-oracle), and so are the classification rates, the per-item
+   impacts and the projection (@sec-dimp-s3-coverage). The intervals are
+   close to nominal for the local bias and the impact (@sec-dimp-s2-oracle),
+   the per-item impacts, the projection and the rates (@sec-dimp-s3-coverage),
+   and for groups that are not the DIF groups (@sec-dimp-study4). They come from influence values and the delta method
+   (@sec-dimp-estimation), so the function needs no bootstrap and no seed.
 2. **The item set is the weak point.** Missed DIF items are the main failure,
    and the function cannot detect them. With few items, a false flag can cancel
    part of a real impact (@sec-dimp-s2-flagged). The results hold for the items
@@ -1253,9 +1419,10 @@ The studies are the basis for what `RMdifImpact()` reports and how.
 4. **Local bias.** The function reports the local bias where its absolute value
    is largest, with its sign and location, and the value at a user-supplied
    cut-off, but not the smallest value (@sec-dimp-s2-oracle).
-5. **Split, not remove.** Split and remove are equivalent for group comparisons
-   (@sec-dimp-s1-results), so the function compares keep with split. Split
-   keeps the item's precision for individual scores.
+5. **Split, not remove.** Split and remove are equivalent for a comparison of
+   the DIF groups (@sec-dimp-s1-results), and for other groups split is at
+   least as precise, so the function compares keep with split. Split keeps
+   the item's precision for individual scores.
 6. **Individual scores.** Total misclassification hides the direction of the
    DIF, and the false-negative and false-positive rates per group show it
    (@fig-dimp-s3-rates). The rates are those of the classification rule the fit
@@ -1264,15 +1431,30 @@ The studies are the basis for what `RMdifImpact()` reports and how.
    zero whenever both strategies give the same rule, and its interval is the
    least accurate output.
 7. **Per-item impacts and projection.** With several DIF items, the impact of
-   each is reported with the SE
-   $|\widehat{\text{impact}}_j / \widehat{\text{DIF}}_j| \times
-   SE(\widehat{\text{DIF}}_j)$. The impact, its size in SE units and the rates
+   each is reported, with an SE from the influence values of the model that
+   keeps that item common. The impact, its size in SE units and the rates
    can be projected to a target population with given group sizes and latent
    distributions.
+8. **Estimators.** The sum score and the mean WLE are reported by default,
+   since a raw-score or WLE table is what users compare. The latent mean, the
+   main estimator in this chapter, is reported on request
+   (`estimators = c("sum", "wle", "latent")`). The latent distributions are
+   estimated in any case, since the local-bias range and the rates rest on
+   them.
+9. **Other groups.** With `compare_var`, the DIF is estimated between the
+   groups of `dif_var` and the impact refers to the difference between the
+   groups of `compare_var` (DIF by another variable in @sec-dimp-s1-results).
+   The local bias and the classification rule stay between the DIF groups,
+   and the rates are also given for the compared groups. The intervals are
+   close to nominal, also when the compared groups have the same share of
+   the focal group (@sec-dimp-study4).
 
 ## Not covered {#sec-dimp-not-covered}
 
 Uniform DIF only, two groups, and normal latent distributions with equal SDs.
+Study 4 checked the case where the DIF variable differs from the variable
+that defines the compared groups with one comparison variable with two groups,
+DIF items in the same direction and a sum-score cut only.
 Studies 2 and 3 used one item type (four categories), one focal mean and one
 cut-off, and every setting had DIF that on balance made the items harder for
 the focal group. The strategies in Study 2 were linked to the true metric
@@ -1283,22 +1465,30 @@ the true DIF items only.
 ## Reproduction {#sec-dimp-reproduction}
 
 The scripts are in `scripts/dif-impact/` and are run from the book root. They
-need easyRasch2 1.4.0.9005 or later, whose internal functions they use. The
+need easyRasch2 1.4.0.9005 or later (Study 2, the per-item impacts and
+projection of Study 3, and Study 4: 1.4.0.9017 or later), whose internal
+functions they use. The
 results the chapter reads are in `results/dif-impact/`. The full results files
 with one row per replication are not kept.
 
 - **Study 1.** `dif_impact_theory.R` (with the split model in
   `dif_shift_cml.R`), about 8 minutes. Writes
   `theory_results.rds`.
-- **Study 2.** `dif_impact_sim.R`, `r sim$reps` replications per cell, seeds
-  `20261118 + cell` with one L'Ecuyer-CMRG stream per replication,
-  `r r1(rt)` hours on 10 workers. `dif_impact_sim_analysis.R` writes
-  `sim_results_slim.rds`.
-- **Study 3, projection.** `dif_impact_ext_sim.R`, `r e1$reps` replications
-  per cell, seeds `20261120 + cell`. Its random-number streams depend on the
-  number of workers, so a rerun does not reproduce the file bit for bit.
-  `dif_impact_ext_sim_analysis.R` writes `ext_results_slim.rds`.
-- **Study 3, rates at the $\theta$ cut and per-item impacts.**
+- **Study 1, DIF by another variable.** `crossed_theory.R` (uses the
+  functions in `dif_impact_theory.R`), about 5 minutes on 10 workers. Writes
+  `crossed_results.rds`.
+- **Study 2.** `dif_impact_sim_v2.R` (with the helpers in
+  `dif_impact_sim.R` and `dif_impact_theory.R`), `r sim$reps` replications
+  per cell, seeds `20261118 + cell`, `r r1(rt)` hours on 6 workers. Each
+  worker has one random-number stream, so a rerun reproduces the file only
+  with 6 workers. `dif_impact_sim_analysis_v2.R` writes
+  `sim2_results_slim.rds`.
+- **Study 3, rates against the population rule.** `dif_impact_ext_sim.R`,
+  `r e1$reps` replications per cell, seeds `20261120 + cell`. Its
+  random-number streams depend on the number of workers, so a rerun does not
+  reproduce the file bit for bit. `dif_impact_ext_sim_analysis.R` writes
+  `ext_results_slim.rds`.
+- **Study 3, rates at the $\theta$ cut.**
   `dif_impact_ext_sim_3b.R`, `r e2$reps` replications per cell, seeds
   `20261130 + cell`. `dif_impact_ext_sim_3b_analysis.R` writes
   `ext3b_results_slim.rds`.
@@ -1307,6 +1497,16 @@ with one row per replication are not kept.
   L'Ecuyer-CMRG stream per replication, `r r1(as.numeric(e3$run_time, units = "hours"))`
   hours on 10 workers. `dif_impact_ext_sim_3c_analysis.R` writes
   `ext3c_results_slim.rds`.
+- **Study 3, per-item impacts and projection.** `dif_impact_ext_sim_3d.R`,
+  `r x3$reps` replications per cell, seeds `20261150 + cell` with one
+  L'Ecuyer-CMRG stream per replication,
+  `r r1(as.numeric(x3$run_time, units = "hours"))` hours on `r x3$workers`
+  workers. Writes `ext3d_results.rds`.
+
+- **Study 4.** `crossed_coverage.R`, `r cv$reps` replications per cell, seeds
+  `20261210 + cell` with one L'Ecuyer-CMRG stream per replication,
+  `r r1(as.numeric(cv$run_time, units = "hours"))` hours on `r cv$cores`
+  workers. Writes `crossed_coverage.rds`.
 
 The Study 3 scripts also compute quantities that this chapter does not report.
 
@@ -1324,6 +1524,24 @@ kable(data.frame(Items = tb$k, DIF = r1(tb$d),
                  `Largest |b| / SEM` = r2(tb$bsem),
                  `|Bias| / SE` = r1(tb$bse), check.names = FALSE),
       align = "rrrrrrr")
+```
+
+```{r}
+#| echo: false
+#| label: tbl-dimp-s1-crossed
+#| tbl-cap: "Study 1, DIF by gender with groups A and B compared. Share of women in A/B, number of items, range over item type, item position, DIF size (0.5, 1.2) and gender mean difference (0, −0.5). Keep: absolute bias in the latent mean difference (logits, always negative here) and in SE units at 500/500. SE ratio split / remove in SMD units for the latent and WLE means (below 1: split more precise)."
+tab_cr <- do.call(rbind, lapply(split(crl, list(crl$k, crl$dp, crl$p_A), drop = TRUE), function(y) {
+  sl <- pick(crs_l, k = y$k[1], p_A = y$p_A[1], p_B = y$p_B[1])$ratio
+  sw <- pick(crs_w, k = y$k[1], p_A = y$p_A[1], p_B = y$p_B[1])$ratio
+  data.frame(`Women A/B` = y$pair[1], Items = y$k[1],
+             `|Keep bias|` = rng(abs(y$impact), r3),
+             `|Bias| / SE` = rng(abs(y$bias_in_se)),
+             `Split / remove, latent` = rng(sl, r3),
+             `Split / remove, WLE` = rng(sw, r3), check.names = FALSE)
+}))
+tab_cr <- tab_cr[order(tab_cr$Items, match(tab_cr$`Women A/B`,
+                                           c(".5/.5", ".2/.2", ".3/.7", ".1/.9", "0/1"))), ]
+kable(tab_cr, row.names = FALSE, align = "lrrrrr")
 ```
 
 ```{r}
@@ -1352,6 +1570,30 @@ kable(tab_cov, row.names = FALSE, align = "lrrrr")
 #| label: tbl-dimp-s3-rates
 #| tbl-cap: "Study 3. False-negative (FN) and false-positive (FP) rates at θ = 1 by WLE, keep / split, as shares of each group. 500/500, focal mean 0.5. True shares at or above the cut: reference .159, focal .309. Mean over replications of the fitted rule's rates under the true model."
 kable(tab_rates, row.names = FALSE, align = "lrcccc")
+```
+
+```{r}
+#| echo: false
+#| label: tbl-dimp-s4
+#| tbl-cap: "Study 4. SE ratio (mean SE / SD of the error) and coverage of nominal 95% confidence intervals, range over the cells of each item type and share design (two test lengths, two gender mean differences, 200 or 500 persons per group) and, for the impacts, the three estimators. Shares: of women in groups A and B. Rates: keep and split, per compared group, in the sample and the target population (rows without variation left out). Rows: cell × quantity combinations."
+t4 <- rbind(
+  data.frame(q = unname(cv_q[cv_main$context]), type = cv_main$type, p_A = cv_main$p_A,
+             se_ratio = cv_main$se_ratio, coverage = cv_main$coverage),
+  data.frame(q = "Rates, keep and split", type = cv_rates$type, p_A = cv_rates$p_A,
+             se_ratio = cv_rates$se_ratio, coverage = cv_rates$coverage))
+t4$q <- factor(t4$q, levels = c(unname(cv_q), "Rates, keep and split"))
+t4 <- do.call(rbind, lapply(split(t4, list(t4$p_A, t4$type, t4$q), drop = TRUE),
+                            function(d) data.frame(q = d$q[1], type = d$type[1],
+                                                   p_A = d$p_A[1], rows = nrow(d),
+                                                   ratio = rng(d$se_ratio),
+                                                   cov = rng(d$coverage, p3))))
+t4 <- t4[order(t4$q, t4$type, -t4$p_A), ]
+kable(data.frame(
+  Quantity = as.character(t4$q),
+  Items = ifelse(t4$type == "dich", "Dichotomous", "Four categories"),
+  Shares = c(`0.5` = ".5/.5", `0.3` = ".3/.7", `0` = "0/1")[as.character(t4$p_A)],
+  Rows = t4$rows, `SE ratio` = t4$ratio, Coverage = t4$cov,
+  check.names = FALSE), row.names = FALSE, align = "lllrrr")
 ```
 
 ## Revision history {.unnumbered}
