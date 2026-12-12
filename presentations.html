@@ -61,7 +61,27 @@ div.sourceCode
 @media screen {
 pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
-</style>
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
 
 
 <script src="site_libs/quarto-nav/quarto-nav.js"></script>
@@ -487,14 +507,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="simulation-based-cutoffs-for-rasch-item-fit" class="level2">
 <h2 class="anchored" data-anchor-id="simulation-based-cutoffs-for-rasch-item-fit">Simulation-based cutoffs for Rasch item fit</h2>
-<p><em>2026-09-23.</em> Iterations, multiplicity correction and decision stability for conditional infit cutoffs. The chapters behind this deck have not been added to the book yet.</p>
-<p><a href="slides/rasch-itemfit-fwer.html" class="btn btn-outline-primary" target="_blank">Open slides</a> <a href="slides/rasch-itemfit-fwer.pdf" class="btn btn-outline-secondary" target="_blank">PDF</a></p>
+<p><em>2026-09-23.</em> Iterations, multiplicity correction and decision stability for conditional infit cutoffs. The study is reported in a preprint <span class="citation" data-cites="johansson2026fwer">(<a href="references.html#ref-johansson2026fwer" role="doc-biblioref">Johansson, 2026</a>)</span>. The chapters behind this deck have not been added to the book yet.</p>
+<p><a href="slides/rasch-itemfit-fwer.html" class="btn btn-outline-primary" target="_blank">Open slides</a> <a href="slides/rasch-itemfit-fwer.pdf" class="btn btn-outline-secondary" target="_blank">PDF</a> <a href="https://doi.org/10.31234/osf.io/7pqz4_v4" class="btn btn-outline-secondary" target="_blank">Preprint</a></p>
 <iframe src="slides/rasch-itemfit-fwer.html" loading="lazy" title="Slides: Simulation-based cutoffs for Rasch item fit" style="width: 100%; aspect-ratio: 16 / 10; border: 1px solid #ccc;">
 </iframe>
 
 
 <!-- -->
 
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list" style="display: none">
+<div id="ref-johansson2026fwer" class="csl-entry" role="listitem">
+Johansson, M. (2026). <em>Simulation-based cutoffs for conditional item fit in <span>Rasch</span> models: Iterations, multiplicity correction, and decision stability</em>. PsyArXiv. <a href="https://doi.org/10.31234/osf.io/7pqz4_v4">https://doi.org/10.31234/osf.io/7pqz4_v4</a>
+</div>
+</div>
 </section>
 
 </main> <!-- /main -->
@@ -1105,13 +1130,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="fu">## Simulation-based cutoffs for Rasch item fit</span></span>
 <span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>*2026-09-23.* Iterations, multiplicity correction and decision stability for</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>conditional infit cutoffs. The chapters behind this deck have not been added to</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>the book yet.</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Open slides</span><span class="co">](slides/rasch-itemfit-fwer.html)</span>{.btn .btn-outline-primary target="_blank"}</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">PDF</span><span class="co">](slides/rasch-itemfit-fwer.pdf)</span>{.btn .btn-outline-secondary target="_blank"}</span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"slides/rasch-itemfit-fwer.html"</span><span class="ot"> loading</span><span class="op">=</span><span class="st">"lazy"</span><span class="ot"> title</span><span class="op">=</span><span class="st">"Slides: Simulation-based cutoffs for Rasch item fit"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"width: 100%; aspect-ratio: 16 / 10; border: 1px solid #ccc;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>conditional infit cutoffs. The study is reported in a preprint</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">@johansson2026fwer</span><span class="co">]</span>. The chapters behind this deck have not been added to the</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>book yet.</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Open slides</span><span class="co">](slides/rasch-itemfit-fwer.html)</span>{.btn .btn-outline-primary target="_blank"}</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">PDF</span><span class="co">](slides/rasch-itemfit-fwer.pdf)</span>{.btn .btn-outline-secondary target="_blank"}</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Preprint</span><span class="co">](https://doi.org/10.31234/osf.io/7pqz4_v4)</span>{.btn .btn-outline-secondary target="_blank"}</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"slides/rasch-itemfit-fwer.html"</span><span class="ot"> loading</span><span class="op">=</span><span class="st">"lazy"</span><span class="ot"> title</span><span class="op">=</span><span class="st">"Slides: Simulation-based cutoffs for Rasch item fit"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"width: 100%; aspect-ratio: 16 / 10; border: 1px solid #ccc;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
