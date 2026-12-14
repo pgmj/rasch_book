@@ -5,9 +5,7 @@ title: "Rasch Measurement Explorations: Simulation studies from the development 
 authors:
   - family-names: Johansson
     given-names: Magnus
-license:
-  - CC-BY-4.0
-  - GPL-3.0-or-later
+license: CC-BY-4.0
 url: "https://pgmj.github.io/rasch_book/"
 repository-code: "https://github.com/pgmj/rasch_book"
 # Add after the first Zenodo release:
