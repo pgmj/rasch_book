@@ -286,11 +286,11 @@ summarise_3b <- function(res) {
       context = x$context[1], quantity = x$quantity[1], reps = nrow(x),
       mean_target = mean(x$target), mean_est = mean(x$estimate),
       bias = mean(err), sd_err = sd_err,
-      se_ratio_delta = if (rule) NA_real_ else mean(x$se_delta) / sd_err,
+      se_ratio_delta = if (rule) NA_real_ else sqrt(mean(x$se_delta^2)) / sd_err,
       cov_delta = if (rule) NA_real_
                   else mean(abs(err) <= 1.96 * x$se_delta + 1e-12),
       se_ratio_draws = if (rule || all(is.na(x$se_draws))) NA_real_
-                       else mean(x$se_draws) / sd_err,
+                       else sqrt(mean(x$se_draws^2)) / sd_err,
       cov_draws = if (rule || all(is.na(x$lo_draws))) NA_real_
                   else mean(x$lo_draws - 1e-12 <= x$target &
                               x$target <= x$hi_draws + 1e-12),

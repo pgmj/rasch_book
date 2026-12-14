@@ -3,7 +3,7 @@ title: "An exact null for the PCA/t-test unidimensionality protocol"
 subtitle: "Why the person-level t-test is not a 5% test, and what that does to the binomial step"
 author: "Magnus Johansson"
 date: 2026-10-04
-date-modified: 2026-12-07
+date-modified: 2026-12-14
 ---
 
 ```{r setup}
@@ -262,14 +262,14 @@ approximately so.
 
 **Anchor 2, against simulation.** Four hundred thousand respondents on the
 12-item scale, drawn from $N(0, 1.4)$, scored and classified by the same 1.96
-rule. Per-total-score $\alpha$ agrees with the enumeration to a maximum absolute
-difference of 0.0040 against a Monte Carlo standard error of 0.0039. The
+rule. The size at each total score agrees with the enumeration to within 0.40
+percentage points, against a Monte Carlo SE of 0.39 percentage points. The
 simulation is not run at render time. It lives in
 `scripts/ttest/ttest_protocol_exact_null.R`.
 
 **Anchor 3, self-consistency.** Feeding the exact pooled critical values back
-through the enumeration gives $\alpha =$ `r sprintf("%.4f", ach)` against a
-nominal 0.05, the residual being discreteness.
+through the enumeration gives a size of `r sprintf("%.2f", 100 * ach)`% against a
+nominal 5%, the residual being discreteness.
 
 ## The 1.96 rule is not a 5% test {#sec-tt-size}
 
@@ -302,17 +302,17 @@ res <- do.call(rbind, list(
   run("20 items, 4 cat, 2 logits off", 20, 4, seq(1, 20, by = 2), mu = -2),
   run("4 items, 4 cat",                 4, 4, c(1, 3))))
 
-kable(data.frame(res$config, res$subtests, round(res$alpha, 4),
+kable(data.frame(res$config, res$subtests, round(100 * res$alpha, 2),
                  round(res$ratio, 2), round(res$pct_zero, 1)),
-      col.names = c("Scale", "Split", "alpha", "Too lenient",
+      col.names = c("Scale", "Split", "Size (%)", "Too lenient",
                     "Unflaggable (%)"),
       row.names = FALSE)
 ```
 
 On 12 to 40 items the true size of the 1.96 rule runs from 1.6% to 3.9%. It
 never reaches 5%, and at 40 items split 20/20 it is still short by a factor of
-1.27. Among the 20-item scales, dichotomous items are the worst, at 0.0160, and
-a sample two logits off target is nearly as bad at 0.0177. Both findings match the RCI chapter (@sec-rci-length and @sec-rci-targeting),
+1.27. Among the 20-item scales, dichotomous items are the worst, at 1.60%, and
+a sample two logits off target is nearly as bad at 1.77%. Both findings match the RCI chapter (@sec-rci-length and @sec-rci-targeting),
 where response categories moved the critical value mainly in the step from two
 to more than two, and where a sample two logits off target lowered the pooled
 value from 1.725 to 1.551 because a floor-bound sample is located where the standard errors most
@@ -327,7 +327,7 @@ governed by two 10-item instruments.
 Citing @tennant2006 and @horton2010, @hagell2014 writes that simulations
 support the protocol, especially when the scale has 12 or more item response
 thresholds. Neither source went through peer review. @tennant2006 is a brief
-note with a single simulated data set per condition, every one of them a
+note with a single replication per cell, every one of them a
 20-item scale, and the journal has since attached an editor's note to the
 online version reporting a fault in the random-number generator used for those
 simulations. The note says nothing about a 12-threshold minimum, and
@@ -335,14 +335,14 @@ simulations. The note says nothing about a 12-threshold minimum, and
 thresholds corresponds to four four-category items, two in each subtest,
 shorter than any row of the length table. The last
 row of the table above is that scale: the 1.96 rule has a size of
-`r sprintf("%.4f", res$alpha[12])`, and `r round(res$pct_zero[12])`% of
+`r sprintf("%.2f", 100 * res$alpha[12])`%, and `r round(res$pct_zero[12])`% of
 respondents cannot be flagged at all (@sec-tt-unflaggable).
 
 ## A large share of respondents cannot be flagged at all {#sec-tt-unflaggable}
 
 The last column above counts respondents for whom **no attainable pair of
 subtest scores produces $|t| > 1.96$**. Their contribution to the significant
-count is zero with probability one, not 0.05. At 20 dichotomous items that is
+count is zero with probability one, not 5%. At 20 dichotomous items that is
 36% of the sample, on an off-target polytomous scale 46%, and at the
 12-threshold minimum more than half. Those respondents cannot add to the count
 whatever the dimensionality of the data.
@@ -357,15 +357,15 @@ whatever the dimensionality of the data.
 #|   the sample means quoted in the text. The dashed line is the 5% the protocol
 #|   assumes. Scores at both ends carry a size of zero because no attainable
 #|   split of that total clears 1.96."
-#| fig-alt: "Three panels, one per scale, plotting exact type I error against
+#| fig-alt: "Three panels, one per scale, plotting the exact Type I error rate against
 #|   total score. Each panel shows a flat zero region at both ends of the score
 #|   range and a ragged sawtooth in between that mostly falls below the dashed
-#|   0.05 reference line. The dichotomous panel has the widest zero regions and
+#|   5% reference line. The dichotomous panel has the widest zero regions and
 #|   the lowest sawtooth."
 panel <- function(label, k, ncat, idxA) {
   g <- split_grid(mk(k, ncat), idxA)
   a <- alpha_by_r(cond_null(g, 0), 1.96)
-  data.frame(label = label, r = seq_along(a) - 1L, alpha = a)
+  data.frame(label = label, r = seq_along(a) - 1L, size = 100 * a)
 }
 d_fig <- rbind(
   panel("20 items, 4 cat, 10/10", 20, 4, seq(1, 20, by = 2)),
@@ -373,11 +373,11 @@ d_fig <- rbind(
   panel("20 items, 2 cat, 10/10", 20, 2, seq(1, 20, by = 2)))
 d_fig$label <- factor(d_fig$label, levels = unique(d_fig$label))
 
-ggplot(d_fig, aes(r, alpha)) +
-  geom_hline(yintercept = 0.05, linetype = "dashed", colour = "grey40") +
+ggplot(d_fig, aes(r, size)) +
+  geom_hline(yintercept = 5, linetype = "dashed", colour = "grey40") +
   geom_step(direction = "mid") +
   facet_wrap(~ label, scales = "free_x") +
-  labs(x = "Total score across all items", y = "Exact type I error of 1.96")
+  labs(x = "Total score across all items", y = "Exact Type I error rate of 1.96 (%)")
 ```
 
 The sawtooth is discreteness. Adjacent total scores differ in how many attainable
@@ -387,10 +387,10 @@ structure in the conditional critical value, which formed an arch across the
 score range rather than a constant.
 
 @fig-tt-alpha also shows that the shortfall is not uniform across scores. Around
-the middle of the scale the size peaks at 0.062, 0.062 and 0.054 in the three
+the middle of the scale the size peaks at 6.2%, 6.2% and 5.4% in the three
 panels, so the test rejects slightly more than 5% there. Under the $N(0, 1.4)$
 weighting, 20%, 6% and 12% of respondents hold a total score whose size exceeds
-0.05. The whole of the deficit comes from the ends, where attainable scores run
+5%. The whole of the deficit comes from the ends, where attainable scores run
 out and the size falls to zero. Averaging over the score distribution is what
 the protocol does when it pools respondents into one proportion, and that
 average is what has to be compared with 5%, but a reader should know that the
@@ -472,7 +472,7 @@ puts it in the upper tail.
 **The binomial family is fine.** Conditioning on the observed scores makes the count
 Poisson-binomial rather than binomial, since each respondent carries their own
 $\alpha_r$. The last two columns show the two standard deviations agree to
-within a percent throughout. The heterogeneity in $\alpha_r$ is too small
+within 1% throughout. The heterogeneity in $\alpha_r$ is too small
 relative to its mean to move the variance, because
 $\mathrm{Var}_{\text{PB}} = n\bar\alpha - \sum \alpha_i^2$ differs from
 $n\bar\alpha(1-\bar\alpha)$ by $n\,\mathrm{Var}(\alpha_i)$, which is order
@@ -491,10 +491,10 @@ roughly the right distribution and compared against the wrong number.
 #| fig-cap: "Exact null distribution of the observed proportion of significant
 #|   t-tests at $n = 500$, under a perfectly unidimensional Rasch model with a
 #|   $N(0, 1.4)$ latent density. The dashed line is the protocol's 5% benchmark."
-#| fig-alt: "Three overlaid distributions of the observed proportion of
+#| fig-alt: "Three overlaid distributions of the observed share of
 #|   significant tests, one per scale, each roughly bell shaped and centered
-#|   between one and four percent. All three lie almost entirely to the left of
-#|   a dashed vertical line at five percent."
+#|   between 1% and 4%. All three lie almost entirely to the left of
+#|   a dashed vertical line at 5%."
 dist_one <- function(label, k, ncat, idxA, n = 500) {
   thr <- mk(k, ncat); g <- split_grid(thr, idxA)
   fr <- score_weights(thr, 0, 1.4); fr <- fr / sum(fr)
@@ -548,14 +548,14 @@ ex <- rbind(
   chk("40 items, 4 cat, 20/20",     40, 4, seq(1, 40, by = 2)),
   chk("20 items, 2 cat, 10/10",     20, 2, seq(1, 20, by = 2)),
   chk("20 items, 4 cat, off target", 20, 4, seq(1, 20, by = 2), mu = -2))
-kable(data.frame(ex$config, round(ex$all, 4), round(ex$pct_ex, 1),
-                 round(ex$dropped, 4)),
-      col.names = c("Scale", "alpha, all", "Extreme (%)",
-                    "alpha, dropped"),
+kable(data.frame(ex$config, round(100 * ex$all, 2), round(ex$pct_ex, 1),
+                 round(100 * ex$dropped, 2)),
+      col.names = c("Scale", "Size, all (%)", "Extreme (%)",
+                    "Size, extremes dropped (%)"),
       row.names = FALSE)
 ```
 
-Dropping extremes moves the size by at most four thousandths, the largest shift being on the off-target scale. The finding is not
+Dropping extremes moves the size by at most 0.4 percentage points, the largest shift being on the off-target scale. The finding is not
 an artifact of the person estimator's behaviour at the boundary.
 
 ## What this changes about the protocol {#sec-tt-implications}
@@ -652,7 +652,7 @@ items and 400 respondents, with a data-chosen split, and found 7.0% significant
 tests, a result the editor's note on the random-number generator now
 places in doubt. One data set
 cannot show whether the two errors cancel, and a cancellation would not be
-stable across the conditions in the first table.
+stable across the cells of the first table.
 
 Settling it needs a parametric bootstrap of the whole pipeline: generate under
 the fitted unidimensional model, run the PCA, take the split, run the t-tests,

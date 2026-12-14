@@ -19,6 +19,14 @@
 
 source("scripts/dif-impact/dif_impact_ext_sim_3b.R")
 o <- readRDS(file.path(ext_dir, "ext3b_results.rds"))
+# Per-cell summaries are recomputed here from the stored per-replication
+# estimates, so they follow the summarise function's current formulas (SE
+# ratio as root mean squared SE over the SD of the errors, Morris et al.
+# 2019, since 2026-12-14) rather than those in force when the cells ran.
+o$results <- lapply(o$results, function(x) {
+  x$summary <- summarise_3b(x)
+  x
+})
 stopifnot(all(vapply(o$results, function(x) length(x$errors), 0L) == 0L),
           all(vapply(o$results, function(x) length(unique(x$estimates$rep)),
                      0L) == o$reps))
@@ -49,7 +57,7 @@ diff_nz <- do.call(rbind, lapply(seq_along(o$results), function(i) {
                cov_delta = mean(abs(err) <= 1.96 * x$se_delta + 1e-12),
                cov_draws = mean(x$lo_draws - 1e-12 <= x$target &
                                   x$target <= x$hi_draws + 1e-12),
-               se_ratio_delta = if (nrow(x) > 2) mean(x$se_delta) / stats::sd(err)
+               se_ratio_delta = if (nrow(x) > 2) sqrt(mean(x$se_delta^2)) / stats::sd(err)
                                 else NA_real_,
                row.names = NULL)
   }))
@@ -60,7 +68,7 @@ slim <- list(cells = cells, reps = o$reps, n_draws = o$n_draws,
              date = o$date, summary = summary, diff_nz = diff_nz)
 saveRDS(slim, file.path(ext_dir, "ext3b_results_slim.rds"))
 saveRDS(slim, file.path(ext_dir, sprintf("ext3b_results_slim_%s.rds",
-                                         format(o$date, "%Y-%m-%d"))))
+                                         format(Sys.Date(), "%Y-%m-%d"))))  # date of this summary; the run date is slim$date
 
 # ---------------------------------------------------------------------------
 # Printed overview (the numbers quoted in easyRasch2/dev/dif-impact-design.md)

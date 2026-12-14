@@ -292,7 +292,7 @@ summarise_c <- function(res) {
       context = x$context[1], quantity = x$quantity[1], subset = subset,
       reps = nrow(x), mean_target = mean(x$target), bias = mean(err),
       sd_err = stats::sd(err), mean_se = mean(x$se),
-      se_ratio = mean(x$se) / stats::sd(err),
+      se_ratio = sqrt(mean(x$se^2)) / stats::sd(err),
       coverage = mean(abs(err) <= 1.96 * x$se + 1e-12),
       stringsAsFactors = FALSE)
   }

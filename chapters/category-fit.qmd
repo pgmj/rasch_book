@@ -3,7 +3,7 @@ title: "Do the response categories work as scored?"
 subtitle: "A test and four plots of category functioning given the total score, with RMitemCatFit() and RMitemCatFitPlot()"
 author: "Magnus Johansson"
 date: 2026-11-19
-date-modified: 2026-11-23
+date-modified: 2026-12-14
 ---
 
 ```{r common}
@@ -230,9 +230,9 @@ person location. `RMitemCatFit()` turns this into one test per item. It
 compares the observed share of responses at or above each category with the
 predicted probability, and simulates the reference distribution given the
 observed total scores. When the PCM held, the item p-value rejected in
-`r rng(null_cell$r05, f3)` of items per condition at .05, and with the
+`r rng(null_cell$r05, pct1)` of items per cell at .05, and with the
 correction across items, at least one item was flagged in
-`r rng(fwer$fw, f3)` of datasets per condition. The test detected swapped
+`r rng(fwer$fw, pct1)` of datasets per cell. The test detected swapped
 categories (`r pw_rng("SWAP_1_2")` of datasets) and interchangeable categories
 (categories 0 and 1 in `r pw_rng("S_outer_a0")`, categories 1 and 2 in
 `r pw_rng("S_inner_a0")`), all with ordered threshold estimates, which a Wald
@@ -522,7 +522,7 @@ PCM, with locations spread evenly over $[-1, 1]$, thresholds
 $(-1.5, -0.5, 0.5, 1.5)$ around the location and a fixed jitter (SD 0.2).
 Sample sizes n = 250, 500 and 1000, with k = 5 or 10 items.
 
-**Conditions for the focus item** (location 0).
+**Scenarios for the focus item** (location 0).
 
 - *PCM, ordered:* thresholds $(-1.5, -0.5, 0.5, 1.5)$.
 - *PCM, disordered:* thresholds $(-1.5, 0.4, -0.4, 1.5)$, in which the
@@ -541,7 +541,7 @@ Sample sizes n = 250, 500 and 1000, with k = 5 or 10 items.
 - *Extreme response style:* 30% of respondents answer every item with
   thresholds compressed towards the item location (factor 0.3).
 
-**Tests.** Two sets of tests used the same conditions on separate datasets.
+**Tests.** Two sets of tests used the same scenarios on separate datasets.
 The first is a set of per-category statistics, each tested against the same
 simulated reference distribution as `RMitemCatFit()`: for each category $j$
 of the focus item, the mean and SD of the rest score among respondents in
@@ -554,8 +554,8 @@ is disordered with $z < -1.645$, using the CML covariance matrix. The second
 is the calibration test of @sec-cfit-test, for every item.
 
 **Replication.** Datasets with the PCM true: 500 per cell with $B = 199$.
-Other conditions: 200 per cell with $B = 99$. The Monte Carlo SE of a rate of
-.05 is .010 and .015. The condition with the highest family-wise rate was run
+Other scenarios: 200 per cell with $B = 99$. The Monte Carlo SE of a rate of
+5% is 1.0 and 1.5 percentage points. The cell with the highest family-wise rate was run
 again with $B = 999$ and 1000 new datasets per cell. A dataset with an empty
 category in the observed data was skipped, and one in which no simulated
 dataset could be refitted was left out of the rates (@tbl-cfit-evaluable).
@@ -565,7 +565,7 @@ dataset could be refitted was left out of the rates (@tbl-cfit-evaluable).
 With the PCM true and ordered thresholds, the Wald test never flagged
 disorder. With the disordered thresholds, which the PCM fits, it flagged
 `r rng(idx$wald[idx$cond == "A1_pcm_disordered"])` of datasets. In the
-conditions in which the scale does not work as scored, the estimates stayed
+scenarios in which the scale does not work as scored, the estimates stayed
 ordered. With categories 1 and 2 swapped, the mean threshold estimates of
 steps 2 and 3 at n = 1000 and k = 10 were
 `r f2(mean(ok$t2[ok$cond == "SWAP_1_2" & ok$n == 1000 & ok$k == 10]))` and
@@ -584,40 +584,40 @@ sufficient for a response scale that does not work as scored.
 ```{r}
 #| label: fig-cfit-cat-null
 #| fig-height: 7.5
-#| fig-cap: "Rejection rate at .05 of each per-category statistic when the PCM holds, by condition and number of items (rows) and sample size (columns). The grey band is .05 plus or minus two Monte Carlo SEs."
+#| fig-cap: "Rejection rate at .05 of each per-category statistic when the PCM holds, by scenario and number of items (rows) and sample size (columns). The grey band is 5% plus or minus two Monte Carlo SEs."
 rej |>
   filter(null) |>
   mutate(row = paste0(lab(cond), ", k = ", k)) |>
-  ggplot(aes(category, rate, colour = stat, shape = stat, linetype = stat)) +
-  annotate("rect", xmin = -Inf, xmax = Inf, ymin = .05 - 2 * .0097,
-           ymax = .05 + 2 * .0097, fill = "grey85") +
-  geom_hline(yintercept = .05, colour = "grey40", linetype = "dotted") +
+  ggplot(aes(category, 100 * rate, colour = stat, shape = stat, linetype = stat)) +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 5 - 2 * 0.97,
+           ymax = 5 + 2 * 0.97, fill = "grey85") +
+  geom_hline(yintercept = 5, colour = "grey40", linetype = "dotted") +
   geom_line() + geom_point(size = 2) +
   facet_grid(row ~ factor(paste("n =", n), levels = paste("n =", c(250, 500, 1000)))) +
   scale_stat +
-  scale_y_continuous(limits = c(0, .1)) +
-  labs(x = "Category of the focus item", y = "Rejection rate") +
+  scale_y_continuous(limits = c(0, 10)) +
+  labs(x = "Category of the focus item", y = "Rejection rate (%)") +
   theme(strip.text.y = element_text(size = 7))
 ```
 
 With the PCM true, each of the 20 per-category statistics and the item index
-rejected in `r rng(c(rej$rate[rej$null], idx$index[idx$null]), f3)` of
-datasets per cell, a little under .05 on average (@fig-cfit-cat-null). The
+rejected in `r rng(c(rej$rate[rej$null], idx$index[idx$null]), pct1)` of
+datasets per cell, a little under 5% on average (@fig-cfit-cat-null). The
 same held with disordered thresholds.
 
 ```{r}
 #| label: fig-cfit-cat-power
 #| fig-height: 8
-#| fig-cap: "Rejection rate at .05 of each per-category statistic at n = 500 and k = 10, by condition. Dotted line at .05."
+#| fig-cap: "Rejection rate at .05 of each per-category statistic at n = 500 and k = 10, by scenario. Dotted line at 5%."
 rej |>
   filter(!null, n == 500, k == 10) |>
-  ggplot(aes(category, rate, colour = stat, shape = stat, linetype = stat)) +
-  geom_hline(yintercept = .05, colour = "grey40", linetype = "dotted") +
+  ggplot(aes(category, 100 * rate, colour = stat, shape = stat, linetype = stat)) +
+  geom_hline(yintercept = 5, colour = "grey40", linetype = "dotted") +
   geom_line() + geom_point(size = 2) +
   facet_wrap(~ lab(cond), ncol = 3) +
   scale_stat +
-  scale_y_continuous(limits = c(0, 1)) +
-  labs(x = "Category of the focus item", y = "Rejection rate") +
+  scale_y_continuous(limits = c(0, 100)) +
+  labs(x = "Category of the focus item", y = "Rejection rate (%)") +
   theme(strip.text = element_text(size = 7.5))
 ```
 
@@ -658,7 +658,7 @@ shows them, and the calibration test serves as the single test per item.
 ```{r}
 #| label: fig-cfit-cal-null
 #| fig-height: 5
-#| fig-cap: "Share of item p-values at or below α when the PCM holds, over all items of every dataset, by condition (rows), sample size (columns) and number of items. Points at α = .01, .025, .05 and .10. Dotted diagonal: a calibrated p-value. B = 199."
+#| fig-cap: "Share of item p-values at or below α when the PCM holds, over all items of every dataset, by scenario (rows), sample size (columns) and number of items. Points at α = .01, .025, .05 and .10. Dotted diagonal: a calibrated p-value. B = 199."
 a_grid <- seq(0, .1, by = .0025)
 pal_k <- c("k = 5" = "#0072B2", "k = 10" = "#D55E00")
 cal_items |>
@@ -683,43 +683,43 @@ cal_items |>
 ```
 
 The item p was close to uniform in its lower tail (@fig-cfit-cal-null). Over
-all items it rejected at .05 in `r f3(null_all$r05[null_all$k == 5])` of
-items at k = 5 and `r f3(null_all$r05[null_all$k == 10])` at k = 10, between
-`r f3(min(null_cell$r05))` and `r f3(max(null_cell$r05))` per cell, and at
-.01 between `r f3(min(null_cell$r01))` and `r f3(max(null_cell$r01))` per
+all items it rejected at .05 in `r pct1(null_all$r05[null_all$k == 5])` of
+items at k = 5 and `r pct1(null_all$r05[null_all$k == 10])` at k = 10, between
+`r pct1(min(null_cell$r05))` and `r pct1(max(null_cell$r05))` per cell, and at
+.01 between `r pct1(min(null_cell$r01))` and `r pct1(max(null_cell$r01))` per
 cell. At B = 199 the item p rejects slightly less often than nominal at .01,
 because only a few p-values below .01 are attainable. The p of each single
 event rejected at .05 in
-`r rng(unlist(event_null[, paste0("p_raw_", 1:4)]), f3)` of datasets per
+`r rng(unlist(event_null[, paste0("p_raw_", 1:4)]), pct1)` of datasets per
 cell.
 
 With the correction across items, at least one item was flagged in
-`r rng(fwer$fw, f3)` of datasets per cell (@tbl-cfit-cal-null). The highest
-rate, `r f3(fw_top$fw)`, was in the `r as.character(lab(fw_top$cond))`
-condition at n = `r fw_top$n` and k = `r fw_top$k`, and every other cell was
-at or below `r f3(sort(fwer$fw, decreasing = TRUE)[2])`. With $B = 999$ and
+`r rng(fwer$fw, pct1)` of datasets per cell (@tbl-cfit-cal-null). The highest
+rate, `r pct1(fw_top$fw)`, was in the `r as.character(lab(fw_top$cond))`
+scenario at n = `r fw_top$n` and k = `r fw_top$k`, and every other cell was
+at or below `r pct1(sort(fwer$fw, decreasing = TRUE)[2])`. With $B = 999$ and
 `r b999$datasets[1]` new datasets, the family-wise rate at n = 1000 and
-k = 5 was `r f3(b9("A0_pcm_ordered", "fwer"))` with ordered and
-`r f3(b9("A1_pcm_disordered", "fwer"))` with disordered thresholds (Monte
-Carlo SE `r f3(b999$se[1])`), and the item p rejected at .05 in
-`r f3(b9("A0_pcm_ordered", "item_05"))` and
-`r f3(b9("A1_pcm_disordered", "item_05"))` of items. The first 199 simulated
+k = 5 was `r pct1(b9("A0_pcm_ordered", "fwer"))` with ordered and
+`r pct1(b9("A1_pcm_disordered", "fwer"))` with disordered thresholds (Monte
+Carlo SE `r sprintf("%.1f", 100 * b999$se[1])` percentage points), and the item p rejected at .05 in
+`r pct1(b9("A0_pcm_ordered", "item_05"))` and
+`r pct1(b9("A1_pcm_disordered", "item_05"))` of items. The first 199 simulated
 datasets of the same runs gave family-wise rates of
-`r f3(b9("A0_pcm_ordered", "sub199_fwer"))` and
-`r f3(b9("A1_pcm_disordered", "sub199_fwer"))`, so the smaller B did not
-raise the rate, and the `r f3(fw_top$fw)` is most likely chance.
+`r pct1(b9("A0_pcm_ordered", "sub199_fwer"))` and
+`r pct1(b9("A1_pcm_disordered", "sub199_fwer"))`, so the smaller B did not
+raise the rate, and the `r pct1(fw_top$fw)` is most likely chance.
 
 ### Detection {#sec-cfit-cal-power}
 
 ```{r}
 #| label: fig-cfit-cal-power
 #| fig-height: 7
-#| fig-cap: "Rejection rate at .05 for the focus item of the calibration test (item p before the correction across items) and of the item index, by condition, sample size and number of items. The two tests were run on different datasets from the same conditions. Dotted line at .05."
+#| fig-cap: "Rejection rate at .05 for the focus item of the calibration test (item p before the correction across items) and of the item index, by scenario, sample size and number of items. The two tests were run on different datasets from the same scenarios. Dotted line at 5%."
 pal_test <- c("Calibration test" = "#0072B2", "Item index" = "#D55E00")
 pow |>
   mutate(test = paste0(test, ", k = ", k)) |>
-  ggplot(aes(n, rate, colour = test, shape = test, linetype = test)) +
-  geom_hline(yintercept = .05, colour = "grey40", linetype = "dotted") +
+  ggplot(aes(n, 100 * rate, colour = test, shape = test, linetype = test)) +
+  geom_hline(yintercept = 5, colour = "grey40", linetype = "dotted") +
   geom_line() + geom_point(size = 2) +
   facet_wrap(~ lab(cond), ncol = 3) +
   scale_colour_manual("Test", values = rep(pal_test, each = 2)) +
@@ -727,8 +727,8 @@ pow |>
   scale_linetype_manual("Test", values = c("solid", "42", "solid", "42")) +
   scale_x_continuous(breaks = c(250, 500, 1000), trans = "log10",
                      expand = expansion(mult = .12)) +
-  scale_y_continuous(limits = c(0, 1)) +
-  labs(x = "Sample size", y = "Rejection rate") +
+  scale_y_continuous(limits = c(0, 100)) +
+  labs(x = "Sample size", y = "Rejection rate (%)") +
   guides(colour = guide_legend(nrow = 2)) +
   theme(strip.text = element_text(size = 7.5),
         panel.spacing.x = unit(1.2, "lines"))
@@ -758,7 +758,7 @@ After the correction across the k items, the focus item was flagged in
 `r pa_rng("S_outer_a0")` with categories 0 and 1 interchangeable and
 `r pa_rng("S_inner_a0")` with categories 1 and 2 interchangeable
 (@tbl-cfit-cal-adj). Compared with the rate before the correction, this keeps
-`r rng(kept$share[kept$scale])` of the rejections for these three conditions
+`r rng(kept$share[kept$scale])` of the rejections for these three scenarios
 and `r rng(kept$share[!kept$scale])` for the weaker departures, in the cells
 where the test rejected in more than 20% of datasets before the correction.
 For example, step 2 discrimination 2 at n = 1000 and k = 10 went from
@@ -770,7 +770,7 @@ cell.
 ```{r}
 #| label: fig-cfit-cal-events
 #| fig-height: 6
-#| fig-cap: "Rejection rate at .05 of the p for each cumulative event of the focus item at n = 1000 and k = 10, by condition. Dotted line at .05."
+#| fig-cap: "Rejection rate at .05 of the p for each cumulative event of the focus item at n = 1000 and k = 10, by scenario. Dotted line at 5%."
 cal_ok |>
   filter(!null, n == 1000, k == 10) |>
   group_by(cond) |>
@@ -778,13 +778,13 @@ cal_ok |>
   pivot_longer(all_of(paste0("p_raw_", 1:4)), names_to = "event", names_prefix = "p_raw_",
                values_to = "rate") |>
   mutate(event = paste0("X ≥ ", event)) |>
-  ggplot(aes(event, rate, group = 1)) +
-  geom_hline(yintercept = .05, colour = "grey40", linetype = "dotted") +
+  ggplot(aes(event, 100 * rate, group = 1)) +
+  geom_hline(yintercept = 5, colour = "grey40", linetype = "dotted") +
   geom_line(colour = "#0072B2") +
   geom_point(colour = "#0072B2", size = 2) +
   facet_wrap(~ lab(cond), ncol = 3) +
-  scale_y_continuous(limits = c(0, 1)) +
-  labs(x = "Event", y = "Rejection rate") +
+  scale_y_continuous(limits = c(0, 100)) +
+  labs(x = "Event", y = "Rejection rate (%)") +
   theme(strip.text = element_text(size = 7.5))
 ```
 
@@ -840,17 +840,17 @@ rn$by_bin |>
                       levels = c("CML estimates", "Generating thresholds")),
          e_bin = factor(paste("Expected", sub("E ", "", e_bin)),
                         levels = paste("Expected", c("< 5", "5-20", "> 20")))) |>
-  ggplot(aes(groups, share, colour = par, shape = par, linetype = par)) +
-  geom_hline(yintercept = 0.05, colour = "grey40", linetype = "dotted") +
+  ggplot(aes(groups, 100 * share, colour = par, shape = par, linetype = par)) +
+  geom_hline(yintercept = 5, colour = "grey40", linetype = "dotted") +
   stat_summary(fun = mean, geom = "line") +
   geom_point(size = 2) +
   facet_wrap(~ e_bin) +
   scale_x_continuous(breaks = c(3, 5, 10)) +
-  scale_y_continuous(labels = function(x) paste0(100 * x, "%"), limits = c(0, NA)) +
+  scale_y_continuous(limits = c(0, NA)) +
   scale_colour_manual(NULL, values = c("#0072B2", "#D55E00")) +
   scale_shape_manual(NULL, values = c(16, 17)) +
   scale_linetype_manual(NULL, values = c("solid", "42")) +
-  labs(x = "Score groups", y = "Beyond ±1.96") +
+  labs(x = "Score groups", y = "Beyond ±1.96 (%)") +
   theme_bw() + theme(legend.position = "bottom")
 ```
 
@@ -897,12 +897,12 @@ of it (@tbl-cfit-slope).
 #| fig-cap: "Rest score per category of the focus item, observed minus expected (top) and share of datasets outside the pointwise 95% range (bottom), for the mean and SD panels of the rest-score plot. Focus item slope a = 0.5, 1 (PCM) or 2, n = 1000, 10 items. Results for n = 300 are in the appendix."
 dr$by_cat |>
   filter(n == 1000) |>
-  mutate(outside = above + below) |>
+  mutate(outside = 100 * (above + below)) |>
   select(a, statistic, category, mean_diff, outside) |>
   pivot_longer(c(mean_diff, outside), names_to = "measure", values_to = "value") |>
   mutate(measure = factor(c(mean_diff = "Observed minus expected",
-                            outside = "Share outside range")[measure],
-                          levels = c("Observed minus expected", "Share outside range")),
+                            outside = "Share outside range (%)")[measure],
+                          levels = c("Observed minus expected", "Share outside range (%)")),
          statistic = factor(c(mean = "Rest-score mean", sd = "Rest-score SD")[statistic],
                             levels = c("Rest-score mean", "Rest-score SD")),
          a = factor(paste("a =", a), levels = paste("a =", c(0.5, 1, 2)))) |>
@@ -926,7 +926,7 @@ asks how often `RMitemCatFit()` flags such items, and whether conditional
 infit separates them from category problems.
 
 **Design.** The design of @sec-cfit-design at n = 250 and 500 with 5 and 10
-items, with all its conditions and four more. In the four, the categories of
+items, with all its scenarios and four more. In the four, the categories of
 the focus item work as scored and the item misfits in another way:
 
 - **Second dimension.** The focus item follows the PCM in $\theta_2$, which
@@ -942,9 +942,9 @@ misfit of the underfitting and overfitting items in the PHQ-9 responses
 included in easyRasch2 (`phq9`, 600 respondents, 9 items with four
 categories), about 1.28 and 0.83. Mean infit of the focus item was
 `r f2i(min(sv("mean_infit", nuis[1:2])))` to
-`r f2i(max(sv("mean_infit", nuis[1:2])))` in the two underfit conditions and
+`r f2i(max(sv("mean_infit", nuis[1:2])))` in the two underfit scenarios and
 `r f2i(min(sv("mean_infit", nuis[3:4])))` to
-`r f2i(max(sv("mean_infit", nuis[3:4])))` in the two overfit conditions.
+`r f2i(max(sv("mean_infit", nuis[3:4])))` in the two overfit scenarios.
 
 Every dataset got both tests. `RMitemCatFit()` as in @sec-cfit-cal-power,
 with the correction across items. Conditional infit from `RMitemInfit()`,
@@ -958,7 +958,7 @@ where the PCM holds have 500 datasets and the others 200, and
 `r format(sum(sp$skipped$used), big.mark = ",")` of
 `r format(sum(sp$skipped$reps), big.mark = ",")` datasets could be fitted.
 An item counts as flagged when its corrected p is below .05. The rates of
-`RMitemCatFit()` for the conditions shared with @sec-cfit-cal-power, from new
+`RMitemCatFit()` for the scenarios shared with @sec-cfit-cal-power, from new
 datasets, differed from those there by at most
 `r round(100 * max(abs(spec_vs_main$diff)))` percentage points, about two
 Monte Carlo SEs, in `r nrow(spec_vs_main)` cells.
@@ -982,7 +982,7 @@ infit. It flagged an underfitting item more often, in
 `r rng(sv("catfit", "U_slope_055"))` with slope 0.55, more often with larger
 samples and more items. Infit flagged the same items in
 `r rng(sv("infit", "U_multi_r75"))` and `r rng(sv("infit", "U_slope_055"))`.
-Over the four conditions, `RMitemCatFit()` flagged the focus item in
+Over the four scenarios, `RMitemCatFit()` flagged the focus item in
 `r cat_alone_n(nuis)[["flags"]]` of
 `r format(cat_alone_n(nuis)[["datasets"]], big.mark = ",")` datasets, and
 infit did not flag it in `r cat_alone_n(nuis)[["alone"]]` of these.
@@ -991,7 +991,7 @@ The category problems also made the item underfit. Infit flagged it in
 `r rng(sv("infit", "SWAP_1_2"))` of datasets with swapped categories, in
 `r rng(sv("infit", "S_inner_a0"))` with categories 1 and 2 interchangeable
 and in `r rng(sv("infit", "S_outer_a0"))` with categories 0 and 1
-interchangeable. Unlike the item misfit conditions, these gave many flags
+interchangeable. Unlike the item misfit scenarios, these gave many flags
 from `RMitemCatFit()` alone: `r pct(cat_alone("SWAP_1_2"))` of its flags
 with swapped categories, `r pct(cat_alone("S_outer_a0"))` with categories 0
 and 1 interchangeable and `r pct(cat_alone("S_inner_a0"))` with categories
@@ -1015,30 +1015,29 @@ Rates for every cell are in @tbl-cfit-specificity and
 ```{r}
 #| label: fig-cfit-specificity
 #| fig-height: 7
-#| fig-cap: "Focus item flagged (corrected p < .05) by RMitemCatFit() only, by both tests, or by conditional infit only, per condition and cell. Top: the categories do not work as scored. Bottom: the categories work as scored and the item misfits in another way."
+#| fig-cap: "Focus item flagged (corrected p < .05) by RMitemCatFit() only, by both tests, or by conditional infit only, per scenario and cell. Top: the categories do not work as scored. Bottom: the categories work as scored and the item misfits in another way."
 sr |>
   filter(!null) |>
-  mutate(Condition = slab(cond),
+  mutate(Scenario = slab(cond),
          group = factor(ifelse(cond %in% nuis, "Item misfit", "Categories"),
                         levels = c("Categories", "Item misfit")),
          cell = factor(sprintf("n = %d, k = %d", n, k),
                        levels = sprintf("n = %d, k = %d", rep(c(250, 500), 2),
                                         rep(c(5, 10), each = 2)))) |>
-  select(Condition, group, cell, `RMitemCatFit() only` = catfit_only,
+  select(Scenario, group, cell, `RMitemCatFit() only` = catfit_only,
          Both = both, `Infit only` = infit_only) |>
   pivot_longer(c(`RMitemCatFit() only`, Both, `Infit only`),
                names_to = "pattern", values_to = "rate") |>
   mutate(pattern = factor(pattern, levels = c("RMitemCatFit() only", "Both",
                                               "Infit only")),
-         Condition = factor(Condition, levels = rev(levels(Condition)))) |>
-  ggplot(aes(rate, Condition, colour = pattern, shape = pattern)) +
+         Scenario = factor(Scenario, levels = rev(levels(Scenario)))) |>
+  ggplot(aes(100 * rate, Scenario, colour = pattern, shape = pattern)) +
   geom_point(size = 2) +
   facet_grid(group ~ cell, scales = "free_y", space = "free_y") +
   scale_colour_manual(NULL, values = c("#0072B2", "#000000", "#D55E00")) +
   scale_shape_manual(NULL, values = c(16, 15, 2)) +
-  scale_x_continuous(limits = c(0, 1), breaks = c(0, .5, 1),
-                     labels = c("0", ".5", "1")) +
-  labs(x = "Share of datasets", y = NULL) +
+  scale_x_continuous(limits = c(0, 100), breaks = c(0, 50, 100)) +
+  labs(x = "Share of datasets (%)", y = NULL) +
   theme_bw() +
   theme(legend.position = "bottom", strip.text = element_text(size = 8),
         panel.spacing.x = unit(0.8, "lines"))
@@ -1053,7 +1052,7 @@ the model, not inspect the threshold order. `RMitemCatFit()` does this with
 one p-value per item that held its level when the PCM was true, also with
 disordered thresholds, and detected swapped and interchangeable categories
 and steps that discriminate differently from the others. With its default
-correction across items, the family-wise rate stayed close to .05.
+correction across items, the family-wise rate stayed close to 5%.
 
 A flag is not specific to the categories. The test compares an item's whole
 table of category probabilities given the total score with the model, and an
@@ -1067,8 +1066,8 @@ in turn, often made the item underfit. A flag should therefore be read
 together with item fit, for example conditional infit:
 
 - **On an item that fits,** a flag points to the categories. The item
-  misfit conditions almost never produced this pattern, and the category
-  conditions often did.
+  misfit scenarios almost never produced this pattern, and the category
+  scenarios often did.
 - **On an underfitting item,** a flag can come from the item as a whole or
   from its categories. Setting it aside as an item problem would miss most
   swapped categories, which made the item underfit in most datasets. The
@@ -1090,8 +1089,9 @@ the most sensitive view of "don't know" use and of an item's slope.
 
 Use and limits:
 
-- **Iterations.** The default of 1000 simulated datasets took about a minute
-  for 1000 respondents and eight items. With few iterations the p-values are
+- **Simulated datasets (`iterations`).** The default of 1000 took about a
+  minute for 1000 respondents and eight items. With few simulated datasets the
+  p-values are
   coarse, and fewer than 400 give a notice.
 - **"Don't know" use and response styles.** "Don't know" use in up to 10% of
   responses was rarely detected by any test, and a response style shared by
@@ -1147,7 +1147,7 @@ not kept.
   on 4 cores) `restscore_discr_summary.rds`.
 
 - **Item misfit or a category problem.** `infit_calibration_stylised.R`
-  chose the levels of the four item misfit conditions (100 datasets per
+  chose the levels of the four item misfit scenarios (100 datasets per
   level, `infit_calibration_stylised.rds`). `run_specificity_study.R`
   (functions in `specificity_functions.R`) runs both tests on every
   dataset, about 2 h 20 min on 10 cores with the number of cores set by the
@@ -1175,7 +1175,7 @@ tb |>
 
 ```{r}
 #| label: tbl-cfit-evaluable
-#| tbl-cap: "Datasets per sample size and number of items in the study of the per-category statistics, all conditions together."
+#| tbl-cap: "Datasets per sample size and number of items in the study of the per-category statistics, all scenarios together."
 d |>
   group_by(Cell = cell) |>
   summarise(Datasets = n(),
@@ -1188,17 +1188,17 @@ d |>
 
 ```{r}
 #| label: tbl-cfit-thresholds
-#| tbl-cap: "Mean CML threshold estimates of the focus item at n = 1000 and k = 10, and the rejection rate of the Wald test of threshold order."
+#| tbl-cap: "Mean CML threshold estimates of the focus item at n = 1000 and k = 10, and the rejection rate (%) of the Wald test of threshold order."
 ok |>
   filter(n == 1000, k == 10) |>
-  group_by(Condition = lab(cond)) |>
-  summarise(across(t1:t4, mean), `Wald, disorder` = mean(disorder_any)) |>
-  kable(digits = 2)
+  group_by(Scenario = lab(cond)) |>
+  summarise(across(t1:t4, mean), `Wald, disorder` = 100 * mean(disorder_any)) |>
+  kable(digits = c(0, 2, 2, 2, 2, 0))
 ```
 
 ```{r}
 #| label: tbl-cfit-calibration
-#| tbl-cap: "Rejection rate at .05 for the focus item: calibration test (item p before the correction) and the p for each cumulative event, item index, and the Wald test of threshold order. The calibration test and the other two were run on different datasets."
+#| tbl-cap: "Rejection rate (%) at .05 for the focus item: calibration test (item p before the correction) and the p for each cumulative event, item index, and the Wald test of threshold order. The calibration test and the other two were run on different datasets."
 cal_items |>
   filter(item == 1) |>
   group_by(cond, n, k) |>
@@ -1211,36 +1211,39 @@ cal_items |>
             by = c("cond", "n", "k")) |>
   left_join(select(idx, cond, n, k, `Item index` = index, `Wald` = wald),
             by = c("cond", "n", "k")) |>
-  mutate(Condition = lab(cond), Cell = sprintf("n = %d, k = %d", n, k)) |>
-  arrange(Condition, k, n) |>
-  select(Condition, Cell, `Item p`, starts_with("X"), `Item index`, Wald) |>
-  kable(digits = 2)
+  mutate(Scenario = lab(cond), Cell = sprintf("n = %d, k = %d", n, k)) |>
+  arrange(Scenario, k, n) |>
+  select(Scenario, Cell, `Item p`, starts_with("X"), `Item index`, Wald) |>
+  mutate(across(-c(Scenario, Cell), \(x) 100 * x)) |>
+  kable(digits = 0)
 ```
 
 ```{r}
 #| label: tbl-cfit-cal-null
-#| tbl-cap: "Calibration test when the PCM holds (B = 199): rejection rate of the item p over all items at .01 and .05, and the share of datasets with at least one item flagged after the Westfall-Young correction (family-wise rate)."
+#| tbl-cap: "Calibration test when the PCM holds (B = 199): rejection rate of the item p over all items at .01 and .05, and the share of datasets with at least one item flagged after the Westfall-Young correction (family-wise rate), in %."
 null_cell |>
   left_join(fwer, by = c("cond", "n", "k")) |>
-  mutate(Condition = lab(cond), Cell = sprintf("n = %d, k = %d", n, k)) |>
-  arrange(Condition, k, n) |>
-  select(Condition, Cell, Datasets = datasets, `Item p < .01` = r01,
+  mutate(Scenario = lab(cond), Cell = sprintf("n = %d, k = %d", n, k)) |>
+  arrange(Scenario, k, n) |>
+  select(Scenario, Cell, Datasets = datasets, `Item p < .01` = r01,
          `Item p < .05` = r05, `Family-wise rate` = fw) |>
-  kable(digits = 3)
+  mutate(across(c(`Item p < .01`, `Item p < .05`, `Family-wise rate`), \(x) 100 * x)) |>
+  kable(digits = 1)
 ```
 
 ```{r}
 #| label: tbl-cfit-cal-adj
-#| tbl-cap: "Calibration test: rejection rate at .05 for the focus item before and after the Westfall-Young correction across items (B = 99), and the share of datasets with at least one of the other items flagged after the correction."
+#| tbl-cap: "Calibration test: rejection rate at .05 for the focus item before and after the Westfall-Young correction across items (B = 99), and the share of datasets with at least one of the other items flagged after the correction, in %."
 pow |>
   filter(test == "Calibration test") |>
   select(cond, n, k, Before = rate) |>
   left_join(rename(pow_adj, After = adj), by = c("cond", "n", "k")) |>
   left_join(rename(other_adj, `Other item flagged` = rate), by = c("cond", "n", "k")) |>
-  mutate(Condition = lab(cond), Cell = sprintf("n = %d, k = %d", n, k)) |>
-  arrange(Condition, k, n) |>
-  select(Condition, Cell, Before, After, `Other item flagged`) |>
-  kable(digits = 2)
+  mutate(Scenario = lab(cond), Cell = sprintf("n = %d, k = %d", n, k)) |>
+  arrange(Scenario, k, n) |>
+  select(Scenario, Cell, Before, After, `Other item flagged`) |>
+  mutate(across(-c(Scenario, Cell), \(x) 100 * x)) |>
+  kable(digits = 0)
 ```
 
 ```{r tbl-cfit-cat-all}
@@ -1250,12 +1253,13 @@ pow |>
 for (st in names(pal_stat)) {
   tab <- rej |>
     filter(stat == st) |>
-    mutate(Condition = lab(cond)) |>
-    arrange(Condition, k, n) |>
-    select(Condition, Cell = cell, category, rate) |>
+    mutate(Scenario = lab(cond)) |>
+    arrange(Scenario, k, n) |>
+    select(Scenario, Cell = cell, category, rate) |>
+    mutate(rate = 100 * rate) |>
     pivot_wider(names_from = category, values_from = rate)
-  print(kable(tab, digits = 2,
-              caption = paste0("Rejection rate at .05 of the per-category statistic ",
+  print(kable(tab, digits = 0,
+              caption = paste0("Rejection rate (%) at .05 of the per-category statistic ",
                                st, " for categories 0 to 4 of the focus item.")))
   cat("\n\n")
 }
@@ -1305,11 +1309,11 @@ dr$by_cat |>
 
 ```{r}
 #| label: tbl-cfit-specificity
-#| tbl-cap: "Focus item flagged (corrected p < .05) by conditional infit above 1 and below 1, by RMitemCatFit(), by both, and by RMitemCatFit() only, per condition and cell."
+#| tbl-cap: "Focus item flagged (corrected p < .05) by conditional infit above 1 and below 1, by RMitemCatFit(), by both, and by RMitemCatFit() only, per scenario and cell."
 sr |>
-  mutate(Condition = slab(cond), Cell = sprintf("n = %d, k = %d", n, k)) |>
-  arrange(Condition, k, n) |>
-  transmute(Condition, Cell, `Infit > 1` = pct1(infit_under),
+  mutate(Scenario = slab(cond), Cell = sprintf("n = %d, k = %d", n, k)) |>
+  arrange(Scenario, k, n) |>
+  transmute(Scenario, Cell, `Infit > 1` = pct1(infit_under),
             `Infit < 1` = pct1(infit_over), `RMitemCatFit()` = pct1(catfit),
             Both = pct1(both), `RMitemCatFit() only` = pct1(catfit_only)) |>
   kable(align = "llrrrrr", row.names = FALSE)
@@ -1317,13 +1321,21 @@ sr |>
 
 ```{r}
 #| label: tbl-cfit-specificity-other
-#| tbl-cap: "Datasets used, share of datasets with some other item flagged by conditional infit and by RMitemCatFit(), and the focus item's mean infit, per condition and cell."
+#| tbl-cap: "Datasets used, share of datasets with some other item flagged by conditional infit and by RMitemCatFit(), and the focus item's mean infit, per scenario and cell."
 sr |>
-  mutate(Condition = slab(cond), Cell = sprintf("n = %d, k = %d", n, k)) |>
-  arrange(Condition, k, n) |>
-  transmute(Condition, Cell, Datasets = datasets,
+  mutate(Scenario = slab(cond), Cell = sprintf("n = %d, k = %d", n, k)) |>
+  arrange(Scenario, k, n) |>
+  transmute(Scenario, Cell, Datasets = datasets,
             `Other item, infit` = pct1(infit_any_other),
             `Other item, RMitemCatFit()` = pct1(catfit_any_other),
             `Mean infit` = f2i(mean_infit)) |>
   kable(align = "llrrrr", row.names = FALSE)
 ```
+
+## Revision history {.unnumbered}
+
+- 2026-11-19: first version in this book.
+- 2026-12-14: rejection rates and shares are now given in % in the text,
+  tables and figures, and Monte Carlo SEs in percentage points. The figures,
+  their 5% reference lines and the Monte Carlo band moved to the % scale.
+  "Condition" is now "scenario". No results change.

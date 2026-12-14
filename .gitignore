@@ -20,3 +20,12 @@ results/category-fit/spec_infit_ref/
 # summary is tracked)
 results/dif-impact/sim2_results.rds
 results/dif-impact/sim2_results_2*.rds
+
+# Full per-replication results of the DIF impact Study 3 runs (copied from
+# easyRasch2/dev to recompute the slim summaries, which are tracked)
+results/dif-impact/ext_results.rds
+results/dif-impact/ext_results_2*.rds
+results/dif-impact/ext3b_results.rds
+results/dif-impact/ext3b_results_2*.rds
+results/dif-impact/ext3c_results.rds
+results/dif-impact/ext3c_results_2*.rds

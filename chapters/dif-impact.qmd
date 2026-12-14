@@ -3,7 +3,7 @@ title: "The practical impact of DIF"
 subtitle: "How much uniform DIF biases group comparisons and person scores, and how well RMdifImpact() estimates it"
 author: "Magnus Johansson"
 date: 2026-11-19
-date-modified: 2026-12-12
+date-modified: 2026-12-14
 ---
 
 ```{r common}
@@ -89,14 +89,15 @@ minus <- function(x) sub("^-", "−", x)
 r1 <- function(x) minus(formatC(x, format = "f", digits = 1))
 r2 <- function(x) minus(formatC(x, format = "f", digits = 2))
 r3 <- function(x) minus(formatC(x, format = "f", digits = 3))
-p2 <- function(x) sub("^(−?)0", "\\1", r2(x))
-p3 <- function(x) sub("^(−?)0", "\\1", r3(x))
+# coverage and other shares as %: p2 whole %, p3 one decimal
+p2 <- function(x) paste0(minus(formatC(100 * x, format = "f", digits = 0)), "%")
+p3 <- function(x) paste0(r1(100 * x), "%")
 rng <- function(x, f = r2) paste0(f(min(x)), " to ", f(max(x)))
 mr <- function(x, f = p3) paste0(rng(x, f), " (", f(stats::median(x)), ")")
 pc0 <- function(v) formatC(v, format = "f", digits = 0)
 pct <- function(x) paste0(rng(100 * x, pc0), "%")
 pc_ <- function(x) paste0(round(100 * x), "%")
-mcse <- function(reps) p3(sqrt(0.95 * 0.05 / reps))
+mcse <- function(reps) paste(r1(100 * sqrt(0.95 * 0.05 / reps)), "percentage points")
 pick <- function(.data, ...) {
   cond <- list(...)
   for (nm in names(cond)) .data <- .data[.data[[nm]] %in% cond[[nm]], , drop = FALSE]
@@ -147,7 +148,7 @@ rates_cov <- c(sel2("sample", "theta", c("keep", "split"))$cov_delta,
 ::: {.callout-note appearance="simple" icon=false}
 ## About this chapter
 
-**Status:** draft<br>
+**Status:** complete<br>
 **Simulated:** Study 1 on 2026-11-17 and the rates of Study 3 on 2026-11-18
 and 2026-11-19 with easyRasch2 1.4.0.9005, Study 4 on 2026-12-11 with
 easyRasch2 `r cv$package_version`, Study 2 and the per-item impacts and
@@ -174,20 +175,14 @@ logits, while it moves a focal person's estimate by at most
 The bias does not shrink with the sample size, so the same DIF makes a
 confidence interval for the group difference miss more often in a larger
 study. In simulations with the true DIF items split, the estimated impact,
-local bias and classification rates were close to unbiased, and the intervals
-covered `r rng(imp$coverage, p2)` for the impact,
-`r rng(d3_it$coverage, p2)` for the per-item impacts,
-`r rng(d3_pi$coverage, p2)` for the projected impact and
-`r rng(rates_cov, p2)` for the rates. In a fourth study, the intervals
-`RMdifImpact()` computes covered `r rng(cv_imp$coverage, p2)` for the impact
-and its projection and `r rng(cv_item$coverage, p2)` for the per-item
-impacts, both for the DIF groups and for groups that differ in their share
-of the focal group, and also when that share was the same in both groups and
-the impact was close to zero. The weak point is the item set. With the
-items `RMdifAnchor()` flagged, a missed DIF item left its part of the impact
+local bias and classification rates were close to unbiased, and the
+confidence intervals `RMdifImpact()` reports had close to nominal coverage,
+also when the compared groups were not the DIF groups. The weak point is the
+item set. A DIF item that `RMdifAnchor()` missed left its part of the impact
 out, and a falsely flagged item in a five-item scale pulled the estimate
-toward zero. After selection on a DIF test, an impact interval that excludes
-zero adds nothing to the test, so the size of the impact is what to judge.
+toward zero. An item is split because a DIF test flagged it, so its impact
+interval will usually exclude zero whether or not the DIF is real. The
+interval tells how large the impact is, not whether it exists.
 :::
 
 ## Purpose {#sec-dimp-purpose}
@@ -196,18 +191,20 @@ zero adds nothing to the test, so the size of the impact is what to judge.
 between groups. With a few hundred respondents per group, a DIF test can flag
 items whose DIF has no practical consequence, and with small groups it can miss
 DIF that matters. Statistical significance and practical importance are
-separate questions [@meade2010]. `RMdifImpact()` answers the second: once DIF
-has been flagged, is it large enough that something should be done about it?
+separate questions [@steinberg2006; @kleinman2016]. `RMdifImpact()` answers
+the second: once DIF has been flagged, is it large enough that something
+should be done about it?
 
-The consequence of DIF depends on what the scale is used for. Two uses are
-studied here.
+The consequence of DIF depends on what the scale is used for
+[@steinberg2006]. Three uses are studied here.
 
 1. **Group comparison.** How much does the DIF bias the estimated difference
    between the groups' means?
 2. **Individual scores.** How much does it shift persons in one group relative
-   to persons with the same latent value in the other group, where on the scale
-   is the shift largest, and how does it change who is classified above a
-   cut-off?
+   to persons with the same latent value in the other group, and where on the
+   scale is the shift largest?
+3. **Classification.** How does the DIF change who is classified at or above
+   a cut-off, and in which direction?
 
 Three ways of handling a DIF item are compared. **Keep** ignores the DIF and
 scores everyone with pooled item parameters. **Remove** drops the item.
@@ -219,7 +216,8 @@ simulation, over a broad grid of scales. Study 2 simulates the estimates from
 one dataset, both when the true DIF items are known and when they are the items
 `RMdifAnchor()` flags. Study 3 covers the other outputs of `RMdifImpact()`: the
 impact of each DIF item separately, classification rates at a cut-off, and
-projection to another population.
+projection to another population. Study 4 checks the intervals when the
+compared groups are not the DIF groups.
 
 ## Background {#sec-dimp-background}
 
@@ -525,17 +523,17 @@ does not change the conclusion.
 #| echo: false
 #| label: fig-dimp-s1-coverage
 #| fig-height: 4.6
-#| fig-cap: "Study 1. Coverage of a nominal 95% confidence interval for the latent mean difference when the DIF item is kept. Central item, focal mean 0.5. Columns are reference/focal group sizes. The dotted line is .95."
+#| fig-cap: "Study 1. Coverage of a nominal 95% confidence interval for the latent mean difference when the DIF item is kept. Central item, focal mean 0.5. Columns are reference/focal group sizes. The dotted line is 95%."
 d2 <- pick(kl, mu2 = 0.5, position = "central")
 d2$k_lab <- factor(d2$k, levels = c(5, 10, 20), labels = c("5 items", "10 items", "20 items"))
-ggplot(d2, aes(d, ci95_coverage, colour = k_lab, linetype = k_lab, shape = k_lab)) +
-  geom_hline(yintercept = 0.95, linetype = "dotted", colour = "grey50") +
+ggplot(d2, aes(d, 100 * ci95_coverage, colour = k_lab, linetype = k_lab, shape = k_lab)) +
+  geom_hline(yintercept = 95, linetype = "dotted", colour = "grey50") +
   geom_line(linewidth = 0.6) + geom_point(size = 2) +
   facet_grid(type_lab ~ n_lab) +
   scale_series("Scale length", ramp3, c("solid", "dashed", "dotdash"), c(16, 17, 15)) +
   scale_x_continuous(breaks = c(0.5, 0.8, 1.2)) +
-  scale_y_continuous(limits = c(0, 1)) +
-  labs(x = "DIF size (logits)", y = "Coverage of the 95% CI")
+  scale_y_continuous(limits = c(0, 100)) +
+  labs(x = "DIF size (logits)", y = "Coverage of the 95% CI (%)")
 ```
 
 **Split against remove.** Both have zero impact. The question is precision. The
@@ -573,7 +571,7 @@ SE at 500/500, for a central four-category item in a five-item scale with
 DIF = `r r1(cr_eq_max$d)`. Split had no bias. For the latent mean it was more
 precise than remove, by up to `r cr_gain(5)`% in SE at five items and
 `r cr_gain(20)`% at 20 items. The gain was largest with equal shares and gone
-at 0/1, as above. For the WLE mean, split gained nothing over remove in SMD units (SE ratio
+at 0/1, as above. For the WLE mean, split gained nothing over remove in SMD units (split/remove SE ratio
 `r rng(pick(crs_w, p_A = c(0.2, 0.5))$ratio, r3)` with equal shares) and lost
 precision as the shares grew apart, up to a ratio of
 `r r3(max(crs_w$ratio))` at 0/1.
@@ -755,7 +753,11 @@ bhi <- pick(or, quantity = "b_hi", grp = "Other scenarios")
 
 With the true DIF items split, the estimates are close to unbiased, and the
 confidence intervals are near nominal (@fig-dimp-s2-oracle). The SE ratio is
-the mean SE divided by the empirical SD over replications. A coverage of .95
+the root mean square of the reported SEs divided by the empirical SE, the SD
+of the estimates across replications [@morris2019], so a value above 1 means
+the SEs are too large and the intervals too wide. Where the target changes
+between replications, as for the rates in Studies 3 and 4, the empirical SE is
+the SD of the errors (estimate − target). A coverage of 95%
 has a Monte Carlo SE of `r mcse(sim$reps)` at `r sim$reps` replications. The
 impact intervals covered `r rng(imp$coverage, p3)`, with SE ratios of
 `r rng(imp$se_ratio)`, also with two DIF items in opposite directions and with
@@ -765,19 +767,19 @@ groups of 800 and 200. A bootstrap is not needed for these estimates.
 #| echo: false
 #| label: fig-dimp-s2-oracle
 #| fig-height: 4.2
-#| fig-cap: "Study 2. Coverage of nominal 95% confidence intervals (left) and SE ratio, the mean SE divided by the empirical SD (right), with the true DIF items split, DIF data. One point per cell, jittered vertically. Two opposite: the scenario with two DIF items in opposite directions. Grey band: .95 ± two Monte Carlo SEs. The smallest local bias is shown for DIF in one direction only. Values, with the largest absolute bias, in @tbl-dimp-s2-oracle."
+#| fig-cap: "Study 2. Coverage of nominal 95% confidence intervals (left) and SE ratio, the root mean square SE divided by the empirical SE (right), with the true DIF items split, DIF data. One point per cell, jittered vertically. Two opposite: the scenario with two DIF items in opposite directions. Grey band: 95% ± two Monte Carlo SEs. The smallest local bias is shown for DIF in one direction only. Values, with the largest absolute bias, in @tbl-dimp-s2-oracle."
 ol <- or[or$quantity %in% names(qlab) & !(or$quantity == "b_hi" & or$grp == "Two opposite"), ]
 ol$q_lab <- factor(qlab[ol$quantity], levels = rev(unname(qlab)))
-ol_long <- rbind(data.frame(ol[c("q_lab", "grp")], what = "Coverage", value = ol$coverage),
+ol_long <- rbind(data.frame(ol[c("q_lab", "grp")], what = "Coverage (%)", value = 100 * ol$coverage),
                  data.frame(ol[c("q_lab", "grp")], what = "SE ratio", value = ol$se_ratio))
-half2 <- 2 * sqrt(0.95 * 0.05 / sim$reps)
+half2 <- 200 * sqrt(0.95 * 0.05 / sim$reps)
 set.seed(20261118)
 ggplot(ol_long, aes(value, q_lab, colour = grp, shape = grp)) +
   scale_y_discrete() +
-  geom_rect(data = data.frame(what = "Coverage"), aes(xmin = 0.95 - half2, xmax = 0.95 + half2,
+  geom_rect(data = data.frame(what = "Coverage (%)"), aes(xmin = 95 - half2, xmax = 95 + half2,
                                                        ymin = -Inf, ymax = Inf),
             inherit.aes = FALSE, fill = "grey90") +
-  geom_vline(data = data.frame(what = c("Coverage", "SE ratio"), x = c(0.95, 1)),
+  geom_vline(data = data.frame(what = c("Coverage (%)", "SE ratio"), x = c(95, 1)),
              aes(xintercept = x), linetype = "dotted") +
   geom_point(position = position_jitter(height = 0.2, width = 0), size = 1.4, alpha = 0.7) +
   facet_wrap(~ what, scales = "free_x") +
@@ -794,7 +796,7 @@ Two quantities need care.
    `r r3(max(abs(pick(or, quantity = "b_maxabs", grp = "Two opposite")$bias)))`
    logits against targets of
    `r rng(pick(or, quantity = "b_maxabs", grp = "Two opposite")$target, r3)`),
-   and the SE is too large as well, so the coverage stays above .95.
+   and the SE is too large as well, so the coverage stays above 95%.
 2. **The least affected end of the range.** For DIF in one direction, the
    smallest local bias is found at the edge of the range farthest from the
    item. Its intervals cover `r rng(bhi$coverage, p2)`. The delta method holds
@@ -816,7 +818,7 @@ rmse_split <- pw$rmse_theta.split / pw$rmse_theta.keep
 ```
 
 **Split against remove.** The simulation confirms Study 1
-(@tbl-dimp-s2-splitremove). In raw points, the sum score's SE ratio is
+(@tbl-dimp-s2-splitremove). In raw points, the sum score's split/remove SE ratio is
 misleading, since remove has one item less. Relative to the size of the
 difference ($SE/|\Delta|$, which sets the power), split and remove are equally
 precise for all three estimators.
@@ -897,13 +899,13 @@ focal group of 200.
 #| label: fig-dimp-detect
 #| fig-height: 5.4
 #| fig-cap: "Study 2. Share of datasets where RMdifAnchor() flags all true DIF items (other items may also be flagged). The x axis is reference/focal group sizes."
-ggplot(dd, aes(n_lab, all_true_flagged, colour = factor(d), linetype = factor(d),
+ggplot(dd, aes(n_lab, 100 * all_true_flagged, colour = factor(d), linetype = factor(d),
                shape = factor(d), group = factor(d))) +
   geom_line(linewidth = 0.6) + geom_point(size = 2) +
   facet_wrap(~ scen, ncol = 4, labeller = label_wrap_gen(22)) +
   scale_series("DIF size", ramp2, c("dashed", "solid"), c(17, 16)) +
-  scale_y_continuous(limits = c(0, 1)) +
-  labs(x = "Group sizes", y = "All DIF items flagged")
+  scale_y_continuous(limits = c(0, 100)) +
+  labs(x = "Group sizes", y = "All DIF items flagged (%)")
 ```
 
 ### Estimates with the flagged items {#sec-dimp-s2-flagged}
@@ -938,7 +940,7 @@ the function would not be used there.
 #| echo: false
 #| label: fig-dimp-s2-flagged
 #| fig-height: 5
-#| fig-cap: "Study 2. Estimates computed for the items RMdifAnchor() flagged, DIF data, by what was flagged. Exact: all DIF items and nothing else. Item missed: a DIF item not flagged, and no false flag. False flag: at least one item without DIF flagged. Left: share of all datasets in a cell. Middle and right: coverage of the population target by the 95% confidence interval, for the latent-mean impact and the largest absolute local bias. One point per cell with at least 10 datasets in the class, jittered vertically. The diamond is the median. Values in @tbl-dimp-s2-flagged."
+#| fig-cap: "Study 2. Estimates computed for the items RMdifAnchor() flagged, DIF data, by what was flagged. Exact: all DIF items and nothing else. Item missed: a DIF item not flagged, and no false flag. False flag: at least one item without DIF flagged. Left: share of all datasets in a cell (%). Middle and right: coverage of the population target by the 95% confidence interval (%), for the latent-mean impact and the largest absolute local bias. One point per cell with at least 10 datasets in the class, jittered vertically. The diamond is the median. Values in @tbl-dimp-s2-flagged."
 fl <- rbind(
   data.frame(pick(fc, quantity = "impact_latent")[c("scen_grp", "class_lab")], what = "Share of datasets",
              value = pick(fc, quantity = "impact_latent")$share),
@@ -947,18 +949,18 @@ fl <- rbind(
   data.frame(pick(fc, quantity = "b_maxabs")[c("scen_grp", "class_lab")], what = "Coverage, largest |b|",
              value = pick(fc, quantity = "b_maxabs")$coverage))
 fl$what <- factor(fl$what, levels = c("Share of datasets", "Coverage, impact", "Coverage, largest |b|"))
+fl$value <- 100 * fl$value
 fl$class_lab <- factor(fl$class_lab, levels = rev(levels(fc$class_lab)))
 fl <- fl[!is.na(fl$value), ]
 fl_med <- aggregate(value ~ scen_grp + class_lab + what, fl, stats::median)
 set.seed(20261118)
 ggplot(fl, aes(value, class_lab)) +
-  geom_vline(data = data.frame(what = factor(c("Coverage, impact", "Coverage, largest |b|"), levels = levels(fl$what)), x = 0.95),
+  geom_vline(data = data.frame(what = factor(c("Coverage, impact", "Coverage, largest |b|"), levels = levels(fl$what)), x = 95),
              aes(xintercept = x), linetype = "dotted") +
   geom_jitter(height = 0.2, width = 0, size = 1.1, alpha = 0.5, colour = ramp3[2]) +
   geom_point(data = fl_med, shape = 23, size = 2.4, fill = "white", colour = "black") +
   facet_grid(scen_grp ~ what, scales = "free_y", space = "free_y") +
-  scale_x_continuous(limits = c(0, 1), breaks = c(0, 0.25, 0.5, 0.75, 1),
-                     labels = function(v) sub("^0\\.", ".", formatC(v, format = "f", digits = 2))) +
+  scale_x_continuous(limits = c(0, 100), breaks = c(0, 25, 50, 75, 100)) +
   labs(x = NULL, y = NULL)
 ```
 
@@ -1066,7 +1068,7 @@ computations, which gives the same results as the package to four decimals on
 a test dataset. In the other two parts every estimate, SE and classification
 rule was computed by the package's own code: the rates at the sum-score cut in
 the second, and the per-item impacts and the projection in the third. A
-coverage of .95 has a Monte Carlo SE of `r mcse(e2$reps)` with `r e2$reps`
+coverage of 95% has a Monte Carlo SE of `r mcse(e2$reps)` with `r e2$reps`
 replications. The comparison with the rates of the population rule
 (@sec-dimp-s3-rule) comes from an earlier run with `r e1$reps` replications
 per cell. No replication failed.
@@ -1111,8 +1113,12 @@ cov_rows <- list(
   list("Per-item impact", x3$reps, d3_it, "coverage", "se_ratio"),
   list("Keep − split, θ cut, rules differ", e2$reps, dz_th[dz_th$reps_nonzero >= 100, ], "cov_delta", "se_ratio_delta"),
   list("Keep − split, sum-score cut, rules differ", e3$reps, dz3[dz3$reps_nonzero >= 100, ], "coverage", "se_ratio"))
+# The keep − split rows use only the replications where the rules differ, so
+# their replication count is reps_nonzero, which varies by row.
+is_nz <- function(r) startsWith(r[[1]], "Keep − split")
 tab_cov <- do.call(rbind, lapply(cov_rows, function(r) {
-  data.frame(Output = r[[1]], Replications = r[[2]], Rows = nrow(r[[3]]),
+  reps_txt <- if (is_nz(r)) rng(r[[3]]$reps_nonzero, pc0) else as.character(r[[2]])
+  data.frame(Output = r[[1]], Replications = reps_txt, Rows = nrow(r[[3]]),
              `Coverage (median)` = mr(r[[3]][[r[[4]]]]),
              `SE ratio (median)` = mr(r[[3]][[r[[5]]]], r2),
              check.names = FALSE)
@@ -1135,7 +1141,7 @@ With the rule held fixed, the rates are close to nominal on both scales, in the
 sample and projected (@fig-dimp-s3-coverage). On the $\theta$ scale,
 `r sum(ks2$cov_delta <= low_lim)` of `r nrow(ks2)` rates in the sample (one per
 group, strategy, cell and kind of rate) cover `r p3(low_lim)` or less (two Monte
-Carlo SEs below .95), against about `r round(0.023 * nrow(ks2))` expected by
+Carlo SEs below 95%), against about `r round(0.023 * nrow(ks2))` expected by
 chance. On the sum-score scale the rates covered `r mr(k3s$coverage)` in the
 sample and `r mr(k3p$coverage)` projected. Keep and split give the same rates
 whenever their rules agree, so many rows are duplicates, and the excess of low
@@ -1150,25 +1156,27 @@ those of the sample.
 #| echo: false
 #| label: fig-dimp-s3-coverage
 #| fig-height: 4.4
-#| fig-cap: "Study 3. Coverage of nominal 95% confidence intervals (left) and SE ratio, the mean SE divided by the SD of the error (right). Each small point is one quantity in one cell (for the rates, one rate for one group and strategy), jittered vertically. The diamond is the median. Grey band: .95 ± two Monte Carlo SEs for the number of replications. Rates use delta-method intervals for the rates of the fitted rule. The keep − split rows are per cell, over the replications where the two fitted rules differ (cells with at least 100 such replications). Values in @tbl-dimp-s3-coverage."
+#| fig-cap: "Study 3. Coverage of nominal 95% confidence intervals (left) and SE ratio, the root mean square SE divided by the empirical SE, the SD of the errors (right). Each small point is one quantity in one cell (for the rates, one rate for one group and strategy), jittered vertically. The diamond is the median. Grey band: 95% ± two Monte Carlo SEs for the number of replications, for the keep − split rows the median number of replications where the rules differ. Rates use delta-method intervals for the rates of the fitted rule. The keep − split rows are per cell, over the replications where the two fitted rules differ (cells with at least 100 such replications). Values in @tbl-dimp-s3-coverage."
 cov_long <- do.call(rbind, lapply(cov_rows, function(r) {
   y <- r[[3]]
-  rbind(data.frame(out = r[[1]], what = "Coverage", value = y[[r[[4]]]]),
+  rbind(data.frame(out = r[[1]], what = "Coverage (%)", value = 100 * y[[r[[4]]]]),
         data.frame(out = r[[1]], what = "SE ratio", value = y[[r[[5]]]]))
 }))
 lev <- vapply(cov_rows, `[[`, "", 1)
 cov_long$out <- factor(cov_long$out, levels = rev(lev))
 cov_long <- cov_long[!is.na(cov_long$value), ]
-band <- data.frame(out = factor(lev, levels = rev(lev)), what = "Coverage",
-                   reps = vapply(cov_rows, function(r) as.numeric(r[[2]]), 0))
+band <- data.frame(out = factor(lev, levels = rev(lev)), what = "Coverage (%)",
+                   reps = vapply(cov_rows, function(r) {
+                     if (is_nz(r)) stats::median(r[[3]]$reps_nonzero) else as.numeric(r[[2]])
+                   }, 0))
 band$y <- as.numeric(band$out)
-band$half <- 2 * sqrt(0.95 * 0.05 / band$reps)
-ref <- data.frame(what = c("Coverage", "SE ratio"), x = c(0.95, 1))
+band$half <- 200 * sqrt(0.95 * 0.05 / band$reps)
+ref <- data.frame(what = c("Coverage (%)", "SE ratio"), x = c(95, 1))
 med <- aggregate(value ~ out + what, cov_long, stats::median)
 set.seed(20261118)
 ggplot(cov_long, aes(value, out)) +
   scale_y_discrete() +
-  geom_rect(data = band, aes(xmin = 0.95 - half, xmax = 0.95 + half,
+  geom_rect(data = band, aes(xmin = 95 - half, xmax = 95 + half,
                              ymin = y - 0.4, ymax = y + 0.4),
             inherit.aes = FALSE, fill = "grey88") +
   geom_vline(data = ref, aes(xintercept = x), linetype = "dotted") +
@@ -1185,8 +1193,23 @@ replications where the rules differ, the pooled coverage in the sample is
 `r p3(pool(dz3s, "coverage"))` on the sum-score scale. Per cell it is less
 even. On the $\theta$ scale, `r sum(dz_th100$cov_delta < 0.93)` of
 `r nrow(dz_th100)` rows (sample and projected) with at least 100 such
-replications cover less than .93, the lowest `r p3(min(dz_th100$cov_delta))`. On the sum-score scale the
-lowest is `r p3(min(dz3_100$coverage))`. When the rules differ by one raw score,
+replications cover less than 93%, the lowest `r p3(min(dz_th100$cov_delta))`. On the sum-score scale the
+lowest is `r p3(min(dz3_100$coverage))`. On the $\theta$ scale the intervals
+are also too wide on average (SE ratio median
+`r r2(stats::median(dz_th100$se_ratio_delta))`). Keep and split read their
+rules off two WLE tables that differ only slightly, so whether the rules differ
+depends on where the estimates fall, and in the median cell they differ in
+`r pc_(stats::median(dz_th$reps_nonzero) / e2$reps)` of the replications.
+These replications are a subset selected by the estimates, in which the
+estimated difference varies less than its delta-method SE, a case of
+performance measured conditional on the data [@siepe2024]. The SE ratio is
+highest in the cells where the rules differ least often. On the sum-score
+scale, the focal group's cut moves when the DIF shifts the equated score
+across a half-point boundary, which depends mainly on the DIF size. In the
+cells shown, the rules differ in
+`r pct(dz3_100$reps_nonzero / e3$reps)` of replications, so there is little
+selection and the SE ratio is near 1 (median
+`r r2(stats::median(dz3_100$se_ratio))`). When the rules differ by one raw score,
 the difference is the share of persons with that score, and its error is
 skewed. This interval is the least accurate of the outputs.
 
@@ -1273,15 +1296,15 @@ at 500/500, the focal false-negative rate is `r p3(vs("keep"))` under keep and
 #| echo: false
 #| label: fig-dimp-s3-rates
 #| fig-height: 5.4
-#| fig-cap: "Study 3. False-negative and false-positive rates at θ = 1 by WLE, under keep and split, as shares of each group. 500/500, focal mean 0.5. True shares at or above the cut: reference .159, focal .309. Each value is the mean over replications of the fitted rule's rates under the true model. Values in @tbl-dimp-s3-rates."
+#| fig-cap: "Study 3. False-negative and false-positive rates at θ = 1 by WLE, under keep and split, as % of each group. 500/500, focal mean 0.5. True shares at or above the cut: reference 15.9%, focal 30.9%. Each value is the mean over replications of the fitted rule's rates under the true model. Values in @tbl-dimp-s3-rates."
 rl <- do.call(rbind, lapply(levels(sr_t$scen), function(sn) {
   do.call(rbind, lapply(c(0.5, 0.8), function(dd) {
     y <- sr_t[sr_t$scen == sn & sr_t$d == dd, ]
     do.call(rbind, lapply(c("focal", "ref"), function(g) {
       do.call(rbind, lapply(c("fn", "fp"), function(m) {
         data.frame(scen = sn, d = dd, group = g, metric = m,
-                   keep = vr(y, "theta", "keep", g, m),
-                   split = vr(y, "theta", "split", g, m))
+                   keep = 100 * vr(y, "theta", "keep", g, m),
+                   split = 100 * vr(y, "theta", "split", g, m))
       }))
     }))
   }))
@@ -1300,9 +1323,8 @@ ggplot(rl, aes(y = scen)) +
   facet_grid(row ~ col) +
   scale_colour_manual(name = "Strategy", values = c(Keep = "#D55E00", Split = "#0072B2")) +
   scale_shape_manual(name = "Strategy", values = c(Keep = 16, Split = 17)) +
-  scale_x_continuous(breaks = c(0.03, 0.06, 0.09),
-                     labels = function(v) sub("^0", "", formatC(v, format = "f", digits = 2))) +
-  labs(x = "Share of the group", y = NULL)
+  scale_x_continuous(breaks = c(3, 6, 9)) +
+  labs(x = "Share of the group (%)", y = NULL)
 ```
 
 ## Study 4: comparing groups that are not the DIF groups {#sec-dimp-study4}
@@ -1347,7 +1369,7 @@ impact and `r rng(pick(cv_main, context = "projection", p_A = 0.5)$coverage, p3)
 for the projected impact to a target with equal shares.
 
 Of the `r nrow(cv_main)` rows of the impacts, `r nrow(cv_low)` covered less
-than .925, `r sum(grepl("^item", cv_low$context) & cv_low$p_A == 0.5 & cv_low$n == 200)`
+than 92.5%, `r sum(grepl("^item", cv_low$context) & cv_low$p_A == 0.5 & cv_low$n == 200)`
 of them per-item impacts with equal shares and 200 persons per group. Their
 SE ratios were `r rng(cv_low$se_ratio)`, so the SE had the right size and the
 lower coverage came from heavier tails of the error. The bias was at most
@@ -1360,22 +1382,22 @@ covered `r rng(cv_dz$coverage, p3)`.
 #| label: fig-dimp-s4-coverage
 #| echo: false
 #| fig-height: 4.2
-#| fig-cap: "Study 4. Coverage of nominal 95% confidence intervals (left) and SE ratio, the mean SE divided by the SD of the error (right), by the shares of women (the focal DIF group) in the two compared groups. Each point is one estimator (impacts) or one rate in one cell, jittered vertically. Rates: keep and split, per compared group, in the sample and the target population. Grey band: .95 ± two Monte Carlo SEs. Values in @tbl-dimp-s4."
+#| fig-cap: "Study 4. Coverage of nominal 95% confidence intervals (left) and SE ratio, the root mean square SE divided by the empirical SE, the SD of the errors (right), by the shares of women (the focal DIF group) in the two compared groups. Each point is one estimator (impacts) or one rate in one cell, jittered vertically. Rates: keep and split, per compared group, in the sample and the target population. Grey band: 95% ± two Monte Carlo SEs. Values in @tbl-dimp-s4."
 lev4 <- c(unname(cv_q), "Rates, keep and split")
 f4 <- rbind(
   data.frame(out = unname(cv_q[cv_main$context]), p_A = cv_main$p_A,
              coverage = cv_main$coverage, se_ratio = cv_main$se_ratio),
   data.frame(out = lev4[5], p_A = cv_rates$p_A, coverage = cv_rates$coverage,
              se_ratio = cv_rates$se_ratio))
-f4 <- rbind(data.frame(f4[, c("out", "p_A")], what = "Coverage", value = f4$coverage),
+f4 <- rbind(data.frame(f4[, c("out", "p_A")], what = "Coverage (%)", value = 100 * f4$coverage),
             data.frame(f4[, c("out", "p_A")], what = "SE ratio", value = f4$se_ratio))
 f4$out <- factor(f4$out, levels = rev(lev4))
 f4$shares <- factor(f4$p_A, levels = c(0.5, 0.3, 0),
                     labels = c(".5/.5", ".3/.7", "0/1"))
-half4 <- 2 * sqrt(0.95 * 0.05 / cv$reps)
-band4 <- data.frame(what = "Coverage", xmin = 0.95 - half4, xmax = 0.95 + half4,
+half4 <- 200 * sqrt(0.95 * 0.05 / cv$reps)
+band4 <- data.frame(what = "Coverage (%)", xmin = 95 - half4, xmax = 95 + half4,
                     ymin = 0.5, ymax = length(lev4) + 0.5)
-ref4 <- data.frame(what = c("Coverage", "SE ratio"), x = c(0.95, 1))
+ref4 <- data.frame(what = c("Coverage (%)", "SE ratio"), x = c(95, 1))
 set.seed(20261211)
 ggplot(f4, aes(value, out, colour = shares, shape = shares)) +
   geom_rect(data = band4, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
@@ -1423,7 +1445,7 @@ The studies are the basis for what `RMdifImpact()` reports and how.
    the DIF groups (@sec-dimp-s1-results), and for other groups split is at
    least as precise, so the function compares keep with split. Split keeps
    the item's precision for individual scores.
-6. **Individual scores.** Total misclassification hides the direction of the
+6. **Classification.** Total misclassification hides the direction of the
    DIF, and the false-negative and false-positive rates per group show it
    (@fig-dimp-s3-rates). The rates are those of the classification rule the fit
    gives, reported with the rule as the lowest raw score at or above the cut
@@ -1561,21 +1583,21 @@ kable(tab_fc, row.names = FALSE, align = "llrrr")
 ```{r}
 #| echo: false
 #| label: tbl-dimp-s3-coverage
-#| tbl-cap: "Study 3. Coverage of nominal 95% confidence intervals and SE ratio (mean SE / SD of the error), range over rows with the median in parentheses. Rates: the share classified at or above the cut, false negatives and false positives, per group and for keep and split, delta-method intervals for the rates of the fitted rule. Replications: per cell. Rows: number of cell × quantity combinations."
+#| tbl-cap: "Study 3. Coverage of nominal 95% confidence intervals and SE ratio (root mean square SE / empirical SE, the SD of the errors), range over rows with the median in parentheses. Rates: the share classified at or above the cut, false negatives and false positives, per group and for keep and split, delta-method intervals for the rates of the fitted rule. Replications: per cell, for keep − split the range over rows of the replications where the rules differ. Rows: number of cell × quantity combinations."
 kable(tab_cov, row.names = FALSE, align = "lrrrr")
 ```
 
 ```{r}
 #| echo: false
 #| label: tbl-dimp-s3-rates
-#| tbl-cap: "Study 3. False-negative (FN) and false-positive (FP) rates at θ = 1 by WLE, keep / split, as shares of each group. 500/500, focal mean 0.5. True shares at or above the cut: reference .159, focal .309. Mean over replications of the fitted rule's rates under the true model."
+#| tbl-cap: "Study 3. False-negative (FN) and false-positive (FP) rates at θ = 1 by WLE, keep / split, as % of each group. 500/500, focal mean 0.5. True shares at or above the cut: reference 15.9%, focal 30.9%. Mean over replications of the fitted rule's rates under the true model."
 kable(tab_rates, row.names = FALSE, align = "lrcccc")
 ```
 
 ```{r}
 #| echo: false
 #| label: tbl-dimp-s4
-#| tbl-cap: "Study 4. SE ratio (mean SE / SD of the error) and coverage of nominal 95% confidence intervals, range over the cells of each item type and share design (two test lengths, two gender mean differences, 200 or 500 persons per group) and, for the impacts, the three estimators. Shares: of women in groups A and B. Rates: keep and split, per compared group, in the sample and the target population (rows without variation left out). Rows: cell × quantity combinations."
+#| tbl-cap: "Study 4. SE ratio (root mean square SE / empirical SE, the SD of the errors) and coverage of nominal 95% confidence intervals, range over the cells of each item type and share design (two test lengths, two gender mean differences, 200 or 500 persons per group) and, for the impacts, the three estimators. Shares: of women in groups A and B. Rates: keep and split, per compared group, in the sample and the target population (rows without variation left out). Rows: cell × quantity combinations."
 t4 <- rbind(
   data.frame(q = unname(cv_q[cv_main$context]), type = cv_main$type, p_A = cv_main$p_A,
              se_ratio = cv_main$se_ratio, coverage = cv_main$coverage),
@@ -1600,3 +1622,15 @@ kable(data.frame(
 
 - 2026-11-19: first version in this book (draft), moved from
   `easyRasch2/dev/dif_impact.qmd`.
+- 2026-12-14: in @fig-dimp-s3-coverage and @tbl-dimp-s3-coverage, the
+  Monte Carlo band and replication counts of the keep − split rows now use the
+  replications where the rules differ. Added why the keep − split intervals at
+  the $\theta$ cut are too wide on average. The SE ratio is now the root mean
+  square SE over the empirical SE [@morris2019], recomputed from the saved
+  replications, which raised it by a median of 0.1% to 0.8% across the outputs.
+  Coverage is unchanged.
+- 2026-12-14: coverage, classification rates and other shares are now given
+  in % in the text, tables and figures, and Monte Carlo SEs in percentage
+  points. The figures, their 95% reference lines and Monte Carlo bands moved to
+  the % scale. No results change.
+- 2026-12-14: status changed from draft to complete.

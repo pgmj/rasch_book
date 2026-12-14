@@ -1,0 +1,286 @@
+---
+date: 2026-12-14
+date-modified: 2026-12-14
+---
+
+# Reading a simulation study {.unnumbered}
+
+Most chapters in this book report simulation studies. This page explains the
+terms they use and how to read the numbers. The terms follow
+@morris2019, and the [glossary](#sec-sim-glossary) at the end gives a one-line
+definition of each.
+
+## What a simulation study answers
+
+A simulation study generates data from a model where the truth is known,
+applies a method to each dataset, and counts how often the method gets things
+right. If the data are generated with no differential item functioning (DIF),
+every DIF flag is a false flag. If an item is generated to misfit, every
+dataset in which it is not flagged is a miss. The truth is never known in real
+data, so this is the only way to see how a test or an estimator behaves.
+
+@morris2019 describe the design of a simulation study in five parts: the aims,
+the data-generating mechanisms, the estimands (the quantities to be estimated),
+the methods, and the performance measures. The design sections of the chapters
+cover the same parts, but not always under these headings.
+
+Some chapters compute their results without simulating. When the number of
+possible response patterns is small enough, the probability of every pattern
+can be computed and the error rate of a test follows from adding them up
+(@sec-rci-enumeration). These results have no Monte Carlo
+error. The chapters still compare them with a simulation, as a check of the
+code (@sec-rci-validation, @sec-tt-validation).
+
+## Design terms
+
+**Replication.** One run of the simulation: one dataset is generated, the
+methods are applied to it, and the results are stored. A study repeats this
+hundreds or thousands of times for each setting. @morris2019 call this a
+repetition.
+
+**Cell.** One combination of the settings that are varied, for example 300
+respondents per group, 10 items and one DIF item. Each cell has its own set of
+replications. A study with three sample sizes, two test lengths and four
+patterns of DIF has 24 cells.
+
+**Scenario.** A named setting of one design factor, usually the kind of
+departure from the model, such as "three DIF items in the same direction" or
+"categories 1 and 2 swapped". A scenario combined with a sample size and a test
+length gives a cell.
+
+**Simulated datasets (the `iterations` argument).** Many easyRasch2 functions
+compute their cutoffs or p-values from datasets simulated under the fitted
+model. These are part of the method, and every replication runs them again. A
+study with 1000 replications of a test that uses 400 simulated datasets fits the
+model 400,000 times per cell. The two numbers are separate sources of
+Monte Carlo error. The number of simulated datasets sets how much a p-value
+from one analysis differs between seeds (@sec-imi-iterations). The number of
+replications sets how precisely the study estimates the error rate of the test.
+
+**Skipped replications.** A replication is skipped when the model cannot be
+fitted, for example when a response category is unused in one group. Where
+replications were skipped, the chapter says how many, and the measures use the
+valid replications.
+
+## Performance of a test
+
+**Rejection rate.** The share of replications in which the test rejects, or
+flags, at a given significance level $\alpha$. It is called the Type I error
+rate when the null hypothesis is true in the generated data, and power when it
+is false. Some chapters call the Type I error rate the size of the test.
+
+**Nominal level.** The Type I error rate the test is meant to have, set by
+$\alpha$. A test at $\alpha = .05$ has a nominal level of 5%.
+
+**Calibrated.** A test is calibrated when its Type I error rate is at the
+nominal level, within Monte Carlo error. A test that rejects more often than
+nominal flags items, persons or groups that do not differ from the model. A
+test that rejects less often than nominal flags fewer of these, but it also
+detects less of what does differ, so some misfit or DIF is missed. Neither
+direction is a safe default.
+
+**Family-wise error rate (FWER).** When a test is applied to every item in a
+scale, the FWER is the share of replications in which at least one item
+without misfit or DIF is flagged. A correction for multiple testing
+(Westfall-Young, Holm, single-step) aims to keep the FWER at the nominal level.
+Without a correction, the FWER grows with the number of items.
+
+**Detection.** In the item-fit and category chapters, the share of the
+misfitting items, or of the datasets, in which the departure was flagged. It is
+a form of power.
+
+Power depends on the size of the departure, the sample size and the test
+length. A power value applies to the cell it was computed in, not to the test
+in general.
+
+## Performance of an estimate
+
+These measures describe an estimator, such as the impact of DIF on a group
+mean, across the replications of one cell (@sec-dimp-study2).
+
+**Target.** The true value the estimate aims at, also called the estimand. In
+some designs it is fixed by the data-generating model. In others it depends on
+the generated sample and differs between replications.
+
+**Bias.** The mean of the estimates minus the target. An estimator with no bias
+is right on average, even if each estimate is far off.
+
+**Empirical SE.** The standard deviation of the estimates across replications.
+It shows how much the estimate varies from one sample to the next, which is what
+a standard error is meant to describe. When the target differs between
+replications, the empirical SE is the standard deviation of the errors
+(estimate − target).
+
+**Model SE.** The standard error that the method reports for each estimate,
+summarised as the root mean square over replications.
+
+**SE ratio.** The model SE divided by the empirical SE. A ratio of 1 means the
+reported SEs have the right size on average. Above 1, they are too large and
+confidence intervals too wide. Below 1, they are too small and intervals too
+narrow.
+
+**Coverage.** The share of replications in which the confidence interval
+contains the target. A 95% interval should cover the target in 95% of
+replications. Coverage below 95% comes from bias, from an SE ratio below 1, or
+from estimates with heavier tails than the normal distribution the interval
+assumes.
+
+**RMSE.** The root mean squared error, the square root of the mean of
+(estimate − target)² across replications. It combines bias and variability in
+one number on the scale of the estimate.
+
+## Monte Carlo uncertainty {#sec-sim-mcse}
+
+A rate estimated from a finite number of replications is itself an estimate.
+Its Monte Carlo SE, for a true rate $p$ and $R$ replications, is
+
+$$
+\text{MCSE} = \sqrt{\frac{p(1 - p)}{R}}.
+$$
+
+The Monte Carlo SE is largest for rates near 50%, which matters for power, and
+the same for a 5% Type I error rate as for 95% coverage.
+
+```{r}
+#| label: tbl-sim-mcse
+#| echo: false
+#| tbl-cap: "Monte Carlo SE, in percentage points, of a rate estimated from R
+#|   replications, and the range within two Monte Carlo SEs of a 5% Type I
+#|   error rate and of 95% coverage."
+R <- c(200, 500, 1000, 2000)
+se05 <- 100 * sqrt(0.05 * 0.95 / R)
+se50 <- 100 * sqrt(0.50 * 0.50 / R)
+knitr::kable(data.frame(
+  R = format(R, big.mark = ","),
+  `Rate near 5% or 95%` = sprintf("%.2f", se05),
+  `Rate near 50%` = sprintf("%.2f", se50),
+  `Band around 5%` = paste0(sprintf("%.1f", 5 - 2 * se05), "% to ",
+                            sprintf("%.1f", 5 + 2 * se05), "%"),
+  `Band around 95%` = paste0(sprintf("%.1f", 95 - 2 * se05), "% to ",
+                             sprintf("%.1f", 95 + 2 * se05), "%"),
+  check.names = FALSE), align = "rrrrr")
+```
+
+The grey bands in the figures show this range around the nominal level, using
+the number of replications in the cell. A Type I error rate inside the band is
+consistent with a calibrated test. With 1000 replications, a rate of 5.8% is
+inside the band and a rate of 7.4% is not.
+
+With many cells, some rates fall outside the band by chance alone. With a band
+of two Monte Carlo SEs, about 2.3% of the cells of a calibrated test are
+expected above it, and as many below. A single cell just outside the band says
+little. Several cells with the same design factor, all on the same side, point
+to a real departure. The chapters report Monte Carlo SEs with their results, as
+@siepe2024 recommend, and where a cell looked unusual, some reran it with more
+replications.
+
+## Reading the numbers
+
+Rates, shares and coverage are given in percent, for example a Type I error
+rate of 4.8% or a coverage of 95.0%. Settings are given as decimals: the
+significance level ($\alpha = .05$), p-values, and fixed thresholds such as an
+RMSEA cutoff of .05.
+
+A difference between two rates is given in percentage points. A rise from 5% to
+7% is 2 percentage points, which is a 40% increase in the rate. Monte Carlo SEs
+of rates are also in percentage points.
+
+## Results for a subset of replications {#sec-sim-conditional}
+
+Some measures are computed only for the replications in which something
+happened: the datasets in which an item was flagged, or in which two methods
+gave different answers. These results describe that subset, not the method in
+general, and the subset can differ from the rest in ways that change the
+result [@siepe2024].
+
+When the subset is chosen by the estimates themselves, the result can be
+misleading. In @sec-dimp-s3-coverage, the difference between two
+classification rules is estimated only in the replications where the two rules
+differ. Whether they differ depends on where the estimates fall, so these
+replications are not a random subset, and the confidence intervals cover the
+target more often than 95%. In @sec-dimp-s2-flagged, the coverage of the
+impact intervals is computed separately for datasets where the flagged items
+were the true DIF items, where a DIF item was missed, and where an item without
+DIF was flagged. For the impact, the first gives close to 95% and the other two
+much less.
+
+For a result from a subset, check the number of replications it rests on. A
+subset can be small even when the study is large.
+
+## Glossary {#sec-sim-glossary}
+
+Bias
+: The mean of the estimates minus the target.
+
+Calibrated
+: Has a Type I error rate at the nominal level, within Monte Carlo error.
+
+Cell
+: One combination of the design settings, with its own replications.
+
+Coverage
+: The share of replications in which a confidence interval contains the target.
+
+Detection
+: The share of misfitting items, or of datasets, in which a departure was
+  flagged. A form of power.
+
+Empirical SE
+: The standard deviation of the estimates across replications, or of the
+  errors when the target differs between replications.
+
+Exact computation
+: A result computed from the probabilities of all possible response patterns,
+  without simulating, and therefore without Monte Carlo error.
+
+Family-wise error rate (FWER)
+: The share of replications in which at least one item without misfit or DIF
+  is flagged.
+
+Model SE
+: The standard error reported by the method, as the root mean square over
+  replications.
+
+Monte Carlo SE
+: The standard error of a result of the simulation, due to the finite number
+  of replications.
+
+Nominal level
+: The Type I error rate a test is meant to have, set by $\alpha$.
+
+Percentage points
+: The unit of a difference between two rates given in percent.
+
+Power
+: The rejection rate when the null hypothesis is false.
+
+Rejection rate
+: The share of replications in which a test rejects at the given $\alpha$.
+
+Replication
+: One run of the simulation: one generated dataset, analysed by every method.
+
+RMSE
+: The square root of the mean squared error (estimate − target) across
+  replications.
+
+Scenario
+: A named setting of one design factor, usually the kind of departure from the
+  model.
+
+SE ratio
+: The model SE divided by the empirical SE. Above 1, the reported SEs are too
+  large.
+
+Simulated datasets
+: The datasets a method simulates under the fitted model to obtain its cutoffs
+  or p-values, set by the `iterations` argument. Separate from replications.
+
+Size
+: The Type I error rate of a test.
+
+Target
+: The true value an estimate aims at, also called the estimand.
+
+Type I error rate
+: The rejection rate when the null hypothesis is true.

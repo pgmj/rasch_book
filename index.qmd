@@ -12,6 +12,11 @@ package, and they should be possible to find, check and cite.
 Every chapter is self-contained and can be read on its own. Where one study
 depends on another, the dependency is a cross-reference to that chapter.
 
+The chapters share a vocabulary for simulation studies. Terms such as
+replication, coverage, SE ratio and Monte Carlo SE are explained in
+[Reading a simulation study](reading-simulations.qmd), which ends with a
+glossary.
+
 Each chapter opens with a box giving its status, the easyRasch2 and R versions
 it was computed with, and a suggested citation. The status is one of:
 

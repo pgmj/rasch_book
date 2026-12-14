@@ -28,6 +28,7 @@ book:
   page-navigation: true
   chapters:
     - index.qmd
+    - reading-simulations.qmd
     # Parts follow the order of a Rasch analysis. Planned parts are commented
     # out until a chapter is promoted from easyRasch2/dev.
     - part: "Item fit"

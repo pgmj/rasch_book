@@ -26,8 +26,18 @@
 #                something (all of them false flags)
 #   detection    summarise_detection() per cell
 
+source("scripts/dif-impact/dif_impact_sim_v2.R")  # summarise_estimates(); run block does not fire
 sim_dir <- "results/dif-impact"
 o <- readRDS(file.path(sim_dir, "sim2_results.rds"))
+
+# Per-cell summaries are recomputed here from the stored per-replication
+# estimates, so they follow the summarise function's current formulas (SE
+# ratio as root mean squared SE over the SD of the errors, Morris et al.
+# 2019, since 2026-12-14) rather than those in force when the cells ran.
+o$results <- lapply(o$results, function(x) {
+  x$estimate_summary <- summarise_estimates(x, x$truth$target)
+  x
+})
 
 cell_id <- function(c) {
   sprintf("k%d %s %s d%.1f %d/%d", c$k, c$scenario, c$position, c$d,
@@ -102,7 +112,7 @@ shift_ratio <- do.call(rbind, lapply(o$results, function(x) {
     ok <- is.finite(y$estimate) & is.finite(y$se_shift)
     data.frame(data = y$data[1], set = y$set[1], quantity = y$quantity[1],
                mean_se_shift = mean(y$se_shift[ok]),
-               se_ratio_shift = mean(y$se_shift[ok]) / stats::sd(y$estimate[ok]),
+               se_ratio_shift = sqrt(mean(y$se_shift[ok]^2)) / stats::sd(y$estimate[ok]),
                pkg_errors = sum(!is.na(y$pkg_error)),
                max_diff_pipeline = max(abs(y$estimate - y$estimate_pipeline)))
   }))
@@ -172,7 +182,7 @@ slim <- list(cells = o$cells, reps = o$reps, run_time = o$run_time,
              null_flagged = null_flagged, detection = detection)
 saveRDS(slim, file.path(sim_dir, "sim2_results_slim.rds"))
 saveRDS(slim, file.path(sim_dir, sprintf("sim2_results_slim_%s.rds",
-                                         format(o$date, "%Y-%m-%d"))))
+                                         format(Sys.Date(), "%Y-%m-%d"))))  # date of this summary; the run date is slim$date
 
 # ---------------------------------------------------------------------------
 # Printed overview (the numbers quoted in easyRasch2/dev/dif-impact-design.md)

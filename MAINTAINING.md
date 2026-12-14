@@ -29,6 +29,18 @@ freeze stale, and the workflow then tries to run R and fails. Render the
 chapter locally after every edit, and commit the `.qmd` together with its
 `_freeze/chapters/<name>/` folder.
 
+A full `quarto render` runs a chapter's R code only when the chapter's hash
+differs from the one stored in its freeze. It never refreshes a freeze that
+already matches its source, even if that freeze was computed elsewhere, for
+example in a container with another easyRasch2 version. Rendering a single file
+always runs its code. To refresh freezes, render each chapter on its own and
+then run a full render to rebuild the navigation:
+
+```bash
+for f in chapters/*.qmd reading-simulations.qmd; do quarto render "$f"; done
+quarto render
+```
+
 To list stale freezes before pushing (macOS: replace `md5sum "$f" | cut -c1-32`
 with `md5 -q "$f"`):
 

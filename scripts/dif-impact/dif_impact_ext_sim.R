@@ -440,7 +440,7 @@ summarise_ext <- function(res) {
       target = t0, mean_est = mean(x$estimate), bias = mean(x$estimate) - t0,
       emp_sd = stats::sd(x$estimate),
       mean_se = if (any(ok)) mean(x$se[ok]) else NA_real_,
-      se_ratio = if (any(ok)) mean(x$se[ok]) / stats::sd(x$estimate) else NA_real_,
+      se_ratio = if (any(ok)) sqrt(mean(x$se[ok]^2)) / stats::sd(x$estimate) else NA_real_,
       coverage = if (has_ci) mean(x$lo <= t0 & t0 <= x$hi)
                  else if (any(ok)) mean(abs(x$estimate[ok] - t0) <= 1.96 * x$se[ok])
                  else NA_real_,

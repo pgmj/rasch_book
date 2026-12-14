@@ -17,6 +17,14 @@
 
 source("scripts/dif-impact/dif_impact_ext_sim.R")
 o <- readRDS(file.path(ext_dir, "ext_results.rds"))
+# Per-cell summaries are recomputed here from the stored per-replication
+# estimates, so they follow the summarise function's current formulas (SE
+# ratio as root mean squared SE over the SD of the errors, Morris et al.
+# 2019, since 2026-12-14) rather than those in force when the cells ran.
+o$results <- lapply(o$results, function(x) {
+  x$summary <- summarise_ext(x)
+  x
+})
 stopifnot(all(vapply(o$results, function(x) length(x$errors), 0L) == 0L))
 
 cells <- o$cells
@@ -43,8 +51,8 @@ item_check <- do.call(rbind, lapply(which(cells$scenario != "one"), function(i) 
   do.call(rbind, lapply(split(seq_len(nrow(e)), e$quantity), function(z) {
     data.frame(cell = i, cells[i, cell_cols], quantity = e$quantity[z[1]],
                emp_sd = stats::sd(e$estimate[z]),
-               se_ratio_old = mean(e$se[z]) / stats::sd(e$estimate[z]),
-               se_ratio_new = mean(se_new[z]) / stats::sd(e$estimate[z]),
+               se_ratio_old = sqrt(mean(e$se[z]^2)) / stats::sd(e$estimate[z]),
+               se_ratio_new = sqrt(mean(se_new[z]^2)) / stats::sd(e$estimate[z]),
                cov_old = mean(abs(e$estimate[z] - tg[z]) <= 1.96 * e$se[z]),
                cov_new = mean(abs(e$estimate[z] - tg[z]) <= 1.96 * se_new[z]),
                row.names = NULL)
@@ -95,7 +103,7 @@ slim <- list(cells = cells, reps = o$reps, n_draws = o$n_draws,
              knife = knife)
 saveRDS(slim, file.path(ext_dir, "ext_results_slim.rds"))
 saveRDS(slim, file.path(ext_dir, sprintf("ext_results_slim_%s.rds",
-                                         format(o$date, "%Y-%m-%d"))))
+                                         format(Sys.Date(), "%Y-%m-%d"))))  # date of this summary; the run date is slim$date
 
 # ---------------------------------------------------------------------------
 # Printed overview (the numbers quoted in easyRasch2/dev/dif-impact-design.md)

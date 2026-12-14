@@ -3,7 +3,7 @@ title: "Anchored DIF tests for two groups"
 subtitle: "Item- and threshold-level Wald tests with forward and Gini anchors and a multiplicity correction"
 author: "Magnus Johansson"
 date: 2026-11-16
-date-modified: 2026-11-16
+date-modified: 2026-12-14
 ---
 
 ```{r common}
@@ -20,10 +20,13 @@ s1_all <- readRDS("results/dif/dif_wald_sim_slim.rds")
 s2 <- readRDS("results/dif/dif_thresh_sim_slim.rds")
 s3 <- readRDS("results/dif/dif_consensus_sim_slim.rds")
 
-r3 <- function(x) sub("^0", "", formatC(x, format = "f", digits = 3))
-rng <- function(x) paste0(r3(min(x)), " to ", r3(max(x)))
+# rates as %, rate differences in percentage points, SDs as decimals
+r3 <- function(x) paste0(formatC(100 * x, format = "f", digits = 1), "%")
+ppt <- function(x) paste(formatC(100 * x, format = "f", digits = 1), "percentage points")
+d3 <- function(x) formatC(x, format = "f", digits = 3)
+rng <- function(x, f = r3) paste0(f(min(x)), " to ", f(max(x)))
 pct <- function(x) paste0(round(100 * x), "%")
-# Upper limit of the Monte-Carlo band for a rate of .05 with `reps` valid replications.
+# Upper limit of the Monte Carlo band for a rate of .05 with `reps` valid replications.
 upper <- function(reps) 0.05 + 1.96 * sqrt(0.05 * 0.95 / reps)
 above <- function(fwer, reps) fwer > upper(reps)
 pick <- function(d, ...) {
@@ -124,7 +127,7 @@ simulation studies with two groups, 150 to 600 respondents per group, and
 partial credit or dichotomous items compare the centred scale with the forward
 anchor of @kopf2015framework and the Gini anchor point of @strobl2021, each
 followed by a single-step correction over items or thresholds. The forward
-anchor kept the family-wise error rate (FWER) close to .05 in most conditions
+anchor kept the family-wise error rate (FWER) close to 5% in most cells
 and had the most power among the anchors that held it. Its FWER rose to
 `r r3(fwd_max_all)` when several items had small location shifts that the
 selection missed. Its result depends on how tied items are ordered at random,
@@ -132,7 +135,7 @@ and a consensus over 100 orderings reduced the share of datasets where two runs
 flag different thresholds from `r dis(1)` to `r dis(100)`. The Gini anchor
 point flagged items without DIF less often than the nominal 5%, so some DIF is
 missed. A test of the spacing between thresholds needs no anchor and kept the
-FWER at or below `r r3(sp_max)` in every condition. These results are the
+FWER at or below `r r3(sp_max)` in every cell. These results are the
 basis for `RMdifAnchor()`.
 :::
 
@@ -273,8 +276,8 @@ adjustment is computed with multcomp. The code is in `scripts/dif/dif_wald.R`
 (methods) and `scripts/dif/dif_wald_sim.R` (simulation). The methods match
 `psychotools::anchortest()`.
 
-With 1000 valid replications, the Monte-Carlo SE of a rate near .05 is about
-.007, so values from .036 to .064 are consistent with .05. Cells with skipped
+With 1000 valid replications, the Monte Carlo SE of a rate near 5% is about
+0.7 percentage points, so values from 3.6% to 6.4% are consistent with 5%. Cells with skipped
 replications have a wider band, up to `r r3(upper(min(s1$reps)))` with the
 `r min(s1$reps)` valid replications of the smallest cell. With many cells, about
 2.5% are expected above the band by chance alone.
@@ -289,8 +292,11 @@ replications have a wider band, up to `r r3(upper(min(s1$reps)))` with the
 #|   4 categories, 20 x 2 = 20 dichotomous items."
 nul <- pick(s1, scenario = "No DIF")
 nul$items <- ifelse(nul$structure == "20 dichotomous items", "20 x 2", "10 x 4")
-tab <- aggregate(cbind(sd_z_free, fwer_none, fwer_ss, fwer_holm) ~ Anchor + items,
+tab <- aggregate(cbind(fwer_none, fwer_ss, fwer_holm) ~ Anchor + items,
                  data = nul, FUN = function(x) rng(x))
+sdz <- aggregate(sd_z_free ~ Anchor + items, data = nul,
+                 FUN = function(x) rng(x, d3))
+tab <- data.frame(tab[1:2], sdz$sd_z_free, tab[3:5])
 names(tab) <- c("Anchor", "Items", "SD of z", "None", "Single-step", "Holm")
 kable(tab)
 ```
@@ -301,7 +307,7 @@ of the datasets with 10 items, and
 `r rng(pick(nul, structure = "20 dichotomous items", Anchor = "Forward (MTT)")$fwer_none)`
 with 20 items, under the forward anchor. The z statistics of the centred and
 forward anchors have an SD close to 1. The Gini anchor gives z statistics with
-an SD of `r rng(pick(nul, Anchor = "Gini")$sd_z_free)`. Its tests therefore
+an SD of `r rng(pick(nul, Anchor = "Gini")$sd_z_free, d3)`. Its tests therefore
 reject less often than the nominal level, and some DIF may be missed.
 
 ### Family-wise error rate with DIF {#sec-dif-s1-fwer}
@@ -312,28 +318,28 @@ reject less often than the nominal level, and some DIF may be missed.
 #| fig-height: 8
 #| fig-cap: "Study 1, FWER with the single-step correction: the share of
 #|   datasets where at least one item without DIF is flagged. The grey band is
-#|   .036 to .064, the range consistent with .05 at 1000 valid replications.
+#|   3.6% to 6.4%, the range consistent with 5% at 1000 valid replications.
 #|   Panel rows have separate y-axes."
 #| fig-alt: "Grid of line charts, rows for the four DIF scenarios and columns
 #|   for the two item sets at impact 0 and 0.5, each showing FWER against
 #|   respondents per group for the centred, forward and Gini anchors. Without
-#|   DIF and with balanced DIF all three stay near or below .05. With one DIF
+#|   DIF and with balanced DIF all three stay near or below 5%. With one DIF
 #|   item and with three DIF items in the same direction, the centred anchor
-#|   rises above .05 as the sample grows, far above it with 10 items (up to
-#|   about .87 with three DIF items) and slightly with 20 dichotomous items.
-#|   The forward anchor stays near .05 and the Gini anchor below it in nearly
+#|   rises above 5% as the sample grows, far above it with 10 items (up to
+#|   about 87% with three DIF items) and slightly with 20 dichotomous items.
+#|   The forward anchor stays near 5% and the Gini anchor below it in nearly
 #|   every panel."
-ggplot(s1, aes(n, fwer_ss, colour = Anchor, linetype = Anchor, shape = Anchor)) +
-  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 0.036, ymax = 0.064,
+ggplot(s1, aes(n, 100 * fwer_ss, colour = Anchor, linetype = Anchor, shape = Anchor)) +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 3.6, ymax = 6.4,
            fill = "grey80", alpha = 0.6) +
-  geom_hline(yintercept = 0.05, colour = "grey40") +
+  geom_hline(yintercept = 5, colour = "grey40") +
   geom_line() + geom_point(size = 2) +
   facet_grid(scenario ~ structure + impact_lab, scales = "free_y",
              labeller = labeller(scenario = label_wrap_gen(18),
                                  structure = label_wrap_gen(22))) +
   scale_x_continuous(breaks = c(150, 300, 600)) +
   scale_anchor +
-  labs(x = "Respondents per group", y = "Family-wise error rate") +
+  labs(x = "Respondents per group", y = "Family-wise error rate (%)") +
   theme_dense
 ```
 
@@ -365,8 +371,8 @@ above" the nominal 5% for the forward anchor when 40% of 40 dichotomous items
 had DIF in one direction, in small and medium samples. Their measure and design
 differ, but the pattern is consistent.
 
-The Gini anchor keeps the FWER well below .05 in most cells
-(`r rng(gini_lo$fwer_ss)`), so some DIF may be missed. It exceeds .05 only in
+The Gini anchor keeps the FWER well below 5% in most cells
+(`r rng(gini_lo$fwer_ss)`), so some DIF may be missed. It exceeds 5% only in
 `r nrow(gini_hi)` cells,
 `r if (nrow(gini_hi) == 2L) "both" else "all"` with three DIF items in the same
 direction among 10 items and `r paste(unique(gini_hi$n), collapse = ", ")` per
@@ -388,15 +394,15 @@ group (`r paste(r3(sort(gini_hi$fwer_ss)), collapse = " and ")`).
 #|   with balanced DIF. The Gini anchor is lowest, most clearly in small and
 #|   medium samples and with 20 dichotomous items."
 pw <- s1[s1$scenario != "No DIF", ]
-ggplot(pw, aes(n, power_ss, colour = Anchor, linetype = Anchor, shape = Anchor)) +
+ggplot(pw, aes(n, 100 * power_ss, colour = Anchor, linetype = Anchor, shape = Anchor)) +
   geom_line() + geom_point(size = 2) +
   facet_grid(scenario ~ structure + impact_lab,
              labeller = labeller(scenario = label_wrap_gen(18),
                                  structure = label_wrap_gen(22))) +
   scale_x_continuous(breaks = c(150, 300, 600)) +
-  scale_y_continuous(limits = c(0, 1)) +
+  scale_y_continuous(limits = c(0, 100)) +
   scale_anchor +
-  labs(x = "Respondents per group", y = "Power") +
+  labs(x = "Respondents per group", y = "Power (%)") +
   theme_dense
 ```
 
@@ -470,7 +476,7 @@ The design has `r n_cells2` cells with 1000 replications each.
 - **Group size.** A mean of 150, 300 or 600 per group, either equal or unequal
   (1.5 n and 0.5 n). Group 2 is the smaller, focal group, with the impact and
   the DIF. Unequal subgroup sizes and differing latent distributions are among
-  the conditions that make DIF detection harder [@teresi2016].
+  the factors that make DIF detection harder [@teresi2016].
 - **Items.** 10 items with 4 categories as in Study 1, or 20 items with 3
   categories (thresholds at location ± 0.75). DIF items are at the same
   positions as in Study 1.
@@ -500,12 +506,12 @@ The single-step adjustments are computed by Monte Carlo, with 5000 draws from
 the joint normal of the estimates. This is the same adjustment as multcomp's,
 and it is faster with 30 to 40 correlated tests. On one 10-item dataset, with
 20,000 draws, the largest difference from multcomp was .003. With 5000 draws,
-the Monte-Carlo SE of an adjusted p-value near .05 is about .003.
+the Monte Carlo SE of an adjusted p-value near .05 is about .003.
 
 In the first 250 replications of each cell (fewer valid ones where
 replications were skipped), the forward and Gini rankings are redone under 20
 seeds and compared with the main run. Only the ranking step draws random
-numbers, so the auxiliary tests are computed once. The Monte-Carlo adjustments
+numbers, so the auxiliary tests are computed once. The Monte Carlo adjustments
 use a fixed seed per replication, so a flag can change only through the anchor.
 
 The code is in `scripts/dif/dif_thresh.R` and `scripts/dif/dif_thresh_sim.R`.
@@ -529,7 +535,7 @@ imp_diff <- max(abs(im$fwer.0.5 - im$fwer.0))
 
 All results use the single-step correction unless stated. Figures show
 impact 0. Across matched cells, impact 0.5 changed the FWER by at most
-`r r3(imp_diff)` for the forward and Gini anchors and the spacing test.
+`r ppt(imp_diff)` for the forward and Gini anchors and the spacing test.
 
 #### Spacing tests {#sec-dif-s2-spacing}
 
@@ -540,12 +546,12 @@ impact 0. Across matched cells, impact 0.5 changed the FWER by at most
 #| fig-cap: "Study 2, spacing tests (no anchor), impact 0. Top: FWER, the share
 #|   of datasets where at least one item without a spacing difference is
 #|   flagged, averaged over the six scenarios (items with uniform DIF have
-#|   unchanged spacing and count as null). The grey band is .036 to .064.
+#|   unchanged spacing and count as null). The grey band is 3.6% to 6.4%.
 #|   Bottom: power to detect the one symmetric DSF item."
 #| fig-alt: "Two rows of line charts, FWER on top and power below, with columns
 #|   for the two item sets crossed with equal and unequal group sizes, and one
 #|   line each for the single-step, Holm and BH corrections. Single-step and
-#|   Holm stay near or below .05, and BH is higher, up to about .06. Power
+#|   Holm stay near or below 5%, and BH is higher, up to about 6%. Power
 #|   rises steeply with sample size, is lower with unequal group sizes, and is
 #|   nearly the same for the three corrections."
 sp <- sm[sm$family == "spacing" & sm$correction != "none" & sm$impact == 0, ]
@@ -563,7 +569,9 @@ sp_long$panel <- interaction(sp_long$Items, sp_long$Sizes, sep = "\n")
 cor_cols <- c("Single-step" = "#0072B2", "Holm" = "#CC79A7", "BH" = "#D55E00")
 cor_lty <- c("Single-step" = "solid", "Holm" = "dashed", "BH" = "dotted")
 cor_shp <- c("Single-step" = 16, "Holm" = 17, "BH" = 4)
-band <- data.frame(what = "FWER", ymin = 0.036, ymax = 0.064, y = 0.05)
+band <- data.frame(what = "FWER (%)", ymin = 3.6, ymax = 6.4, y = 5)
+sp_long$value <- 100 * sp_long$value
+sp_long$what <- paste(sp_long$what, "(%)")
 ggplot(sp_long, aes(n, value, colour = Correction, linetype = Correction,
                     shape = Correction)) +
   geom_rect(data = band, aes(xmin = -Inf, xmax = Inf, ymin = ymin, ymax = ymax),
@@ -613,30 +621,30 @@ only the last distance changes.
 #| fig-cap: "Study 2, anchored tests, impact 0: FWER with the single-step
 #|   correction for item locations (left four columns) and thresholds (right
 #|   four). Columns: 10 x 4 = 10 items with 4 categories, 20 x 3 = 20 items
-#|   with 3 categories, equal or unequal group sizes. The grey band is .036 to
-#|   .064 (1000 valid replications). Panel rows have separate y-axes."
+#|   with 3 categories, equal or unequal group sizes. The grey band is 3.6% to
+#|   6.4% (1000 valid replications). Panel rows have separate y-axes."
 #| fig-alt: "Grid of line charts, six rows for the scenarios and eight columns
 #|   for locations and thresholds crossed with item set and group-size ratio,
 #|   each showing FWER against respondents per group for the three anchors. The
-#|   centred anchor rises far above .05 with three uniform DIF items, and
+#|   centred anchor rises far above 5% with three uniform DIF items, and
 #|   above it with one uniform DIF item among 10 items and with three
-#|   non-symmetric DSF items. The forward anchor stays near .05 in most panels and
-#|   rises to about .1 with three non-symmetric DSF items among 10 items. The
-#|   Gini anchor stays below .05 almost everywhere."
+#|   non-symmetric DSF items. The forward anchor stays near 5% in most panels and
+#|   rises to about 10% with three non-symmetric DSF items among 10 items. The
+#|   Gini anchor stays below 5% almost everywhere."
 fw <- ss[ss$family != "spacing" & ss$impact == 0, ]
 fw$Family <- factor(fw$family, levels = c("locations", "thresholds"),
                     labels = c("Locations", "Thresholds"))
 fw$panel <- paste0(sub("x", " x ", fw$structure), "\n", fw$ratio, " n")
-ggplot(fw, aes(n, fwer, colour = Anchor, linetype = Anchor, shape = Anchor)) +
-  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 0.036, ymax = 0.064,
+ggplot(fw, aes(n, 100 * fwer, colour = Anchor, linetype = Anchor, shape = Anchor)) +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 3.6, ymax = 6.4,
            fill = "grey80", alpha = 0.6) +
-  geom_hline(yintercept = 0.05, colour = "grey40") +
+  geom_hline(yintercept = 5, colour = "grey40") +
   geom_line() + geom_point(size = 1.5) +
   facet_grid(Scenario ~ Family + panel, scales = "free_y",
              labeller = labeller(Scenario = label_wrap_gen(14))) +
   scale_x_continuous(breaks = c(150, 300, 600)) +
   scale_anchor +
-  labs(x = "Respondents per group (mean)", y = "Family-wise error rate") +
+  labs(x = "Respondents per group (mean)", y = "Family-wise error rate (%)") +
   theme_dense +
   theme(strip.text = element_text(size = 7), axis.text = element_text(size = 6),
         panel.spacing = unit(0.25, "cm"))
@@ -742,14 +750,14 @@ pw2 <- ss[ss$family != "spacing" & ss$impact == 0 & ss$ratio == "equal" &
             ss$scenario != "null" & !is.na(ss$power), ]
 pw2$Family <- factor(pw2$family, levels = c("locations", "thresholds"),
                      labels = c("Locations", "Thresholds"))
-ggplot(pw2, aes(n, power, colour = Anchor, linetype = Anchor, shape = Anchor)) +
+ggplot(pw2, aes(n, 100 * power, colour = Anchor, linetype = Anchor, shape = Anchor)) +
   geom_line() + geom_point(size = 1.8) +
   facet_grid(Scenario ~ Family + Items,
              labeller = labeller(Scenario = label_wrap_gen(14))) +
   scale_x_continuous(breaks = c(150, 300, 600)) +
-  scale_y_continuous(limits = c(0, 1)) +
+  scale_y_continuous(limits = c(0, 100)) +
   scale_anchor +
-  labs(x = "Respondents per group", y = "Power") +
+  labs(x = "Respondents per group", y = "Power (%)") +
   theme_dense
 ```
 
@@ -823,7 +831,7 @@ tf_u3 <- pick(tf, scenario = "unif3")
 tf_worst <- tf[which.max(tf$thr_any_change), ]
 ```
 
-The forward anchor depends on the random tie-break in every condition
+The forward anchor depends on the random tie-break in every cell
 (@tbl-dif-s2-ties). Over 20 seeds it gives
 `r formatC(min(tf$unique_sets), format = "f", digits = 1)` to
 `r formatC(max(tf$unique_sets), format = "f", digits = 1)` different anchor sets
@@ -893,7 +901,7 @@ Study 2 showed that the forward anchor depends on the random order of tied
 items. Study 3 checks whether a consensus over many seeds removes that
 dependence. For each dataset, the ranking is redone under S seeds, and each
 item's inclusion frequency is the share of seeds whose anchor contains it. The
-consensus anchor is the items with an inclusion frequency of at least .5. The
+consensus anchor is the items with an inclusion frequency of at least 50%. The
 auxiliary tests are computed once per dataset, so extra seeds are cheap.
 
 Two rules are compared for the untested reference item. In the first, it is the
@@ -912,9 +920,9 @@ anchor), 50, 100 and 200 seeds within each set.
 
 The design is that of Study 2 with impact 0 only (`r n_cells3` cells, 1000
 replications each), since impact changed the Study 2 error rates by at most
-`r r3(imp_diff)`. The datasets are the impact-0 datasets of Study 2. As a check,
+`r ppt(imp_diff)`. The datasets are the impact-0 datasets of Study 2. As a check,
 the Gini results of all `r nrow(g3chk)` cell and family combinations agree with
-Study 2 to within `r r3(g3d_f)` in FWER and `r r3(g3d_p)` in power. The code is
+Study 2 to within `r ppt(g3d_f)` in FWER and `r ppt(g3d_p)` in power. The code is
 in `scripts/dif/dif_consensus.R` and `scripts/dif/dif_consensus_sim.R`, which
 also source `scripts/dif/dif_thresh.R`.
 
@@ -976,13 +984,13 @@ kable(ag, row.names = FALSE)
 #|   datasets with different threshold flags against respondents per group, for
 #|   one seed and for the consensus over 200 seeds. Without DIF both lines are
 #|   near zero. With DIF or DSF the single-seed line is higher, up to about
-#|   .15 with three uniform DIF items, and the consensus line stays lower in
+#|   15% with three uniform DIF items, and the consensus line stays lower in
 #|   every panel."
 fa <- a3[a3$S %in% c(1, 200), ]
 fa$Anchor <- factor(fa$S, c(1, 200), c("Forward, 1 seed", "Consensus, 200 seeds"))
 fa <- aggregate(cbind(thr = 1 - thr_same) ~ Anchor + scenario + n, data = fa, FUN = mean)
 fa$Scenario <- factor(fa$scenario, sc_lev, sc_lab)
-ggplot(fa, aes(n, thr, colour = Anchor, linetype = Anchor, shape = Anchor)) +
+ggplot(fa, aes(n, 100 * thr, colour = Anchor, linetype = Anchor, shape = Anchor)) +
   geom_line() + geom_point(size = 1.8) +
   facet_wrap(~ Scenario, nrow = 1, labeller = label_wrap_gen(14)) +
   scale_x_continuous(breaks = c(150, 300, 600)) +
@@ -991,7 +999,7 @@ ggplot(fa, aes(n, thr, colour = Anchor, linetype = Anchor, shape = Anchor)) +
   scale_linetype_manual(values = c("Forward, 1 seed" = "dashed",
                                    "Consensus, 200 seeds" = "solid")) +
   scale_shape_manual(values = c("Forward, 1 seed" = 17, "Consensus, 200 seeds" = 16)) +
-  labs(x = "Respondents per group (mean)", y = "Threshold flags differ",
+  labs(x = "Respondents per group (mean)", y = "Threshold flags differ (%)",
        colour = NULL, linetype = NULL, shape = NULL) +
   theme_dense +
   theme(axis.text.x = element_text(size = 7))
@@ -1006,10 +1014,10 @@ disagree in `r dis(200)` on average, and in up to
 first 50 seeds.
 
 The remaining disagreement does not come from too few seeds. It comes from
-items whose inclusion frequency is close to .5, so that the forward anchor
+items whose inclusion frequency is close to 50%, so that the forward anchor
 contains them under about half of the possible orderings. With 200 seeds,
 `r r3(mean(fr3 > 0.4 & fr3 < 0.6))` of all items had an inclusion frequency
-between .4 and .6, and `r pct(near_share)` of datasets had at least one such
+between 40% and 60%, and `r pct(near_share)` of datasets had at least one such
 item. In those datasets the two seed sets gave different flags in
 `r r3(dis_near)` of cases, and in the others in `r r3(dis_far)`. More seeds
 estimate the frequency of such an item more precisely, but it stays near the
@@ -1046,8 +1054,8 @@ differ from the simulated settings in three places.
    anchor has two or more items. With the Gini anchor point, the single anchor
    item is untested in both.
 3. **Single-step adjustment.** Study 1 used multcomp, and Studies 2 and 3 used
-   5000 Monte-Carlo draws. `RMdifAnchor()` uses 10,000 draws, so the
-   Monte-Carlo SE of an adjusted p-value near .05 is about .002 instead of
+   5000 Monte Carlo draws. `RMdifAnchor()` uses 10,000 draws, so the
+   Monte Carlo SE of an adjusted p-value near .05 is about .002 instead of
    .003.
 
 The default combination, 100 seeds with every item tested, was not simulated.
@@ -1068,11 +1076,11 @@ little, so the defaults are expected to behave like the "all tested" row.
    thresholds. Its error rate depends on whether DIF is balanced, which cannot
    be known from the data.
 2. The spacing test needs no anchor and kept the FWER at or below the
-   Monte-Carlo band around .05 in every scenario, with the single-step
+   Monte Carlo band around 5% in every scenario, with the single-step
    correction or Holm. It answers a narrower question, whether the distances
    between thresholds differ, and it needs large groups to detect one DSF item.
 3. The forward (MTT) anchor with the single-step correction kept the FWER close
-   to .05 in most cells and had the highest power among the anchors that held
+   to 5% in most cells and had the highest power among the anchors that held
    the FWER. Its FWER exceeded the band, up to `r r3(fwd_max_all)`, when
    several items carried small location shifts that the selection missed, and
    with three uniform DIF items in small samples. Its results depend on the
@@ -1100,9 +1108,13 @@ little, so the defaults are expected to behave like the "all tested" row.
 More than two groups, DIF sizes other than 0.6, non-uniform DIF in the sense of
 unequal discrimination (outside the partial credit model), unequal group sizes
 for dichotomous items, anchors of a length fixed in advance, and anchor rules
-that would resolve items with an inclusion frequency near .5.
+that would resolve items with an inclusion frequency near 50%.
 
 ## Revision history {.unnumbered}
 
 - 2026-11-16: first version in this book, moved from
   `easyRasch2/dev/dif_anchor_tests.qmd`.
+- 2026-12-14: rates, shares and power are now given in % in the text, tables
+  and figures, and rate differences and Monte Carlo SEs in percentage points.
+  The figures, their 5% reference lines and Monte Carlo bands moved to the %
+  scale. No results change.

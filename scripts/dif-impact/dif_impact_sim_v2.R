@@ -430,7 +430,7 @@ summarise_estimates <- function(res, target) {
         target = tg, mean_est = mean(y$estimate),
         bias = mean(y$estimate) - tg,
         emp_sd = stats::sd(y$estimate), mean_se = mean(y$se[ok]),
-        se_ratio = mean(y$se[ok]) / stats::sd(y$estimate[ok]),
+        se_ratio = sqrt(mean(y$se[ok]^2)) / stats::sd(y$estimate[ok]),
         coverage = mean(abs(y$estimate[ok] - tg) <= 1.96 * y$se[ok]),
         se_missing = sum(!ok),
         coverage_shift = if (startsWith(qn, "impact_")) {

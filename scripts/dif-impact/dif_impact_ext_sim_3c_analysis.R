@@ -21,8 +21,17 @@
 #             differ, per cell, context and quantity (reps_nonzero, coverage,
 #             SE ratio), as in the 3b slim file.
 
+source("scripts/dif-impact/dif_impact_ext_sim_3c.R")  # summarise_3c(); run block does not fire
 ext_dir <- "results/dif-impact"
 o <- readRDS(file.path(ext_dir, "ext3c_results.rds"))
+# Per-cell summaries are recomputed here from the stored per-replication
+# estimates, so they follow the summarise function's current formulas (SE
+# ratio as root mean squared SE over the SD of the errors, Morris et al.
+# 2019, since 2026-12-14) rather than those in force when the cells ran.
+o$results <- lapply(o$results, function(x) {
+  x$summary <- summarise_3c(x)
+  x
+})
 stopifnot(identical(o$scales, "sum"),
           all(vapply(o$results, function(x) length(x$errors), 0L) == 0L),
           all(vapply(o$results, function(x) length(unique(x$estimates$rep)),
@@ -73,7 +82,7 @@ slim <- list(cells = cells, reps = o$reps, target_population = o$target_populati
              diff_nz = diff_nz)
 saveRDS(slim, file.path(ext_dir, "ext3c_results_slim.rds"))
 saveRDS(slim, file.path(ext_dir, sprintf("ext3c_results_slim_%s.rds",
-                                         format(o$date, "%Y-%m-%d"))))
+                                         format(Sys.Date(), "%Y-%m-%d"))))  # date of this summary; the run date is slim$date
 
 # ---------------------------------------------------------------------------
 # Printed overview

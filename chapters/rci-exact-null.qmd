@@ -3,7 +3,7 @@ title: "An exact null for the Rasch change index"
 subtitle: "Why the RCI critical value is not 1.96, how to compute it without simulating, and whose error rate it controls"
 author: "Magnus Johansson"
 date: 2026-10-04
-date-modified: 2026-12-07
+date-modified: 2026-12-14
 ---
 
 ```{r setup}
@@ -74,16 +74,16 @@ pe <- function(k, n, col) pie_tab[pie_tab$k == k & pie_tab$n == n, col]
 The Rasch change index (RCI) is usually referred to a standard normal
 distribution, with 1.96 as the critical value. Under the null of no change it
 is not standard normal, and the critical value that holds the Type I error
-rate at 5 percent is lower: `r f3(lc(6))` on six items with four response
+rate at 5% is lower: `r f3(lc(6))` on six items with four response
 categories and still `r f3(lc(40))` at 40 items. Because the sum score is
 sufficient, the null can be computed exactly from the item parameters, without
 simulation. A critical value pooled over the sample controls the error rate
-only on average. On six items it flags `r pct(one(6, 0, "pooled"))` percent of
+only on average. On six items it flags `r pct(one(6, 0, "pooled"))`% of
 unchanged respondents at the centre of the items and
-`r pct(one(6, 3, "pooled"))` percent three logits away. Critical values
+`r pct(one(6, 3, "pooled"))`% three logits away. Critical values
 computed at each respondent's own location, or an exact test conditional on
 the respondent's total score over both occasions, keep the rate near or below
-5 percent at every location, and `RMpersonChange()` uses per-respondent
+5% at every location, and `RMpersonChange()` uses per-respondent
 critical values by default. Carry-over between occasions lowers the error rate
 and power and makes estimated change depend on baseline location, and it can
 be detected with a Q3 screen of the two occasions side by side. A flagged
@@ -273,7 +273,7 @@ configurations cover six to forty items, dichotomous and mixed category counts,
 a right-skewed sample and one two logits off target (@tbl-rci-validation). No
 simulated Type I error rate lies further than
 `r f2(max(abs(val$pooled$size_sim - val$pooled$size_exact) / val$pooled$size_sim_mcse))`
-Monte Carlo standard errors from its exact counterpart, and the largest gap between the exact and the
+Monte Carlo SEs from its exact counterpart, and the largest gap between the exact and the
 empirical distribution function is
 `r formatC(max(val$pooled$max_cdf_gap), format = "f", digits = 4)`.
 
@@ -298,15 +298,14 @@ stopifnot(isTRUE(all.equal(unname(tab[, 2]), nu$length$crit)))
 With four response categories, the critical value increases with the number
 of items: `r f3(lc(4))` for four, `r f3(lc(6))` for six, `r f3(lc(10))` for
 ten, `r f3(lc(20))` for twenty and `r f3(lc(40))` for forty
-(@tbl-rci-length). A 1.96 reference therefore falls short of the nominal 5
-percent, flagging `r pct(lc(6, "size196"))` percent of unchanged respondents on
-six items and `r pct(lc(40, "size196"))` percent on forty, and the shorter the
+(@tbl-rci-length). A 1.96 reference therefore falls short of the nominal 5%, flagging `r pct(lc(6, "size196"))`% of unchanged respondents on
+six items and `r pct(lc(40, "size196"))`% on forty, and the shorter the
 scale the larger the shortfall.
 
 The convergence is slow. Extending the same setup, the value is 1.933 at 60
 items, 1.949 at 200 and 1.956 at 600, and does not reach 1.96 in that range. It
 is within 0.03 of 1.96 from about 60 items, where the size of a 1.96 test is
-roughly .047 and the difference no longer matters. Dichotomous items converge
+roughly 4.7% and the difference no longer matters. Dichotomous items converge
 more slowly and not monotonically, because of discreteness: 1.734 at 10 items,
 1.720 at 20, 1.926 at 100 and 1.953 at 600. Computed in
 `scripts/rci/rci_crit_by_length.R`.
@@ -331,7 +330,7 @@ right-skewed distribution (a standardised gamma with skewness 1) with the same
 mean and SD as $N(0, 1.4^2)$ leaves it unchanged at
 `r f3(tg(6, "Right-skewed", "crit"))`. Targeting is what matters
 (@tbl-rci-targeting). At $N(-2, 1.4^2)$, where
-`r pct(tg(6, "N(-2, 1.4^2)", "extreme"), 0)` percent of respondents score at
+`r pct(tg(6, "N(-2, 1.4^2)", "extreme"), 0)`% of respondents score at
 the floor or ceiling on one occasion or both, the value falls to
 `r f3(tg(6, "N(-2, 1.4^2)", "crit"))`, and at $N(-3, 1.4^2)$ to
 `r f3(tg(6, "N(-3, 1.4^2)", "crit"))`. A floor-bound sample is located where the
@@ -344,11 +343,11 @@ difference in scale.
 The pooled critical value therefore depends on who was sampled, not only on
 the items, which is worth stating wherever it is reported. Computing it for the
 sample at hand, which is what the function does, keeps the rate within
-`r pct(min(nu$targeting$size))` to `r pct(max(nu$targeting$size))` percent
+`r pct(min(nu$targeting$size))`% to `r pct(max(nu$targeting$size))`%
 for all distributions in @tbl-rci-targeting. **Carrying a critical value
 across samples does not.** The $N(0, 1.4^2)$ value applied to the
-$N(-2, 1.4^2)$ sample gives `r pct(tg(6, "N(-2, 1.4^2)", "size_ref"))` percent
-for six items and `r pct(tg(20, "N(-2, 1.4^2)", "size_ref"))` percent for twenty.
+$N(-2, 1.4^2)$ sample gives `r pct(tg(6, "N(-2, 1.4^2)", "size_ref"))`%
+for six items and `r pct(tg(20, "N(-2, 1.4^2)", "size_ref"))`% for twenty.
 A published critical value is no substitute for one computed on the data.
 
 ## Pooled and per-respondent critical values {#sec-rci-perresp}
@@ -356,19 +355,19 @@ A published critical value is no substitute for one computed on the data.
 Averaged over the sample, the pooled critical value gives the nominal Type I
 error rate. For a respondent at a particular location it can give more or
 less (@fig-rci-rates). On six items, an unchanged respondent at the centre
-of the items is flagged with probability `r pct(one(6, 0, "pooled"))` percent,
-one two logits from the centre with `r pct(one(6, 2, "pooled"))` percent and
-one three logits away with `r pct(one(6, 3, "pooled"))` percent. On twelve
-items the rate at the centre is `r pct(one(12, 0, "pooled"))` percent
+of the items is flagged with probability `r pct(one(6, 0, "pooled"))`%,
+one two logits from the centre with `r pct(one(6, 2, "pooled"))`% and
+one three logits away with `r pct(one(6, 3, "pooled"))`%. On twelve
+items the rate at the centre is `r pct(one(12, 0, "pooled"))`%
 (@tbl-rci-one). The 1.96 rule has the same shape at a lower level:
-`r pct(one(6, 0, "z196"))` percent at the centre of six items and
-`r pct(one(6, 2, "z196"))` percent two logits away.
+`r pct(one(6, 0, "z196"))`% at the centre of six items and
+`r pct(one(6, 2, "z196"))`% two logits away.
 
 The per-respondent null takes the critical values from the null at the
 respondent's own location, estimated as the precision-weighted mean of the two
-estimates. Its rate is at most `r pct(max(nu$max_rate$plugin_max))` percent at
+estimates. Its rate is at most `r pct(max(nu$max_rate$plugin_max))`% at
 any location on four to twenty items (a grid from −5 to 5 logits in steps of
-0.05), and `r pct(one(6, 0, "plugin"))` percent at the centre of six items.
+0.05), and `r pct(one(6, 0, "plugin"))`% at the centre of six items.
 The pooled test flags more unchanged respondents near the centre and fewer in
 the tails because one critical value serves locations whose nulls differ: the
 pooled value is too low for the centre and too high for the tails.
@@ -382,13 +381,13 @@ pooled value is too low for the centre and too high for the tails.
 #|   six and twelve items with four response categories. Pooled critical value
 #|   for a sample from N(0, 1.4^2), the 1.96 rule, the per-respondent null and
 #|   the test conditional on the total with the mid-P and the strict p-value.
-#|   The dotted line is the nominal .05."
+#|   The dotted line is the nominal 5%."
 #| fig-alt: "Two panels, six items and twelve items, with person location in
-#|   logits from -4 to 4 on the x axis and Type I error rate from 0 to about
-#|   0.07 on the y axis. All five curves are highest near the centre and fall
-#|   toward zero in both tails. The pooled curve rises above the dotted .05
-#|   line near the centre, to about .054 on six items and .067 on twelve. The
-#|   per-respondent and mid-P curves stay close to .05 through the middle. The
+#|   logits from -4 to 4 on the x axis and Type I error rate from 0% to about
+#|   7% on the y axis. All five curves are highest near the centre and fall
+#|   toward zero in both tails. The pooled curve rises above the dotted 5%
+#|   line near the centre, to about 5.4% on six items and 6.7% on twelve. The
+#|   per-respondent and mid-P curves stay close to 5% through the middle. The
 #|   1.96 curve and the strict conditional curve lie below the others, the
 #|   strict one lowest across the middle."
 library(ggplot2)
@@ -398,34 +397,36 @@ lab <- c(pooled = "Pooled", z196 = "1.96", plugin = "Per-respondent",
 cv$rule <- factor(lab[cv$rule], levels = lab)
 cv$items <- factor(paste(cv$items, "items"), levels = c("6 items", "12 items"))
 pal <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#999999")
+cv$rate <- 100 * cv$rate
 pts <- cv[abs(cv$theta - round(cv$theta)) < 1e-9, ]
 ggplot(cv, aes(theta, rate, colour = rule, linetype = rule)) +
-  geom_hline(yintercept = 0.05, linetype = "dotted") +
+  geom_hline(yintercept = 5, linetype = "dotted") +
   geom_line(linewidth = 0.7) +
   geom_point(data = pts, aes(shape = rule), size = 1.8) +
   facet_wrap(~items) +
   scale_colour_manual(NULL, values = pal) +
   scale_linetype_manual(NULL, values = c("solid", "22", "42", "12", "1242")) +
   scale_shape_manual(NULL, values = c(16, 17, 15, 18, 4)) +
-  labs(x = "True location (logits)", y = "Type I error rate") +
+  labs(x = "True location (logits)", y = "Type I error rate (%)") +
   theme(legend.position = "bottom")
 ```
 
 What the per-respondent null costs is power where the pooled test exceeds the
 nominal level. Against a true change of one logit, averaged over the sample,
-six items flag `r pct(pw(6, "pooled"))` percent with the pooled value,
-`r pct(pw(6, "plugin"))` percent with per-respondent critical values and
-`r pct(pw(6, "z196"))` percent with 1.96. For respondents one logit from the
+six items flag `r pct(pw(6, "pooled"))`% with the pooled value,
+`r pct(pw(6, "plugin"))`% with per-respondent critical values and
+`r pct(pw(6, "z196"))`% with 1.96. For respondents one logit from the
 centre of six items, the pooled value flags
-`r pct(one(6, 1, "pooled", "power"))` percent and 1.96
-`r pct(one(6, 1, "z196", "power"))` percent.
+`r pct(one(6, 1, "pooled", "power"))`% and 1.96
+`r pct(one(6, 1, "z196", "power"))`%.
 
 `RMpersonChange()` therefore uses per-respondent critical values by default
 (`crit_scope = "respondent"`), since its output is read one respondent at a
 time. Pooled critical values (`crit_scope = "pooled"`) suit summaries over a
 group, such as the proportion of respondents with a flagged change. When groups
 are compared, such as the arms of a trial, they belong in one analysis, so that
-one item calibration and one pooled critical value apply to everyone. Separate
+one set of item parameter estimates and one pooled critical value apply to
+everyone. Separate
 analyses give each group its own critical value, which depends on that group's
 follow-up data, and the groups would then be flagged by different rules.
 
@@ -455,21 +456,20 @@ ordered by the RCI.
 With so few possible splits, a p-value that counts the whole probability of
 the observed split holds the error rate far below the nominal level, the
 "Conditional, strict" curve in @fig-rci-rates. The mid-P value counts half of
-it, and reaches at most `r pct(max(nu$max_rate$midp_max))` percent at any
+it, and reaches at most `r pct(max(nu$max_rate$midp_max))`% at any
 location on four to twenty items, at the centre of six items. On four, twelve
 and twenty items it stays at or below
-`r pct(max(mx(4, "midp_max"), mx(12, "midp_max"), mx(20, "midp_max")))`
-percent.
+`r pct(max(mx(4, "midp_max"), mx(12, "midp_max"), mx(20, "midp_max")))`%.
 @gittler2011 randomise instead, which holds the rate at the nominal level but
 can give two respondents with the same responses different verdicts.
 
 Against a true change of one logit on six items, the mid-P test flags
-`r pct(pw(6, "midp"))` percent of respondents averaged over the sample, against
-`r pct(pw(6, "plugin"))` percent for per-respondent critical values and
-`r pct(pw(6, "strict"))` percent for the strict p-value. On twelve and twenty
+`r pct(pw(6, "midp"))`% of respondents averaged over the sample, against
+`r pct(pw(6, "plugin"))`% for per-respondent critical values and
+`r pct(pw(6, "strict"))`% for the strict p-value. On twelve and twenty
 items the mid-P test and the per-respondent critical values are level
-(`r pct(pw(12, "midp"))` and `r pct(pw(12, "plugin"))` percent,
-`r pct(pw(20, "midp"))` and `r pct(pw(20, "plugin"))` percent).
+(`r pct(pw(12, "midp"))`% and `r pct(pw(12, "plugin"))`%,
+`r pct(pw(20, "midp"))`% and `r pct(pw(20, "plugin"))`%).
 
 Two limits apply. The total is sufficient only when the location is the same
 at both occasions, so the test covers the measurement null and not the retest
@@ -488,28 +488,28 @@ the two answered-item sets.
 All of the above treats the item parameters as known. In practice they are
 estimated, by default from both occasions stacked.
 `scripts/rci/plugin_itemest.R` estimates them that way (CML, thresholds
-centred) in `r formatC(pie$info$n_rep, big.mark = ",")` samples per condition,
+centred) in `r formatC(pie$info$n_rep, big.mark = ",")` replications per cell,
 on four-category scales of six, twelve and twenty items, in samples of 100, 200
 and 500 unchanged respondents drawn from $N(0, 1.4^2)$. The critical values
-each sample produces are then evaluated exactly under the true model, which
+each replication produces are then evaluated exactly under the true model, which
 gives their Type I error rate (@tbl-rci-itemest).
 
 With true items, the pooled null over the sample's own locations averages
-`r pct(pe(6, 100, "size_plugin_true"))` percent on six items with 100
+`r pct(pe(6, 100, "size_plugin_true"))`% on six items with 100
 respondents. Estimating the items raises the average to
-`r pct(pe(6, 100, "size_plugin_est"))` percent and the 95th percentile to
-`r pct(pe(6, 100, "q95_plugin_est"))` percent, and the middle 90 percent of
+`r pct(pe(6, 100, "size_plugin_est"))`% and the 95th percentile to
+`r pct(pe(6, 100, "q95_plugin_est"))`%, and the middle 90% of
 samples give critical values from `r f3(pe(6, 100, "crit_lo"))` to
 `r f3(pe(6, 100, "crit_hi"))`. At 500 respondents the 95th percentile drops to
-`r pct(pe(6, 500, "q95_plugin_est"))` percent for six items and
-`r pct(pe(20, 500, "q95_plugin_est"))` percent for twenty. Per-respondent
-critical values average between `r pct(min(pie_tab$size_perresp_est))` and
-`r pct(max(pie_tab$size_perresp_est))` percent, and the conditional test
-between `r pct(min(pie_tab$size_cond_est))` and
-`r pct(max(pie_tab$size_cond_est))` percent, both with a 95th percentile of at
-most `r pct(max(c(pie_tab$q95_perresp_est, pie_tab$q95_cond_est)))` percent.
-Calibration samples of a few hundred respondents, or item parameters from a
-larger external sample, keep the variation small.
+`r pct(pe(6, 500, "q95_plugin_est"))`% for six items and
+`r pct(pe(20, 500, "q95_plugin_est"))`% for twenty. Per-respondent
+critical values average between `r pct(min(pie_tab$size_perresp_est))`% and
+`r pct(max(pie_tab$size_perresp_est))`%, and the conditional test
+between `r pct(min(pie_tab$size_cond_est))`% and
+`r pct(max(pie_tab$size_cond_est))`%, both with a 95th percentile of at
+most `r pct(max(c(pie_tab$q95_perresp_est, pie_tab$q95_cond_est)))`%.
+Item parameters estimated from a few hundred respondents, or from a larger
+external sample, keep the variation small.
 
 ## A consequence for the RCI as a statistic {#sec-rci-ordering}
 
@@ -638,7 +638,7 @@ row and the dashed line in the curve are the same number, the conditional
 reliability curve averaged over the latent density.
 `RMreliabilityCurve()` returns it as the `marginal_ratio` attribute, and the
 two agree to machine precision whenever both are given the same data and the
-same calibration.
+same item parameters.
 
 A single coefficient hides where that precision lies, which is the same point
 the stepped band makes in the change figure.
@@ -720,20 +720,20 @@ null SD of `r f2(co("20 items", 0, "sd"))` without carry-over to
 `r f2(co("20 items", 0.5, "sd"))` with $d = 0.5$ and
 `r f2(co("20 items", 1, "sd"))` with $d = 1$. The critical values calibrated
 under independence are then too wide for the null actually in force. The Type
-I error rate, `r pct(co("20 items", 0, "size"))` percent without carry-over,
-drops to `r pct(co("20 items", 0.5, "size"))` percent with $d = 0.5$ and
-`r pct(co("20 items", 1, "size"))` percent with $d = 1$ (@tbl-rci-carry). On six items with
+I error rate, `r pct(co("20 items", 0, "size"))`% without carry-over,
+drops to `r pct(co("20 items", 0.5, "size"))`% with $d = 0.5$ and
+`r pct(co("20 items", 1, "size"))`% with $d = 1$ (@tbl-rci-carry). On six items with
 the narrower item spread used elsewhere in this chapter it falls from
-`r pct(co("6 items", 0, "size"))` to `r pct(co("6 items", 0.5, "size"))` and
-`r pct(co("6 items", 1, "size"))` percent.
+`r pct(co("6 items", 0, "size"))` to `r pct(co("6 items", 0.5, "size"))`% and
+`r pct(co("6 items", 1, "size"))`%.
 
 The direction of the false positives is the part that does damage. Without
 carry-over they split evenly. With it they polarise, because the drift carries
 each respondent away from the centre of the items and the sign of that
 movement is fixed by where the respondent already was. Among respondents above
-the items, `r pct(co("20 items", 0.5, "up_share_hi"), 0)` percent of the false
+the items, `r pct(co("20 items", 0.5, "up_share_hi"), 0)`% of the false
 positives are increases at $d = 0.5$ and
-`r pct(co("20 items", 1, "up_share_hi"), 0)` percent at $d = 1$.
+`r pct(co("20 items", 1, "up_share_hi"), 0)`% at $d = 1$.
 
 With a real change the same drift manufactures a severity gradient. Give every
 respondent the same true change of 0.5 logits. With $d = 0.5$ it is estimated
@@ -743,11 +743,11 @@ as `r f2(dr(-2, 0.5, 0.5))` logits at $\theta = -2$ against
 then reads as a gradient in baseline severity, and a reader with no access to
 $d$ has no way to tell that apart from change that really depends on where the
 respondent started. Power against that change falls at the same time, from
-`r pct(co("20 items", 0, "power"), 0)` percent to
-`r pct(co("20 items", 0.5, "power"), 0)` and
-`r pct(co("20 items", 1, "power"), 0)` percent on twenty items, and from
-`r pct(co("6 items", 0, "power"))` to `r pct(co("6 items", 0.5, "power"))` and
-`r pct(co("6 items", 1, "power"))` percent on six.
+`r pct(co("20 items", 0, "power"), 0)`% to
+`r pct(co("20 items", 0.5, "power"), 0)`% and
+`r pct(co("20 items", 1, "power"), 0)`% on twenty items, and from
+`r pct(co("6 items", 0, "power"))` to `r pct(co("6 items", 0.5, "power"))`% and
+`r pct(co("6 items", 1, "power"))`% on six.
 
 ### Why `null = "retest"` does not help
 
@@ -762,23 +762,23 @@ defined under conditional independence, so neither covers this.
 Stacking the two occasions side by side as one analysis with $2k$ columns,
 and checking the residual correlation between each item and its repeat against
 `RMlocdepQ3Cutoff()`, finds it well below the level that
-does damage. In 25 simulated runs per condition with twenty items, four
+does damage. In 25 replications per cell with twenty items, four
 categories and $n = 500$ (`scripts/rci/carryover_dependence.R`), the screen
-flagged no pair without carry-over and caught $d = 0.5$ in every run
+flagged no pair without carry-over and caught $d = 0.5$ in every replication
 (@tbl-rci-q3).
 
 @marais2009 judged $d = 0.5$ likely to pass unnoticed and $d = 1$
 possibly so, working from raw residual correlations and from differential item
 functioning by occasion, neither of which carried a calibrated reference.
 Against a simulation-based cutoff the lowest level she studied is caught in all
-25 runs, with a clean zero under the null. Her conclusion about detectability
+25 replications, with a clean zero under the null. Her conclusion about detectability
 reflects the diagnostics available at the time rather than a limit of the data.
 
 Two details decide whether this works in practice. **The statistic has to be
 centred on the cross-occasion pairs**, not Yen-corrected against every pair.
 Subtracting the mean of all off-diagonal $Q3$ mixes within-occasion pairs into
-the reference and costs power: at $d = 0.5$ the two centrings detect in 96 and
-100 percent of runs respectively, and the gap widens when real change is also
+the reference and costs power: at $d = 0.5$ the two centrings detect in 96% and
+100% of replications respectively, and the gap widens when real change is also
 present.
 
 **Heterogeneous true change does not masquerade as carry-over.** Both act on
@@ -790,7 +790,7 @@ rack analysis. Change that varies between respondents is a second person
 dimension: it lifts the within-occasion pairs, depresses the cross-occasion
 block as a whole, and leaves the contrast flat. Carry-over lifts the same-item
 pairs and nothing else. When both are present the two signatures add without
-interfering. Screened against the simulated cutoff, no run out of five flagged
+interfering. Screened against the simulated cutoff, none of five replications flagged
 a single pair under heterogeneous change at SD 0.6 or SD 1.0, so the screen
 does not confuse the two.
 
@@ -827,7 +827,7 @@ with mid-P p-values, `critical = "simulate"` estimates the null by drawing
 response vectors, and a number gives a fixed cutoff on a normal reference. On
 one simulated sample of `r val$single$n` respondents and six items, the exact
 reference and a simulated one with
-`r formatC(val$single$sim_iter, big.mark = ",")` iterations agreed on the
+`r formatC(val$single$sim_iter, big.mark = ",")` simulated draws agreed on the
 critical values and on every respondent's classification, with
 p-values differing by at most
 `r formatC(val$single$p_max_abs_diff, format = "f", digits = 4)`. On one core
@@ -865,16 +865,16 @@ needs only `easyRasch2:::.pcm_cat_probs()`, `:::.theta_wle()` and
 #| echo: false
 #| tbl-cap: "The exact null against one million simulated respondents per
 #|   configuration, with WLEs estimated from full response vectors. Critical
-#|   values are two-sided at the 5 percent level. MCSE is the Monte Carlo
-#|   standard error of the simulated rate."
+#|   values are two-sided at the 5% level. Rates in %, MCSE is the Monte Carlo
+#|   standard error of the simulated rate in percentage points."
 vp <- val$pooled
 kable(data.frame(
   Items = vp$items, Latent = vp$latent,
   `Exact crit` = f3(vp$crit_exact),
   `Simulated quantiles` = paste(f3(vp$q_sim_lower), f3(vp$q_sim_upper), sep = " / "),
-  `Exact rate` = formatC(vp$size_exact, format = "f", digits = 4),
-  `Simulated rate` = formatC(vp$size_sim, format = "f", digits = 4),
-  MCSE = formatC(vp$size_sim_mcse, format = "f", digits = 4),
+  `Exact rate` = pct(vp$size_exact, 2),
+  `Simulated rate` = pct(vp$size_sim, 2),
+  MCSE = pct(vp$size_sim_mcse, 2),
   check.names = FALSE), row.names = FALSE)
 ```
 
@@ -882,10 +882,10 @@ kable(data.frame(
 #| label: tbl-rci-length
 #| echo: false
 #| tbl-cap: "Pooled exact critical value by number of items, four response
-#|   categories, the Type I error rate of the 1.96 rule, and marginal
+#|   categories, the Type I error rate of the 1.96 rule (%), and marginal
 #|   reliability."
 kable(data.frame(Items = nu$length$items, `Critical value` = f3(nu$length$crit),
-                 `Rate at 1.96` = f3(nu$length$size196),
+                 `Rate at 1.96` = pct(nu$length$size196),
                  `Marginal reliability` = f3(nu$length$reliability),
                  check.names = FALSE),
       row.names = FALSE)
@@ -894,11 +894,11 @@ kable(data.frame(Items = nu$length$items, `Critical value` = f3(nu$length$crit),
 ```{r}
 #| label: tbl-rci-cats
 #| echo: false
-#| tbl-cap: "Six items: pooled exact critical value, rate of the 1.96 rule and
-#|   marginal reliability by number of response categories."
+#| tbl-cap: "Six items: pooled exact critical value, rate of the 1.96 rule (%)
+#|   and marginal reliability by number of response categories."
 kable(data.frame(Categories = nu$cats$categories,
                  `Critical value` = f3(nu$cats$crit),
-                 `Rate at 1.96` = f3(nu$cats$size196),
+                 `Rate at 1.96` = pct(nu$cats$size196),
                  `Marginal reliability` = f3(nu$cats$reliability),
                  check.names = FALSE), row.names = FALSE)
 ```
@@ -910,37 +910,37 @@ kable(data.frame(Categories = nu$cats$categories,
 #|   categories. Extreme is the share of respondents with an extreme score on
 #|   at least one occasion. Rate is the Type I error rate of the value computed
 #|   for that distribution, rate with N(0, 1.4^2) value that of the value
-#|   computed for N(0, 1.4^2) and carried over."
+#|   computed for N(0, 1.4^2) and carried over. Extreme and rates in %."
 tt <- nu$targeting
 kable(data.frame(Items = tt$items, Distribution = tt$dist,
-                 Extreme = f3(tt$extreme), `Critical value` = f3(tt$crit),
-                 Rate = f3(tt$size), `Rate with N(0, 1.4^2) value` = f3(tt$size_ref),
-                 `Rate at 1.96` = f3(tt$size196), check.names = FALSE),
+                 Extreme = pct(tt$extreme), `Critical value` = f3(tt$crit),
+                 Rate = pct(tt$size), `Rate with N(0, 1.4^2) value` = pct(tt$size_ref),
+                 `Rate at 1.96` = pct(tt$size196), check.names = FALSE),
       row.names = FALSE)
 ```
 
 ```{r}
 #| label: tbl-rci-one
 #| echo: false
-#| tbl-cap: "Rejection rate for one respondent at a known true location (logits
-#|   from the centre of the items), four response categories. Type I error with
-#|   no change, power against a true change of one logit. Pooled is the value
-#|   for N(0, 1.4^2)."
+#| tbl-cap: "Rejection rate (%) for one respondent at a known true location
+#|   (logits from the centre of the items), four response categories. Type I error
+#|   with no change, power against a true change of one logit. Pooled is the
+#|   value for N(0, 1.4^2)."
 o1 <- nu$one
 kable(data.frame(Items = o1$items,
                  Quantity = ifelse(o1$what == "type1", "Type I error", "Power"),
                  Theta = o1$theta,
-                 Pooled = f3(o1$pooled), `1.96` = f3(o1$z196),
-                 `Per-respondent` = f3(o1$plugin),
-                 `Conditional, mid-P` = f3(o1$midp),
-                 `Conditional, strict` = f3(o1$strict), check.names = FALSE),
+                 Pooled = pct(o1$pooled), `1.96` = pct(o1$z196),
+                 `Per-respondent` = pct(o1$plugin),
+                 `Conditional, mid-P` = pct(o1$midp),
+                 `Conditional, strict` = pct(o1$strict), check.names = FALSE),
       row.names = FALSE)
 ```
 
 ```{r}
 #| label: tbl-rci-itemest
 #| echo: false
-#| tbl-cap: "Type I error rate with estimated item parameters, by number of
+#| tbl-cap: "Type I error rate (%) with estimated item parameters, by number of
 #|   items (four response categories) and sample size, averaged over 1,000
 #|   samples from N(0, 1.4^2). The rate of each sample's critical values is
 #|   computed exactly under the true model. Crit 5-95% is the spread of the
@@ -948,13 +948,13 @@ kable(data.frame(Items = o1$items,
 kable(data.frame(
   Items = pie_tab$k, n = pie_tab$n,
   `Crit 5-95%` = paste(f3(pie_tab$crit_lo), f3(pie_tab$crit_hi), sep = "-"),
-  `Pooled, true items` = f3(pie_tab$size_plugin_true),
-  `Pooled, estimated` = f3(pie_tab$size_plugin_est),
-  `Pooled, 95th pct` = f3(pie_tab$q95_plugin_est),
-  `Per-respondent, estimated` = f3(pie_tab$size_perresp_est),
-  `Per-respondent, 95th pct` = f3(pie_tab$q95_perresp_est),
-  `Conditional, estimated` = f3(pie_tab$size_cond_est),
-  `Conditional, 95th pct` = f3(pie_tab$q95_cond_est),
+  `Pooled, true items` = pct(pie_tab$size_plugin_true),
+  `Pooled, estimated` = pct(pie_tab$size_plugin_est),
+  `Pooled, 95th pct` = pct(pie_tab$q95_plugin_est),
+  `Per-respondent, estimated` = pct(pie_tab$size_perresp_est),
+  `Per-respondent, 95th pct` = pct(pie_tab$q95_perresp_est),
+  `Conditional, estimated` = pct(pie_tab$size_cond_est),
+  `Conditional, 95th pct` = pct(pie_tab$q95_cond_est),
   check.names = FALSE), row.names = FALSE)
 ```
 
@@ -1001,23 +1001,24 @@ kable(wide, row.names = FALSE)
 #|   independence, sample from N(0, 1.4^2). Twenty items span -2.5 to 2.5
 #|   logits, six items -1.2 to 1.2. Increases share is the share of increases
 #|   among false positives above the centre of the items. Power is against a
-#|   uniform change of 0.5 logits."
+#|   uniform change of 0.5 logits. Type I error, increases share and power
+#|   in %."
 cy <- nu$carryover
 kable(data.frame(Scale = cy$items, d = cy$d, `Null SD` = f3(cy$sd),
-                 `Type I error` = f3(cy$size),
-                 `Increases share` = f2(cy$up_share_hi),
-                 Power = f3(cy$power), check.names = FALSE), row.names = FALSE)
+                 `Type I error` = pct(cy$size),
+                 `Increases share` = pct(cy$up_share_hi, 0),
+                 Power = pct(cy$power), check.names = FALSE), row.names = FALSE)
 ```
 
-| d | pairs flagged of 20 | runs flagging any |
+| d | pairs flagged of 20 | replications flagging any |
 |---|---|---|
 | 0 | 0.0 | 0% |
 | 0.5 | 3.3 | 100% |
 | 1.0 | 14.2 | 100% |
 
-: Racked Q3 screen for carry-over: twenty items with four categories, $n = 500$, 25 runs per condition, same-item pairs centred on the other cross-occasion pairs and compared with the simulated `RMlocdepQ3Cutoff()`. {#tbl-rci-q3}
+: Racked Q3 screen for carry-over: twenty items with four categories, $n = 500$, 25 replications per cell, same-item pairs centred on the other cross-occasion pairs and compared with the simulated `RMlocdepQ3Cutoff()`. {#tbl-rci-q3}
 
-| condition | same-item | other cross-occasion | contrast | within-occasion |
+| scenario | same-item | other cross-occasion | contrast | within-occasion |
 |---|---|---|---|---|
 | no change, no carry-over | -0.004 | 0.000 | -0.004 | 0.000 |
 | uniform change +0.5 | -0.004 | 0.000 | -0.004 | 0.000 |

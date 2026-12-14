@@ -3,7 +3,7 @@ title: "Calibration of the asymptotic item-restscore test"
 subtitle: "Null simulation of iarm::item_restscore() under a true Rasch model"
 author: "Magnus Johansson"
 date: 2026-10-04
-date-modified: 2026-10-05
+date-modified: 2026-12-14
 ---
 
 ```{r common}
@@ -33,7 +33,8 @@ moves with it, so $z$ is too small by a nearly constant factor. A small-sample
 bias also pushes $z$ upward. The underfit tail rejects 0.2% to 1.2% against a
 nominal 2.5%. Family-wise, with BH over the items, a true Rasch model gets at
 least one flagged item in 13.5% of dichotomous samples at n = 150 (30.5% when
-mistargeted), while polytomous data are conservative at every n. A parametric
+mistargeted). With polytomous data the rate is at most 5.1% and falls to about
+1% at n = 2000, so some misfit is missed. A parametric
 bootstrap that re-estimates the thresholds in every replication would absorb
 both distortions.
 :::
@@ -76,7 +77,7 @@ how often each item is flagged, which describes stability and not calibration.
 An earlier simulation hinted at this. It reported item-restscore as well
 calibrated from per-item false positive rates, but counted as the share of
 replications with at least one BH-flagged item, its small-sample rate was above
-5 percent. That study is not reported here, so this is the motivation for the
+5%. That study is not reported here, so this is the motivation for the
 check, not evidence.
 
 ## Design {#sec-rs-design}
@@ -88,8 +89,8 @@ check, not evidence.
 - **Persons.** θ ~ N(μ, 1.5²), with μ = 0 (targeted) or μ = 1.5 (mistargeted),
   since sparse restscore tails are a plausible source of miscalibration.
 - **Sample sizes.** 150, 300, 600, 1000, 2000.
-- **Replications.** 4000 per cell. The Monte Carlo SE of a 5 percent rate is
-  then 0.34 points.
+- **Replications.** 4000 per cell. The Monte Carlo SE of a 5% rate is
+  then 0.34 percentage points.
 - **Fitting.** Same as the package: `psychotools::pcmodel()`, then
   `iarm::item_restscore()`. A replication with an unobserved category (or an
   item with zero variance) is discarded and counted, since the package would
@@ -105,12 +106,14 @@ stored. Calibration is summarised in three ways.
 - Per-item rejection at two-sided α = .05, and separately in each tail at .025.
 - Family-wise rejection (any item flagged) with no adjustment, BH as in the
   package default, and Bonferroni.
-- A decomposition of the SE. If the ASE were correct for the test statistic,
-  the empirical SD of $\hat\gamma^{\text{obs}} - \hat\gamma^{\text{exp}}$ across
-  replications would equal the root mean squared ASE. The ratio
-  $\text{SD}(\hat\gamma^{\text{obs}}) / \text{RMS(ASE)}$ checks the ASE as an SE
-  for the observed gamma alone. Comparing the two ratios separates point 1 from
-  point 2 in @sec-rs-purpose.
+- A decomposition of the SE. The SE ratio is the root mean squared ASE divided
+  by the empirical SE, the SD of an estimate across replications
+  [@morris2019]. It is 1 when the SE is right, and above 1 when the SE is too
+  large. With the empirical SE of
+  $\hat\gamma^{\text{obs}} - \hat\gamma^{\text{exp}}$ it checks the ASE as an
+  SE for the test statistic, and with that of $\hat\gamma^{\text{obs}}$ as an
+  SE for the observed gamma alone. Comparing the two ratios separates point
+  1 from point 2 in @sec-rs-purpose.
 
 ```{r setup}
 suppressMessages({
@@ -242,7 +245,7 @@ long <- do.call(rbind, lapply(which(ok), function(i) {
 
 ### Per-item rejection rates
 
-Nominal 5.0 percent two-sided, 2.5 percent in each tail. `over` is observed
+Rates in %. Nominal 5.0% two-sided, 2.5% in each tail. `over` is observed
 gamma above expected (the package labels this overfit), `under` is below.
 
 An observed gamma of exactly ±1 has an ASE of zero, which gives an infinite $z$
@@ -265,8 +268,8 @@ long |>
 
 ### Family-wise rejection
 
-Proportion of replications with at least one flagged item. Under a complete
-null, BH and Bonferroni both control this at 5 percent. The unadjusted column
+Percentage of replications with at least one flagged item. Under a complete
+null, BH and Bonferroni both control this at 5%. The unadjusted column
 shows what the per-item test implies across 9 or 20 items.
 
 ```{r fwer}
@@ -285,8 +288,12 @@ fw
 
 ### Where the SE goes wrong
 
-`sd_diff / rms_se` near 1 means the ASE is the right SE for the test statistic.
-`sd_obs / rms_se` near 1 means it is the right SE for the observed gamma alone.
+`se_ratio_diff` (root mean squared ASE over the empirical SE of the
+difference, its SD across replications) near 1 means the ASE is the right SE
+for the test statistic, and above 1 that it is too large. `se_ratio_obs` (over
+the empirical SE of the observed gamma) near 1 means it
+is the right SE for the observed gamma alone. `sd_exp_over_rms_se` is the SD
+of the expected gamma relative to the ASE.
 `cor_obs_exp` is the correlation between observed and expected gamma across
 replications, averaged over items.
 
@@ -297,8 +304,8 @@ se_tab <- long |>
             rms_se = sqrt(mean(se^2)), cor_obs_exp = cor(obs, exp),
             .groups = "drop") |>
   group_by(set, mu, n) |>
-  summarise(sd_diff_over_rms_se = mean(sd_diff / rms_se),
-            sd_obs_over_rms_se = mean(sd_obs / rms_se),
+  summarise(se_ratio_diff = mean(rms_se / sd_diff),
+            se_ratio_obs = mean(rms_se / sd_obs),
             sd_exp_over_rms_se = mean(sd_exp / rms_se),
             cor_obs_exp = mean(cor_obs_exp),
             .groups = "drop") |>
@@ -397,15 +404,16 @@ act on it, and neither vanishes as n grows.
 
 **1. The ASE is right for the observed gamma but wrong for the test statistic.**
 The SD of the observed gamma across replications matches the root mean squared
-ASE to within 1 percent in every cell, so the delta-method SE is not the
+ASE to within 1% in every cell, so the delta-method SE is not the
 problem. The problem is that the expected gamma varies across samples and moves
 with the observed gamma (correlation about .41 for the dichotomous set and .55
 for the polytomous set). Its variance roughly equals the covariance, so the
 difference varies less than the observed gamma alone. The SD of the difference
-is 0.91 times the ASE for dichotomous items and 0.83 times for polytomous items,
+is 0.91 times the ASE for dichotomous items and 0.83 times for polytomous items
+(SE ratios of 1.08 to 1.11 and 1.20 to 1.21),
 nearly constant across sample size and targeting. Dividing by the ASE therefore
-shrinks $z$ by a fixed factor, and the test is conservative at every sample
-size. This is point 1 from @sec-rs-purpose, and point 2 does not show up at
+shrinks $z$ by a fixed factor, so the test rejects less often than its nominal
+level at every sample size and some misfit is missed. This is point 1 from @sec-rs-purpose, and point 2 does not show up at
 all.
 
 **2. A small-sample bias pushes $z$ upwards.** Mean $z$ is .15 at n = 150 and
@@ -413,15 +421,15 @@ falls to .04 at n = 2000, roughly in proportion to $1/\sqrt{n}$. This is what a
 bias of order $1/n$ in the gamma difference produces. It inflates the upper tail
 (observed gamma above expected, labelled overfit by the package) and depletes
 the lower tail. It is largest for items far from the person mean, reaching
-14 percent two-sided at n = 150 for the easiest dichotomous item under
+14% two-sided at n = 150 for the easiest dichotomous item under
 mistargeting.
 
-**Net effect on single items.** Nominal is 5 percent two-sided. Dichotomous
-items reject 4.7 percent at n = 150 when targeted, falling to 3.1 at n = 2000.
-Polytomous items reject 2.9 falling to 1.9. The tails are lopsided. The lower
+**Net effect on single items.** Nominal is 5% two-sided. Dichotomous
+items reject 4.7% at n = 150 when targeted, falling to 3.1% at n = 2000.
+Polytomous items reject 2.9% falling to 1.9%. The tails are lopsided. The lower
 tail, which is the underfit direction and the usual signature of
-multidimensionality, rejects 0.2 to 1.2 percent against a nominal 2.5 in every
-cell, a tenth to a half of what it should. The upper tail exceeds 2.5 percent at
+multidimensionality, rejects 0.2% to 1.2% against a nominal 2.5% in every
+cell, a tenth to a half of what it should. The upper tail exceeds 2.5% at
 small n for dichotomous items. The power cost of the deflated lower tail is not
 measured here, but it follows directly: underfit has to be larger than the
 nominal level implies before it is flagged.
@@ -429,19 +437,20 @@ nominal level implies before it is flagged.
 **Family-wise rates, which is what a user sees.** With BH over the items, the
 probability that a true Rasch model gets at least one item flagged is:
 
-- dichotomous, targeted: 13.5, 6.2, 4.1, 2.7 and 2.3 percent at n = 150 to 2000
-- dichotomous, mistargeted: 30.5, 13.9, 7.4, 4.9 and 3.2 percent
-- polytomous, targeted: 4.2 falling to 0.9 to 1.1 percent
-- polytomous, mistargeted: 5.1 falling to 1.2 to 1.6 percent
+- dichotomous, targeted: 13.5%, 6.2%, 4.1%, 2.7% and 2.3% at n = 150 to 2000
+- dichotomous, mistargeted: 30.5%, 13.9%, 7.4%, 4.9% and 3.2%
+- polytomous, targeted: 4.2% falling to 0.9% to 1.1%
+- polytomous, mistargeted: 5.1% falling to 1.2% to 1.6%
 
-So the same test is liberal for dichotomous data at small n,
-especially when mistargeted, and conservative for polytomous data at every n.
+So the same test flags a true Rasch model too often for dichotomous data at
+small n (13.5% and 30.5% at n = 150 against 5%), especially when mistargeted,
+and too rarely for polytomous data at every n, where some misfit is missed.
 No single correction to the nominal level fixes both.
 BH and Bonferroni give nearly identical rates, as expected under a complete
 null.
 
-**Discarded replications.** 28 percent of the mistargeted polytomous
-replications at n = 150 and 6 percent at n = 300 had an unobserved category and
+**Discarded replications.** 28% of the mistargeted polytomous
+replications at n = 150 and 6% at n = 300 had an unobserved category and
 were discarded. Those two cells describe samples where every category is used,
 which are also the only samples the package can fit.
 
@@ -461,3 +470,8 @@ step.
 
 - 2026-10-04: first version in this book, moved from `easyRasch2/dev/restscore_asymptotic_null.qmd`.
 - 2026-10-05: removed false positive rates quoted from an earlier S-X2 simulation, which has been withdrawn. The motivation is kept as one paragraph. No result of this chapter changed.
+- 2026-12-14: the SE decomposition is reported as SE ratios, root mean squared
+  ASE over the empirical SE [@morris2019], the inverse of the ratios reported
+  before, so that a value above 1 means the SE is too large, as in the other
+  chapters. No result changed. "Conservative" and "liberal" are replaced by the
+  rejection rates they described.
