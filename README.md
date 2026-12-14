@@ -9,7 +9,9 @@ Read the book at <https://pgmj.github.io/rasch_book/>.
 
 ## Contents
 
-The parts follow the order of a Rasch analysis.
+The parts follow the order of a Rasch analysis. They are preceded by
+**Reading a simulation study**, which explains the terms the chapters share
+(replication, coverage, SE ratio, Monte Carlo SE) and ends with a glossary.
 
 - **Item fit**
   - Calibration of the asymptotic item-restscore test
