@@ -34,7 +34,7 @@
     "href": "index.html#citing",
     "title": "Rasch Measurement Explorations",
     "section": "Citing",
-    "text": "Citing\nCite a chapter as a chapter in this book, with its last revised date. Each chapter’s opening box gives the suggested citation.",
+    "text": "Citing\nCite a chapter as a chapter in this book, with its last revised date. Each chapter’s opening box gives the suggested citation.\nEach release of the book is archived on Zenodo. The DOI 10.5281/zenodo.25189608 always resolves to the latest release, and each release also has its own DOI, listed on that page. What each release added is on the Changelog page.",
     "crumbs": [
       "Preface"
     ]
