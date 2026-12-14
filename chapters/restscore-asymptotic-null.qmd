@@ -18,6 +18,7 @@ source("_common.R")
 **Computed with:** `r computed_with(c("iarm", "psychotools"))`<br>
 **Cite as:** Johansson, M. (2026). Calibration of the asymptotic item-restscore
 test. In *Rasch Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
 <https://pgmj.github.io/rasch_book/chapters/restscore-asymptotic-null.html>
 :::
 

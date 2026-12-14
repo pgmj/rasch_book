@@ -20,6 +20,7 @@ library(ggplot2)
 **Slides:** [An exact null for two Rasch protocols](../slides/rasch-exact-null.html){target="_blank"}<br>
 **Cite as:** Johansson, M. (2026). An exact null for the PCA/t-test
 unidimensionality protocol. In *Rasch Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
 <https://pgmj.github.io/rasch_book/chapters/ttest-protocol-exact-null.html>
 :::
 

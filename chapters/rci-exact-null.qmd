@@ -65,6 +65,7 @@ pe <- function(k, n, col) pie_tab[pie_tab$k == k & pie_tab$n == n, col]
 **Slides:** [An exact null for two Rasch protocols](../slides/rasch-exact-null.html){target="_blank"}<br>
 **Cite as:** Johansson, M. (2026). An exact null for the Rasch change index. In
 *Rasch Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
 <https://pgmj.github.io/rasch_book/chapters/rci-exact-null.html>
 :::
 

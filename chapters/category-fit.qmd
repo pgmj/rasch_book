@@ -214,6 +214,7 @@ psychotools 0.7-6 and R 4.6.1. The example in
 `r computed_with()`.<br>
 **Cite as:** Johansson, M. (2026). Do the response categories work as scored?
 In *Rasch Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
 <https://pgmj.github.io/rasch_book/chapters/category-fit.html>
 :::
 

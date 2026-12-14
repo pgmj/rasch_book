@@ -156,6 +156,7 @@ projection of Study 3 on 2026-12-12 with easyRasch2 `r x3$package_version`
 (development versions), psychotools 0.7-6 and R 4.6.1. Rendered from the cached results with `r computed_with()`.<br>
 **Cite as:** Johansson, M. (2026). The practical impact of DIF. In *Rasch
 Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
 <https://pgmj.github.io/rasch_book/chapters/dif-impact.html>
 :::
 

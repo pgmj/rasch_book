@@ -78,7 +78,16 @@ done
 
 Zenodo archives each published GitHub release (a tag alone is not enough) and
 mints a DOI for it. Cite the concept DOI, which resolves to the latest release,
-in `CITATION.cff`, the README and the preface.
+in `CITATION.cff`, the README, the preface and each chapter's "Cite as" line.
+The concept DOI is 10.5281/zenodo.25189608. Each release also gets a version
+DOI of its own, which is not the one to cite.
+
+Zenodo reads `CITATION.cff` from the commit the release tag points to, and
+rejects a file it cannot parse. `license` must be a single SPDX string, not a
+list, although the CFF format allows one. To retry a failed release, fix the
+file, push, delete the release together with its tag, and create the release
+again on the new commit (`gh release create <tag> --target main`). Re-creating
+the release on the old tag reads the old file and fails again.
 
 - Version numbers are calendar based: `vYYYY.MM.N`, with N counting releases
   within the month from 0 (`v2026.12.0`, `v2026.12.1`).

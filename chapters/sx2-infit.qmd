@@ -27,6 +27,7 @@ Rendered from the cached results with
 `r computed_with(c("easyRasch2", "mirt", "psychotools"))`.<br>
 **Cite as:** Johansson, M. (2026). Generalized S-X2 and conditional infit. In
 *Rasch Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
 <https://pgmj.github.io/rasch_book/chapters/sx2-infit.html>
 :::
 

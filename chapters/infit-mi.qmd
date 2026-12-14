@@ -123,6 +123,7 @@ example in
 `r computed_with(c("easyRasch2", "mice"))`.<br>
 **Cite as:** Johansson, M. (2026). Conditional infit after multiple
 imputation. In *Rasch Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
 <https://pgmj.github.io/rasch_book/chapters/infit-mi.html>
 :::
 

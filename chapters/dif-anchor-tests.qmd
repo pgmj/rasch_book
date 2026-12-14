@@ -113,6 +113,7 @@ psychotools 0.7-6, multcomp 1.4-30, mvtnorm 1.4-1 and R 4.6.1. Rendered from
 the cached results with `r computed_with(c("psychotools", "multcomp"))`.<br>
 **Cite as:** Johansson, M. (2026). Anchored DIF tests for two groups. In
 *Rasch Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
 <https://pgmj.github.io/rasch_book/chapters/dif-anchor-tests.html>
 :::
 

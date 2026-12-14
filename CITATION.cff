@@ -8,5 +8,4 @@ authors:
 license: CC-BY-4.0
 url: "https://pgmj.github.io/rasch_book/"
 repository-code: "https://github.com/pgmj/rasch_book"
-# Add after the first Zenodo release:
-# doi: 10.5281/zenodo.XXXXXXX
+doi: 10.5281/zenodo.25189608

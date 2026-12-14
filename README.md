@@ -51,6 +51,11 @@ Cite a chapter as a chapter in this book, with its last revised date. Each
 chapter's opening box gives the suggested citation, and `CITATION.cff` gives
 the citation for the book as a whole.
 
+Each release is archived on Zenodo. The DOI
+[10.5281/zenodo.25189608](https://doi.org/10.5281/zenodo.25189608) always
+resolves to the latest release, and each release also has its own DOI, listed on
+that page.
+
 ## Feedback
 
 Corrections and questions are welcome as
