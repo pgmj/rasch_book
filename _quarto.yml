@@ -53,6 +53,9 @@ book:
     - part: "Person-level change"
       chapters:
         - chapters/rci-exact-null.qmd
+    - part: "Bayesian Rasch models"
+      chapters:
+        - chapters/bayes-item-fit.qmd
     - presentations.qmd
     - news.qmd
     - references.qmd

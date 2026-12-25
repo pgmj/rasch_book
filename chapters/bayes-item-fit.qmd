@@ -1,0 +1,593 @@
+---
+title: "Item fit in Bayesian Rasch models"
+subtitle: "Posterior predictive p-values for item-restscore and infit when the model holds, and why infit rejects too seldom"
+author: "Magnus Johansson"
+date: 2026-12-25
+---
+
+```{r common}
+#| include: false
+source("_common.R")
+```
+
+::: {.callout-note appearance="simple" icon=false}
+## About this chapter
+
+**Status:** preliminary<br>
+**Simulated with:** easyRaschBayes 0.3.0.9000, the development version released
+as 0.4.0<br>
+**Computed with:** `r computed_with(character())`<br>
+**Cite as:** Johansson, M. (2026). Item fit in Bayesian Rasch models. In *Rasch
+Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
+<https://pgmj.github.io/rasch_book/chapters/bayes-item-fit.html>
+:::
+
+```{r setup}
+#| include: false
+suppressMessages({
+  library(dplyr)
+  library(tidyr)
+  library(ggplot2)
+})
+res_dir <- "results/bayes-item-fit"
+s1 <- readRDS(file.path(res_dir, "null_restscore.rds"))
+s2 <- readRDS(file.path(res_dir, "null_infit_adj.rds"))
+tp <- readRDS(file.path(res_dir, "true_parameters.rds"))$values
+
+R_REPS <- n_distinct(s1$rep)
+stopifnot(n_distinct(s2$rep) == R_REPS)
+
+# number formatting for inline results
+f2  <- function(x) formatC(x, format = "f", digits = 2)
+f3  <- function(x) formatC(x, format = "f", digits = 3)
+p1  <- function(x) paste0(formatC(x, format = "f", digits = 1), "%")
+rng <- function(x, f = f2) paste(f(min(x)), "to", f(max(x)))
+
+cell_levels <- c("dich_fi_n300", "dich_fi_n1000", "dich_ri_n300",
+                 "dich_ri_n1000", "pcm_n300", "pcm_n1000")
+cell_labels <- c("Dichotomous, fixed items, n = 300",
+                 "Dichotomous, fixed items, n = 1000",
+                 "Dichotomous, random items, n = 300",
+                 "Dichotomous, random items, n = 1000",
+                 "PCM, n = 300", "PCM, n = 1000")
+cell_f <- function(x) factor(x, cell_levels, cell_labels)
+
+two_sided <- function(p) pmin(1, 2 * pmin(p, 1 - p))
+
+# Rejection rates per cell. The per-item rate is averaged within each
+# replication first, so its Monte Carlo SE allows for items in the same
+# dataset being correlated.
+rates <- function(d, p) {
+  d |>
+    mutate(rej = {{ p }} < .05) |>
+    group_by(cond, rep) |>
+    summarise(item = 100 * mean(rej), any = 100 * any(rej), .groups = "drop_last") |>
+    summarise(rate = mean(item), rate_se = sd(item) / sqrt(n()),
+              fwer = mean(any), .groups = "drop") |>
+    mutate(fwer_se = sqrt(fwer * (100 - fwer) / R_REPS))
+}
+
+# ---- Study 1 ----
+stat_levels <- c("Restscore, conditional", "Restscore, theta-based",
+                 "Infit, conditional", "Infit, theta-based")
+long1 <- s1 |>
+  transmute(cond, rep, item,
+            `Restscore, conditional` = ppp, `Restscore, theta-based` = ppp_old,
+            `Infit, conditional` = infit_ppp_cond,
+            `Infit, theta-based` = infit_ppp_theta) |>
+  pivot_longer(-c(cond, rep, item), names_to = "Statistic", values_to = "ppp") |>
+  mutate(Statistic = factor(Statistic, stat_levels), p = two_sided(ppp))
+r1 <- long1 |>
+  group_by(Statistic) |>
+  group_modify(~ rates(.x, p)) |>
+  ungroup() |>
+  left_join(long1 |> group_by(Statistic, cond) |>
+              summarise(sd = sd(ppp), .groups = "drop"),
+            by = c("Statistic", "cond"))
+g1 <- function(st, v) r1[[v]][r1$Statistic == st]
+
+# ---- Familywise rates of the adjusted p-values ----
+cond2 <- s2 |> filter(method == "conditional")
+fw_levels <- c("Restscore, unadjusted", "Restscore, max-T",
+               "Infit, unadjusted", "Infit, max-T")
+fw <- bind_rows(
+  rates(s1, two_sided(ppp)) |> mutate(Variant = fw_levels[1]),
+  rates(s1, ppp_adj) |> mutate(Variant = fw_levels[2]),
+  rates(cond2, two_sided(ppp)) |> mutate(Variant = fw_levels[3]),
+  rates(cond2, p_adj) |> mutate(Variant = fw_levels[4])
+) |>
+  mutate(Variant = factor(Variant, fw_levels))
+gf <- function(v, col = "fwer") fw[[col]][fw$Variant == v]
+theta_adj <- rates(filter(s2, method == "theta"), p_adj)
+
+# ---- Estimated against true item parameters ----
+ratio <- tp |>
+  group_by(study, cond, item) |>
+  summarise(sd_true = sd(true), sd_est = sd(cml), .groups = "drop") |>
+  mutate(ratio = sd_est / sd_true,
+         Statistic = factor(study, c("restscore", "infit"),
+                            c("Item-restscore", "Infit")))
+gr <- function(st, cells = cell_levels) {
+  ratio$ratio[ratio$study == st & ratio$cond %in% cells]
+}
+# the SD of the replicated infit against the SD with true parameters
+rep_sd <- cond2 |>
+  group_by(cond, item) |>
+  summarise(sd_rep = mean(sd_rep), sd_post = sd(infit_obs), .groups = "drop") |>
+  left_join(filter(ratio, study == "infit"), by = c("cond", "item"))
+stopifnot(nrow(rep_sd) == 56, !anyNA(rep_sd))
+inf_post <- cond2 |>
+  left_join(filter(tp, study == "infit") |> select(cond, rep, item, cml),
+            by = c("cond", "rep", "item"))
+stopifnot(!anyNA(inf_post$cml))
+
+# per-item rate of the p-value that uses the posterior mean infit
+marg <- rates(cond2, p_marg)
+ppp2 <- rates(cond2, two_sided(ppp))
+
+# the most extreme item in each replication (ties broken at random)
+set.seed(1)
+extreme <- cond2 |>
+  filter(model_type != "pcm") |>
+  mutate(u = runif(n())) |>
+  arrange(cond, rep, p_adj, u) |>
+  group_by(cond, rep) |>
+  slice(1) |>
+  ungroup()
+share <- function(it) 100 * mean(extreme$item %in% it)
+
+# ---- Convergence ----
+conv <- bind_rows(
+  distinct(s1, cond, rep, rhat_max, n_div) |> mutate(Run = "1"),
+  distinct(s2, cond, rep, rhat_max, n_div) |> mutate(Run = "2")
+)
+by_rhat <- s1 |>
+  group_by(high = rhat_max > 1.01) |>
+  summarise(restscore = 100 * mean(two_sided(ppp) < .05),
+            infit = 100 * mean(two_sided(infit_ppp_cond) < .05))
+```
+
+::: {.callout-tip appearance="simple" icon=false}
+## Summary
+
+easyRaschBayes compares observed item fit with data replicated from the
+posterior and reports a posterior predictive p-value (ppp) for each item. When
+the data fit the Rasch model, the ppp of the item-restscore statistic rejects
+`r rng(g1("Restscore, conditional", "rate"), p1)` of items at α = .05, close to
+the nominal 5%. The ppp of infit rejects only
+`r rng(g1("Infit, conditional", "rate"), p1)`, so some misfit may be missed.
+Both rates are for replicated data that keep each person's total score. With
+data replicated from the estimated person locations they are lower still. Infit
+rejects too seldom because the item parameters are estimated from the responses
+being tested. This reduces the variation of infit between datasets by
+`r round(100 * (1 - mean(gr("infit"))))`% on average, and that of the
+item-restscore statistic by `r round(100 * (1 - mean(gr("restscore"))))`%.
+Conditional maximum likelihood estimates give the same reduction, so the cause
+is not specific to Bayesian estimation. A max-T adjustment over items keeps the
+familywise error rate of the item-restscore statistic at or below 5%.
+:::
+
+## Purpose {#sec-bif-purpose}
+
+A posterior predictive check compares a statistic computed on the observed data
+with the same statistic computed on data replicated from the fitted model. For
+each posterior draw, new responses are generated, and the ppp is the share of
+draws in which the observed value is larger than the replicated one. If the
+model holds, a ppp that can be read as an ordinary p-value has a uniform
+distribution.
+
+In general it does not. The data are used twice, first to estimate the model and
+then to check it, and the ppp then tends to lie close to .5 more often than a
+uniform variable would [@hjort2006]. In a Rasch model the responses are used
+twice in two ways.
+
+1. **Person locations.** If responses are replicated from the posterior draws of
+   the person locations, the expected responses have already been fitted to the
+   observed ones. In a Rasch model this can be avoided. The total score is
+   sufficient for the person location, so the distribution of the responses
+   given the total score depends only on the item parameters [@kreiner2011].
+   Expected values and replicated data can both be computed given each person's
+   total score.
+2. **Item parameters.** These are also estimated from the responses being
+   tested, and conditioning on the total score does not change that.
+
+easyRaschBayes 0.4.0 changed item-restscore and infit from the first form
+(*theta-based*) to the second (*conditional*). This chapter asks how close the
+p-values of the two forms are to uniform when the model holds, and how much the
+second reason matters for each statistic. It covers only data that fit the
+model, not the power to detect misfit.
+
+## Statistics {#sec-bif-statistics}
+
+All statistics are computed for each item and posterior draw.
+
+- **Item-restscore** (`item_restscore_statistic()`): the Goodman-Kruskal gamma
+  between the item and the rest score, the total score without the item. The
+  observed gamma is the same in every draw. The function also reports the
+  expected gamma given the item parameters [@kreiner2011].
+- **Infit** (`infit_statistic()`): the sum of squared residuals divided by the
+  sum of their variances. In the conditional form, the expected values and
+  variances are those given the total score, as in `iarm::out_infit()` and the
+  simulation-based cutoffs of @johansson2025. The observed infit differs between
+  draws, since the expected values do.
+
+**The ppp.** The share of draws in which the observed value is above the
+replicated value, with ties counted as half. Values near 0 and 1 are both
+evidence of misfit. The two-sided p-value used here is 2 × min(ppp, 1 − ppp).
+
+**Adjustment over items.** `item_restscore_statistic()` also gives a two-sided
+max-T adjusted p-value (`p_adj`), based on the single-step method for
+simultaneous inference [@hothorn2008]. With $m_i$ and $s_i$ the mean and SD of
+the replicated values of item $i$, and $T^{(s)}$ the largest standardised
+deviation over the $k$ items in draw $s$,
+
+$$
+T^{(s)} = \max_{j} \frac{|t_j^{\text{rep}(s)} - m_j|}{s_j}, \qquad
+p_i^{\text{adj}} = \frac{1}{S} \sum_{s = 1}^{S}
+  I\!\left(T^{(s)} \ge \frac{|\bar t_i^{\text{obs}} - m_i|}{s_i}\right),
+$$
+
+where $\bar t_i^{\text{obs}}$ is the mean over draws of the observed value. The
+same adjustment was tried for infit. It is not part of `infit_post()`.
+
+## Design {#sec-bif-design}
+
+Six cells, three models × two sample sizes (n = 300 and 1000), with
+`r R_REPS` replications per cell and person locations from N(0, 1).
+
+| Model | brms formula | Items |
+|---|---|---|
+| Dichotomous, fixed items | `response ~ 0 + item + (1 | id)` | 10 |
+| Dichotomous, random items | `response ~ 1 + (1 | item) + (1 | id)` | 10 |
+| Partial credit model (PCM) | `response | thres(gr = item) ~ 1 + (1 | id)` | 8, with 4 categories |
+
+The dichotomous items have locations evenly spaced from -1.5 to 1.5. The PCM
+items have locations evenly spaced from -1 to 1 and thresholds at the location
+-1.2, 0 and +1.2. The models were fitted with brms and its default priors, with
+2 chains of 1500 iterations (500 warmup), and the statistics used 1000 posterior
+draws.
+
+The design was run twice with different seeds. The first run
+(`null_restscore.R`) gives the ppp of all statistics and the adjusted p-value for
+item-restscore. The second (`null_infit_adj.R`) gives the adjusted p-value for
+infit. In total `r format(nrow(conv), big.mark = ",")` models were fitted.
+
+**Measures.** The per-item rejection rate is the share of items with a two-sided
+p-value below .05. The familywise error rate (FWER) is the share of replications
+in which at least one item is rejected. The nominal level is 5% for both, and
+since the data fit the model, every rejection is an error. Monte Carlo SEs
+[@morris2019] of the per-item rates are computed from the replication means,
+because items in the same dataset are correlated. For the conditional statistics
+they are at most
+`r f2(max(r1$rate_se[r1$Statistic %in% stat_levels[c(1, 3)]]))` percentage
+points. For a FWER of 5% the Monte Carlo SE is
+`r p1(100 * sqrt(.05 * .95 / R_REPS)) |> sub("%", "", x = _)` percentage points.
+
+**Estimated against true item parameters.** All datasets of both runs were
+generated again from their seeds. The observed statistics, infit and observed
+minus expected gamma, were then computed twice on each dataset: with the true
+item parameters, and with conditional maximum likelihood (CML) estimates from
+the same dataset (`true_parameters.R`). The ratio of the two SDs across datasets
+shows how much estimation reduces the variation of the statistic. This needs no
+Bayesian models. It represents them well, since the posterior mean infit and the
+CML infit of the same item correlate
+`r f3(cor(inf_post$infit_obs, inf_post$cml))` and differ by at most
+`r f3(max(abs(inf_post$infit_obs - inf_post$cml)))`.
+
+## Rejection rates per item {#sec-bif-rates}
+
+```{r}
+#| label: fig-bif-rates
+#| fig-width: 8
+#| fig-height: 4.6
+#| fig-cap: "Per-item two-sided rejection rate at α = .05 when the data fit the
+#|   model, by statistic and cell. The horizontal lines are ± 2 Monte Carlo SEs.
+#|   The dotted line is the nominal 5%. 200 replications per cell."
+#| fig-alt: "Dot plot with six cells on the y axis and four statistics. The
+#|   conditional item-restscore statistic rejects 3.1% to 4.5%, closest to the
+#|   dotted line at 5%. Theta-based item-restscore rejects 1.6% to 2.4%,
+#|   conditional infit 0.5% to 1.8% and theta-based infit about 0%."
+stat_cols <- setNames(c("#0072B2", "#56B4E9", "#D55E00", "#E69F00"), stat_levels)
+stat_shapes <- setNames(c(16, 1, 17, 2), stat_levels)
+dodge <- position_dodge(width = 0.6)
+ggplot(r1 |> mutate(cell = factor(cell_f(cond), rev(cell_labels))),
+       aes(rate, cell, colour = Statistic, shape = Statistic)) +
+  geom_vline(xintercept = 5, linetype = "dotted", colour = "grey30") +
+  geom_linerange(aes(xmin = pmax(0, rate - 2 * rate_se),
+                     xmax = rate + 2 * rate_se), position = dodge) +
+  geom_point(size = 2.4, position = dodge) +
+  scale_colour_manual(NULL, values = stat_cols) +
+  scale_shape_manual(NULL, values = stat_shapes) +
+  scale_x_continuous(limits = c(0, 6), breaks = 0:6) +
+  labs(x = "Rejection rate per item (%)", y = NULL) +
+  theme(legend.position = "bottom") +
+  guides(colour = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))
+```
+
+- **Item-restscore.** The conditional ppp rejects
+  `r rng(g1("Restscore, conditional", "rate"), p1)` of items (@fig-bif-rates).
+  This is close to 5% but below it in every cell, and lowest for the PCM. The
+  theta-based ppp rejects `r rng(g1("Restscore, theta-based", "rate"), p1)`.
+- **Infit.** The conditional ppp rejects
+  `r rng(g1("Infit, conditional", "rate"), p1)`, and least often for the PCM. The
+  theta-based ppp almost never rejects
+  (`r rng(g1("Infit, theta-based", "rate"), p1)`).
+
+Conditioning on the total score therefore brings both statistics closer to the
+nominal level, but only item-restscore comes near it. The sample size makes
+little difference.
+
+The same pattern is seen over the whole distribution of the p-values
+(@fig-bif-ecdf). The SD of a uniform variable is 0.289. The SD of the conditional
+ppp is `r rng(g1("Restscore, conditional", "sd"), f3)` for item-restscore and
+`r rng(g1("Infit, conditional", "sd"), f3)` for infit, whose values are
+concentrated around .5.
+
+```{r}
+#| label: fig-bif-ecdf
+#| fig-width: 8
+#| fig-height: 5.6
+#| fig-cap: "Cumulative distribution of the conditional ppp minus that of a
+#|   uniform variable, by cell. A uniform ppp stays close to 0. Values below 0 on
+#|   the left and above 0 on the right show that small and large p-values are too
+#|   rare. Points mark every tenth grid value."
+#| fig-alt: "Six panels, one per cell. The item-restscore curve stays within
+#|   0.05 of zero. The infit curve goes from about -0.1 near a ppp of 0.2 to
+#|   between 0.04 and 0.08 near 0.8 in every panel."
+grid <- seq(0, 1, by = 0.01)
+e1 <- long1 |>
+  filter(Statistic %in% stat_levels[c(1, 3)]) |>
+  group_by(Statistic, cond) |>
+  reframe(p_grid = grid, diff = ecdf(ppp)(grid) - grid) |>
+  mutate(cell = cell_f(cond) |> (\(x) factor(sub("Dichotomous", "Dich.", x),
+                                 sub("Dichotomous", "Dich.", cell_labels)))())
+ggplot(e1, aes(p_grid, diff, colour = Statistic, linetype = Statistic,
+               shape = Statistic)) +
+  geom_hline(yintercept = 0, colour = "grey50") +
+  geom_line(linewidth = 0.7) +
+  geom_point(data = filter(e1, round(100 * p_grid) %% 10 == 0), size = 1.8) +
+  facet_wrap(vars(cell), ncol = 2, dir = "h") +
+  scale_colour_manual(NULL, values = stat_cols[c(1, 3)]) +
+  scale_shape_manual(NULL, values = stat_shapes[c(1, 3)]) +
+  scale_linetype_manual(NULL, values = c("solid", "42")) +
+  labs(x = "Posterior predictive p-value", y = "Difference from uniform") +
+  theme(legend.position = "bottom")
+```
+
+## Adjusting for the number of items {#sec-bif-maxt}
+
+```{r}
+#| label: fig-bif-fwer
+#| fig-width: 8
+#| fig-height: 4.4
+#| fig-cap: "Familywise error rate at α = .05, the share of replications with at
+#|   least one rejected item, for the conditional statistics without adjustment
+#|   and with the max-T adjustment. The horizontal lines are ± 2 Monte Carlo SEs.
+#|   The dotted line is the nominal 5%."
+#| fig-alt: "Dot plot with six cells on the y axis. Without adjustment,
+#|   item-restscore rejects at least one item in 21% to 37% of replications and
+#|   infit in 2% to 18%. With the max-T adjustment item-restscore is between
+#|   1.5% and 5% and infit between 0% and 3.5%."
+fw_cols <- setNames(c("#56B4E9", "#0072B2", "#E69F00", "#D55E00"), fw_levels)
+fw_shapes <- setNames(c(1, 16, 2, 17), fw_levels)
+ggplot(fw |> mutate(cell = factor(cell_f(cond), rev(cell_labels))),
+       aes(fwer, cell, colour = Variant, shape = Variant)) +
+  geom_vline(xintercept = 5, linetype = "dotted", colour = "grey30") +
+  geom_linerange(aes(xmin = pmax(0, fwer - 2 * fwer_se),
+                     xmax = fwer + 2 * fwer_se), position = dodge) +
+  geom_point(size = 2.4, position = dodge) +
+  scale_colour_manual(NULL, values = fw_cols) +
+  scale_shape_manual(NULL, values = fw_shapes) +
+  labs(x = "Familywise error rate (%)", y = NULL) +
+  theme(legend.position = "bottom") +
+  guides(colour = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))
+```
+
+Without adjustment, the item-restscore ppp rejects at least one item in
+`r rng(gf("Restscore, unadjusted"), p1)` of datasets that fit the model
+(@fig-bif-fwer). With the max-T adjustment the FWER is
+`r rng(gf("Restscore, max-T"), p1)`, and
+`r p1(mean(gf("Restscore, max-T")))` on average over the cells.
+
+For infit the adjusted FWER is `r rng(gf("Infit, max-T"), p1)`, and
+`r p1(mean(gf("Infit, max-T")))` on average. With the theta-based infit it is
+`r p1(mean(theta_adj$fwer))`. The adjustment handles the number of items, but it
+compares the observed infit with the same replicated values as the ppp does, so
+it also rejects too seldom.
+
+## Why infit rejects too seldom {#sec-bif-why}
+
+```{r}
+#| label: fig-bif-ratio
+#| fig-width: 8
+#| fig-height: 5.6
+#| fig-cap: "SD across datasets of each item's statistic computed with estimated
+#|   item parameters, divided by its SD with the true item parameters. Items are
+#|   ordered from lowest to highest location. The dotted line at 1 means that
+#|   estimation does not change the variation. 200 datasets per point."
+#| fig-alt: "Six panels, one per cell. The item-restscore ratios lie between 0.93
+#|   and 1.01 for every item. The infit ratios are lower. In the dichotomous
+#|   panels they are about 0.65 for the items at the two ends and close to 1 for
+#|   the middle items. In the PCM panels they are about 0.8 for all items."
+ratio_cols <- c("Item-restscore" = "#0072B2", "Infit" = "#D55E00")
+ggplot(ratio |>
+         mutate(item_no = as.integer(sub("I", "", item)),
+                cell = factor(sub("Dichotomous", "Dich.", cell_f(cond)),
+                              sub("Dichotomous", "Dich.", cell_labels))),
+       aes(item_no, ratio, colour = Statistic, linetype = Statistic,
+           shape = Statistic)) +
+  geom_hline(yintercept = 1, linetype = "dotted", colour = "grey30") +
+  geom_line() +
+  geom_point(size = 2) +
+  facet_wrap(vars(cell), ncol = 2) +
+  scale_colour_manual(NULL, values = ratio_cols) +
+  scale_shape_manual(NULL, values = c(16, 17)) +
+  scale_linetype_manual(NULL, values = c("solid", "42")) +
+  scale_x_continuous(breaks = 1:10) +
+  scale_y_continuous(limits = c(0.5, 1.1)) +
+  labs(x = "Item, by location", y = "SD ratio, estimated / true") +
+  theme(legend.position = "bottom")
+```
+
+**The replicated data vary as they should.** With the true item parameters, the
+SD of infit across datasets is on average
+`r f2(mean(rep_sd$sd_true / rep_sd$sd_rep))` times the SD of the replicated
+infit. The replicated values are thus a suitable reference for an infit computed
+with known item parameters.
+
+**The observed infit varies too little.** The item parameters are estimated from
+the same responses, so the expected values are closer to the observed responses
+than the true ones are. The SD of infit is then
+`r f2(mean(gr("infit")))` times what it is with the true parameters, on average
+over items and cells (@fig-bif-ratio). The observed values are compared with a
+reference that varies more than they do, so they seldom fall in its tails. The
+SD of the posterior mean infit gives the same average ratio to the replicated SD
+(`r f2(mean(rep_sd$sd_post / rep_sd$sd_rep))`).
+
+**Item-restscore is affected much less.** Its ratio is
+`r f2(mean(gr("restscore")))` on average,
+`r f2(mean(gr("restscore", cell_levels[1:4])))` for the dichotomous models and
+`r f2(mean(gr("restscore", cell_levels[5:6])))` for the PCM. This agrees with the
+rejection rates, which are close to 5% and lowest for the PCM.
+
+**The items are affected differently.** For dichotomous items the infit ratio is
+lowest for the easiest and the hardest item (`r rng(gr("infit", cell_levels[1:4]))`
+over all items). An item in the middle is therefore more often the most extreme
+one when the model holds. With 10 items, each pair of items would have the
+smallest adjusted p-value in 20% of datasets if all were equally likely to. The
+two items at the ends (1 and 10) have it in `r p1(share(c("I01", "I10")))`, and
+the two in the middle (5 and 6) in `r p1(share(c("I05", "I06")))`.
+
+**The ppp is an average over draws.** The reduced variation does not explain all
+of the difference. The observed infit is computed in every draw, and the ppp
+averages the comparisons over draws in which it varies, which gives fewer values
+near 0 and 1. A p-value that compares the posterior mean infit with the same
+replicated values rejects `r p1(mean(marg$rate))` of items on average, against
+`r p1(mean(ppp2$rate))` for the ppp in the same run. Both are below 5%.
+
+## Interpretation {#sec-bif-interpretation}
+
+**Use item-restscore when an error rate is needed.** Its ppp and adjusted
+p-value can be read approximately as ordinary p-values. They reject slightly less
+often than the nominal level.
+
+**An infit ppp that is not extreme is weak evidence of fit.** When the model
+holds, the infit ppp is close to .5 more often than a uniform p-value would be.
+The same is expected to make it less sensitive to misfit, but this study did not
+simulate misfit and does not show by how much. A ppp near 0 or 1 is rarer than
+its value suggests, and is stronger evidence of misfit than the same p-value
+from a calibrated test.
+
+**The cause is not Bayesian.** CML estimates reduce the variation of infit as
+much as the posterior does. Any reference that is simulated from fixed item
+estimates, and does not estimate them again in each simulated dataset, has the
+same problem. The bootstrap cutoffs in easyRasch2 do estimate the parameters in
+every simulated dataset, so the observed and the simulated statistics are
+affected in the same way (@sec-fl-design).
+
+**A ppp can be calibrated, at a cost.** @hjort2006 propose to simulate datasets
+from the prior and the model, compute the ppp in each, and report how often it is
+at or below the observed ppp. The result is uniform when the prior and the model
+hold. It requires a model fit for each simulated dataset, and a prior that gives
+realistic data. The default brms prior for fixed items is flat and cannot be
+simulated from. Simulating from the posterior instead uses the data twice again,
+and rejected too seldom in one of their examples. Neither version has been tried
+here.
+
+**The asymptotic item-restscore test has a different problem.** There the
+standard error does not allow for the expected gamma being estimated
+(@sec-rs-interpretation). The posterior predictive version uses the replicated
+gamma as its reference and no standard error.
+
+**Limits.** One set of item locations per model was studied, with 8 or 10 items,
+no missing responses and persons centred on the items. With fewer items or
+persons located away from the items, the effect of estimation may be larger.
+Partial credit items had evenly spaced thresholds. The largest Rhat over all
+parameters, including every person location, was above 1.01 in
+`r p1(100 * mean(conv$rhat_max > 1.01))` of the fits, with a maximum of
+`r f3(max(conv$rhat_max))`, since only two short chains were run. The rejection
+rates were similar in fits above and below 1.01
+(`r p1(by_rhat$restscore[by_rhat$high])` and
+`r p1(by_rhat$restscore[!by_rhat$high])` for item-restscore,
+`r p1(by_rhat$infit[by_rhat$high])` and
+`r p1(by_rhat$infit[!by_rhat$high])` for infit).
+
+## Reproduction {#sec-bif-reproduction}
+
+Run from the book root. Saved results are in `results/bayes-item-fit/`.
+
+- `scripts/bayes-item-fit/null_restscore.R`: the first run, which writes
+  `null_restscore.rds`.
+- `scripts/bayes-item-fit/null_infit_adj.R`: the second run, about 3 hours on ten
+  cores, which writes `null_infit_adj.rds`.
+- `scripts/bayes-item-fit/true_parameters.R`: the comparison of estimated and
+  true item parameters, less than a minute on four cores. It writes
+  `true_parameters.rds`.
+
+The two runs did not save their session information. They were run on 2026-11-06
+and 2026-11-09 with the development version 0.3.0.9000 of easyRaschBayes and the
+rstan backend of brms.
+
+## Appendix: tables {.unnumbered}
+
+```{r}
+#| label: tbl-bif-rates
+#| echo: false
+#| tbl-cap: "Posterior predictive p-values when the data fit the model: their SD
+#|   (0.289 for a uniform variable), the per-item two-sided rejection rate at
+#|   α = .05 with its Monte Carlo SE in percentage points, and the familywise
+#|   error rate without adjustment."
+r1 |>
+  arrange(Statistic, cell_f(cond)) |>
+  transmute(Statistic, Cell = cell_f(cond), SD = f3(sd),
+            `Per item (%)` = f2(rate), `MC SE` = f2(rate_se),
+            `FWER (%)` = formatC(fwer, format = "f", digits = 1)) |>
+  kable(align = "llrrrr")
+```
+
+```{r}
+#| label: tbl-bif-fwer
+#| echo: false
+#| tbl-cap: "Familywise error rate (%) at α = .05 of the conditional statistics.
+#|   The Monte Carlo SE is 1.5 percentage points for a rate of 5%. The infit
+#|   rates are from the second run and differ from those in the previous table,
+#|   which are from the first."
+fw |>
+  mutate(Cell = cell_f(cond), fwer = formatC(fwer, format = "f", digits = 1)) |>
+  select(Cell, Variant, fwer) |>
+  arrange(Variant) |>
+  pivot_wider(names_from = Variant, values_from = fwer) |>
+  arrange(Cell) |>
+  kable(align = "lrrrr")
+```
+
+```{r}
+#| label: tbl-bif-ratio
+#| echo: false
+#| tbl-cap: "SD across datasets with estimated item parameters divided by the SD
+#|   with true item parameters: mean and range over items."
+ratio |>
+  group_by(Cell = cell_f(cond), Statistic) |>
+  summarise(txt = paste0(f2(mean(ratio)), " (", rng(ratio), ")"),
+            .groups = "drop") |>
+  pivot_wider(names_from = Statistic, values_from = txt) |>
+  kable(align = "lrr")
+```
+
+```{r}
+#| label: tbl-bif-conv
+#| echo: false
+#| tbl-cap: "Convergence of the fitted models, both runs together. The largest
+#|   Rhat of a fit is over all parameters, including the person locations."
+conv |>
+  group_by(Cell = cell_f(cond)) |>
+  summarise(Fits = n(), `Median largest Rhat` = f3(median(rhat_max)),
+            `Highest Rhat` = f3(max(rhat_max)),
+            `Fits with divergent transitions` = sum(n_div > 0)) |>
+  kable(align = "lrrrr")
+```
+
+## Revision history {.unnumbered}
+
+- 2026-12-25: first version.
