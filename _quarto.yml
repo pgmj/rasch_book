@@ -56,6 +56,7 @@ book:
     - part: "Bayesian Rasch models"
       chapters:
         - chapters/bayes-item-fit.qmd
+        - chapters/bayes-pav-calibration.qmd
     - presentations.qmd
     - news.qmd
     - references.qmd

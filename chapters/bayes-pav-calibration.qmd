@@ -1,0 +1,553 @@
+---
+title: "Calibration plots for Bayesian Rasch models"
+subtitle: "How the curves look when the partial credit model fits, whether they show an item with low discrimination, and why the predictions should be leave-one-out"
+author: "Magnus Johansson"
+date: 2026-12-25
+---
+
+```{r common}
+#| include: false
+source("_common.R")
+```
+
+::: {.callout-note appearance="simple" icon=false}
+## About this chapter
+
+**Status:** preliminary<br>
+**Simulated with:** easyRaschBayes 0.4.0.9001 (development version)<br>
+**Computed with:** `r computed_with(character())`<br>
+**Cite as:** Johansson, M. (2026). Calibration plots for Bayesian Rasch models.
+In *Rasch Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
+<https://pgmj.github.io/rasch_book/chapters/bayes-pav-calibration.html>
+:::
+
+```{r setup}
+#| include: false
+suppressMessages({
+  library(dplyr)
+  library(tidyr)
+  library(ggplot2)
+})
+res_dir <- "results/bayes-pav-calibration"
+sim <- readRDS(file.path(res_dir, "calibration_null.rds"))
+exact <- readRDS(file.path(res_dir, "pav_exact.rds"))
+info <- sim$info
+R_REPS <- n_distinct(info$rep)
+stopifnot(all(table(info$cell) == R_REPS), exact$reps == R_REPS)
+
+# number formatting for inline results
+f2  <- function(x) formatC(x, format = "f", digits = 2)
+f3  <- function(x) formatC(x, format = "f", digits = 3)
+p1  <- function(x) paste0(formatC(x, format = "f", digits = 1), "%")
+p0  <- function(x) paste0(round(x), "%")
+
+group_levels <- c("All items, PCM holds", "Low-discrimination item",
+                  "Other items")
+add_group <- function(d) {
+  d |> mutate(group = factor(case_when(cond == "null" ~ group_levels[1],
+                                       item == "I1" ~ group_levels[2],
+                                       TRUE ~ group_levels[3]), group_levels),
+              n_lab = factor(paste("n =", n), c("n = 300", "n = 1000")))
+}
+# One value per item and replication: the mean over the three events
+item_means <- sim$items |>
+  filter(mode != "insample_indep") |>
+  add_group() |>
+  mutate(Predictions = factor(mode, c("loo", "insample_joint"),
+                              c("Leave-one-out", "In-sample"))) |>
+  group_by(Predictions, group, n, n_lab, rep, item) |>
+  summarise(outside = 100 * mean(outside), slope = mean(slope),
+            .groups = "drop")
+# Mean over items within replication first, so that the Monte Carlo SE allows
+# for items in the same dataset being correlated
+cell_means <- item_means |>
+  group_by(Predictions, group, n, n_lab, rep) |>
+  summarise(outside = mean(outside), slope = mean(slope),
+            .groups = "drop_last") |>
+  summarise(across(c(outside, slope),
+                   list(m = mean, se = \(x) sd(x) / sqrt(n()))),
+            .groups = "drop")
+cm <- function(pred, g, nn, v) {
+  cell_means[[v]][cell_means$Predictions == pred & cell_means$n == nn &
+                    cell_means$group == group_levels[g]]
+}
+L <- "Leave-one-out"
+I <- "In-sample"
+spread <- item_means |>
+  filter(Predictions == L, group == group_levels[1]) |>
+  group_by(n) |>
+  summarise(out95 = quantile(outside, .95), lo = quantile(slope, .05),
+            hi = quantile(slope, .95))
+sp <- function(v, nn) spread[[v]][spread$n == nn]
+
+# Share of null curves (item x event) with at least one response outside
+any_out <- sim$items |>
+  filter(cond == "null", mode == "loo") |>
+  group_by(n) |>
+  summarise(any = 100 * mean(outside > 0))
+
+detect <- item_means |>
+  filter(group != group_levels[1]) |>
+  group_by(Predictions, n, rep) |>
+  summarise(top = item[which.max(outside)] == "I1",
+            flat = item[which.min(slope)] == "I1",
+            near = item[which.min(abs(slope - 1))] == "I1",
+            .groups = "drop_last") |>
+  summarise(across(c(top, flat, near), \(x) 100 * mean(x)), .groups = "drop")
+dt <- function(pred, nn, v) {
+  detect[[v]][detect$Predictions == pred & detect$n == nn]
+}
+
+# ---- Exact predictions on the same datasets ----
+ex <- exact$values
+ex_null <- ex |>
+  filter(cond == "null", mode == "loo") |>
+  group_by(source, n, rep) |>
+  summarise(outside = 100 * mean(outside), slope = mean(slope),
+            raw = mean(slope_raw), .groups = "drop_last") |>
+  summarise(se = sd(outside) / sqrt(n()), outside = mean(outside),
+            slope = mean(slope), raw = mean(raw), .groups = "drop")
+en <- function(s, nn, v) ex_null[[v]][ex_null$source == s & ex_null$n == nn]
+events <- sort(unique(sim$items$event))
+agree <- sim$items |>
+  mutate(k = match(event, events),
+         mode = c(insample_indep = "insample", loo = "loo")[mode]) |>
+  filter(!is.na(mode)) |>
+  select(cell, rep, item, k, mode, brms = slope) |>
+  inner_join(filter(ex, source == "cml"),
+             by = c("cell", "rep", "item", "k", "mode"))
+stopifnot(nrow(agree) == nrow(ex) / 2)
+# statements in the text that are written as words
+stopifnot(dt(L, 300, "flat") == 100, dt(L, 1000, "flat") == 100,
+          dt(I, 300, "top") == 0, dt(I, 1000, "top") == 0)
+ag <- function(m) with(agree[agree$mode == m, ], cor(brms, slope))
+theory <- exact$theory |>
+  group_by(n_items) |>
+  summarise(mean = mean(slope), min = min(slope), max = max(slope))
+th <- function(k) theory$mean[theory$n_items == k]
+ins_raw <- mean(ex$slope_raw[ex$cond == "null" & ex$mode == "insample" &
+                               ex$source == "true"])
+k_high <- sim$items |>
+  filter(mode == "loo", event == events[1]) |>
+  group_by(n, cell, rep) |>
+  summarise(k = sum(pareto_k_high), .groups = "drop_last") |>
+  group_by(n) |>
+  summarise(m = mean(k), max = max(k))
+```
+
+::: {.callout-tip appearance="simple" icon=false}
+## Summary
+
+`plot_calibration()` in easyRaschBayes plots how often each response category or
+a higher one was chosen against the probability predicted by the model, one
+curve per item and category step. The predictions are leave-one-out (LOO): each
+response is predicted from the person's other responses. When the partial credit
+model (PCM) fits, the LOO curves follow the diagonal, and
+`r p1(cm(L, 1, 300, "outside_m"))` (n = 300) and
+`r p1(cm(L, 1, 1000, "outside_m"))` (n = 1000) of the responses lie outside the
+95% band. It is less than 5% mainly because the item parameters are estimated
+from the same responses. An item with half the discrimination of the others has a clearly
+flatter curve, and the largest share outside the band of the nine items in
+`r p0(dt(L, 300, "top"))` and `r p0(dt(L, 1000, "top"))` of the datasets.
+In-sample predictions should not be used. They make the curves of fitting items
+too steep and that of the misfitting item close to the diagonal.
+:::
+
+## Purpose {#sec-bpc-purpose}
+
+For ordinal data, @sailynoja2025 recommend calibration plots of the cumulative
+events "category $k$ or higher". They note that the overall category frequencies
+are reproduced by even simple models and therefore show nothing about fit. In a
+calibration plot, the events are instead compared with the prediction for each
+response. If events predicted with a probability of .30 occur in 30% of the
+cases, and so on over the whole range, the curve lies on the diagonal.
+
+This chapter asks three questions about these plots for a Bayesian PCM:
+
+1. Where do the curves lie, relative to the diagonal and the band, when the PCM
+   fits?
+2. Does an item with low discrimination stand out?
+3. How much does it matter that the predictions are leave-one-out?
+
+@sec-cfit-calibration describes a calibration plot and test with conditional
+maximum likelihood (CML) for the same events. The plots in this chapter are a
+visual check and have no test.
+
+## How the plot is made {#sec-bpc-method}
+
+**Events.** An item with four categories scored 0 to 3 has three events: a score
+of 1 or higher, 2 or higher, and 3.
+
+**Predictions.** The probability of each event is computed for each response and
+posterior draw. For LOO, the draws are weighted so that they represent the
+posterior without that response, with Pareto smoothed importance sampling
+(PSIS), which needs no refitting [@vehtari2024]. In a Rasch model the LOO
+prediction for a person depends mainly on the rest score, the total score
+without the item. With `loo = FALSE` the predictions are in-sample, the
+posterior mean with all responses included.
+
+**Curve.** The observed events (0 or 1) are ordered by their prediction and
+smoothed with the pool-adjacent-violators algorithm (PAV), which gives the
+best-fitting curve that never decreases [@dimitriadis2021]. The result is the
+conditional event probability (CEP).
+
+**Band.** Events are simulated from the predictions and smoothed in the same
+way. The band contains the middle 95% of the simulated curves at each point.
+
+**Reading the slope.** A curve flatter than the diagonal means that the item
+separates persons with low and high locations less well than the model predicts.
+A steeper curve means that it separates them better.
+
+## Design {#sec-bpc-design}
+
+Data were generated for 9 items with 4 categories. The item locations were
+evenly spaced from -1 to 1, with thresholds at the location -1.2, 0 and +1.2,
+and the person locations came from N(0, 1). There were four cells with
+`r R_REPS` replications each:
+
+- the PCM holds, or the first item (I1) has a discrimination of 0.5 and the
+  other eight 1,
+- n = 300 or 1000.
+
+The fitted model was the PCM, `response | thres(gr = item) ~ 1 + (1 | id)` in
+brms with default priors, 4 chains of 1000 iterations (500 warmup). The plots
+used 1000 posterior draws and 500 simulated curves per band.
+
+**Measures.** Each curve is summarised by two numbers, averaged over the three
+events of an item.
+
+- **Share outside**: the percentage of responses at which the curve lies outside
+  the band.
+- **Slope**: the least-squares slope of the CEP on the prediction. It is 1 for a
+  curve parallel to the diagonal.
+
+Monte Carlo SEs [@morris2019] are computed from the replication means and are
+given in @tbl-bpc-main. The largest is
+`r f2(max(cell_means$outside_se))` percentage points for the share outside and
+`r f3(max(cell_means$slope_se))` for the slope.
+
+**Exact predictions.** To explain the results, all `r nrow(info)` datasets were
+generated again from their seeds, and the predictions were computed by numerical
+integration instead of from posterior draws (`pav_exact.R`). This was done with
+the true item parameters and with CML estimates. With CML estimates the slopes
+agree closely with those from brms, with a correlation of `r f3(ag("loo"))` for
+LOO and `r f3(ag("insample"))` in-sample.
+
+## When the model fits {#sec-bpc-null}
+
+@fig-bpc-main shows both measures. With LOO predictions and a PCM that holds, the
+mean slope is `r f2(cm(L, 1, 300, "slope_m"))` at n = 300 and
+`r f2(cm(L, 1, 1000, "slope_m"))` at n = 1000, so the curves are close to parallel
+to the diagonal. The small deviation from 1 comes from the PAV smoothing. The
+slope of the unsmoothed events on the exact predictions is
+`r f2(mean(ex_null$raw))` (@tbl-bpc-exact).
+
+The share outside the band is `r p1(cm(L, 1, 300, "outside_m"))` and
+`r p1(cm(L, 1, 1000, "outside_m"))`. It varies between items and datasets. For a
+single item, the 95th percentile is `r p1(sp("out95", 300))` at n = 300 and
+`r p1(sp("out95", 1000))` at n = 1000, and the slope is between
+`r f2(sp("lo", 300))` and `r f2(sp("hi", 300))` and between
+`r f2(sp("lo", 1000))` and `r f2(sp("hi", 1000))` in 90% of cases. Some points
+outside the band are normal. At least one response is outside in
+`r p0(any_out$any[any_out$n == 300])` and `r p0(any_out$any[any_out$n == 1000])`
+of the curves.
+
+```{r}
+#| label: fig-bpc-main
+#| fig-width: 8
+#| fig-height: 6
+#| fig-cap: "Share of responses outside the 95% band and slope of the curve, per
+#|   item. Points: mean over items and replications. Vertical lines: 5th to 95th
+#|   percentile over items and replications. Dotted lines: 5% and a slope of 1.
+#|   100 replications per cell."
+#| fig-alt: "Four panels, share outside in the top row and slope in the bottom
+#|   row, for n = 300 and n = 1000. With leave-one-out predictions, items have
+#|   about 3% to 4% outside and slopes of 1.03 to 1.10, except the
+#|   low-discrimination item with 17% and 33% outside and slopes of about 0.7.
+#|   In-sample, the low-discrimination item has 2% and 4% outside and slopes near
+#|   1, and the other items up to 20% outside and slopes of about 1.3."
+pred_cols <- c("Leave-one-out" = "#0072B2", "In-sample" = "#D55E00")
+item_means |>
+  pivot_longer(c(outside, slope), names_to = "measure") |>
+  mutate(measure = factor(measure, c("outside", "slope"),
+                          c("Share outside (%)", "Slope"))) |>
+  group_by(measure, Predictions, group, n_lab) |>
+  summarise(m = mean(value), lo = quantile(value, .05),
+            hi = quantile(value, .95), .groups = "drop") |>
+  ggplot(aes(group, m, colour = Predictions, shape = Predictions,
+             linetype = Predictions)) +
+  geom_hline(data = data.frame(measure = factor(c("Share outside (%)", "Slope")),
+                               y = c(5, 1)),
+             aes(yintercept = y), linetype = "dotted", colour = "grey30") +
+  geom_linerange(aes(ymin = lo, ymax = hi), linewidth = 0.7,
+                 position = position_dodge(width = 0.5)) +
+  geom_point(size = 2.6, position = position_dodge(width = 0.5)) +
+  facet_grid(measure ~ n_lab, scales = "free_y", switch = "y") +
+  scale_colour_manual(NULL, values = pred_cols) +
+  scale_shape_manual(NULL, values = c(16, 17)) +
+  scale_linetype_manual(NULL, values = c("solid", "42")) +
+  scale_x_discrete(labels = c("All items,\nPCM holds",
+                              "Low-discrimination\nitem", "Other\nitems")) +
+  labs(x = NULL, y = NULL) +
+  theme(legend.position = "bottom", strip.placement = "outside",
+        strip.background.y = element_blank())
+```
+
+## An item with low discrimination {#sec-bpc-lowdisc}
+
+With LOO, the item with a discrimination of 0.5 has a mean slope of
+`r f2(cm(L, 2, 300, "slope_m"))` at n = 300 and
+`r f2(cm(L, 2, 1000, "slope_m"))` at n = 1000, and
+`r p1(cm(L, 2, 300, "outside_m"))` and `r p1(cm(L, 2, 1000, "outside_m"))` of its
+responses are outside the band. It has the largest share outside of the nine
+items in `r p0(dt(L, 300, "top"))` and `r p0(dt(L, 1000, "top"))` of the
+datasets, and the lowest slope in all of them (@tbl-bpc-detect). By chance, each
+would be 11%.
+
+@fig-bpc-example shows one dataset. The curves of I1 are above the diagonal at
+low predictions and below it at high ones.
+
+The other items have slopes of `r f2(cm(L, 3, 300, "slope_m"))` and
+`r f2(cm(L, 3, 1000, "slope_m"))`, a little higher than when all items fit. The
+PCM has one discrimination for all items, and the misfitting item lowers it. The
+other items then discriminate slightly better than the model predicts.
+
+```{r}
+#| label: example-plot
+#| include: false
+ex_plot <- function(m) {
+  exact$example |>
+    filter(mode == m, item %in% c("I1", "I5")) |>
+    mutate(item = factor(item, c("I1", "I5"),
+                         c("I1, discrimination 0.5", "I5, discrimination 1")),
+           event = paste("Score", ifelse(k == 3, "3", paste(k, "or higher")))) |>
+    ggplot(aes(p)) +
+    geom_ribbon(aes(ymin = lower, ymax = upper), fill = "grey85") +
+    geom_abline(slope = 1, intercept = 0, colour = "grey40",
+                linetype = "dotted") +
+    geom_line(aes(y = cep), colour = "#0072B2", linewidth = 0.7) +
+    geom_point(aes(y = cep), colour = "#0072B2", size = 1.1) +
+    facet_grid(item ~ event) +
+    scale_x_continuous(breaks = c(0, .5, 1), labels = c("0", ".5", "1")) +
+    scale_y_continuous(breaks = c(0, .5, 1), labels = c("0", ".5", "1")) +
+    coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+    labs(x = paste(if (m == "loo") "Leave-one-out" else "In-sample",
+                   "predicted probability"),
+         y = "Conditional event probability")
+}
+```
+
+```{r}
+#| label: fig-bpc-example
+#| fig-width: 8
+#| fig-height: 5.2
+#| fig-cap: "Calibration curves with leave-one-out predictions for two items in
+#|   one dataset with n = 1000, the first replication of its cell. Grey: 95%
+#|   band. Dotted: the diagonal. The predictions were computed by numerical
+#|   integration, with one point per rest score."
+#| fig-alt: "Six panels, two items by three events. The curves of item I1, with
+#|   low discrimination, are flatter than the diagonal and leave the grey band at
+#|   low and high predictions. The curves of item I5 stay close to the diagonal
+#|   and mostly within the band."
+ex_plot("loo")
+```
+
+## Why less than 5% is outside the band {#sec-bpc-band}
+
+The band is simulated as if the predictions were known, but the item parameters
+behind them are estimated from the same responses. The predictions are then
+closer to the observed events than the true probabilities are, so the curve
+leaves the band less often. LOO removes a person's own response from the
+prediction of that response, but this response still has a small part in the
+estimates of the item parameters, as all other responses do.
+
+The exact predictions show that this is the main cause. With the true item
+parameters, `r p1(en("true", 300, "outside"))` (n = 300) and
+`r p1(en("true", 1000, "outside"))` (n = 1000) of the responses are outside the
+band, a little below 5%. With CML estimates it is `r p1(en("cml", 300, "outside"))` and
+`r p1(en("cml", 1000, "outside"))`, as with brms
+(`r p1(cm(L, 1, 300, "outside_m"))` and `r p1(cm(L, 1, 1000, "outside_m"))`).
+The Monte Carlo SEs are at most `r f2(max(ex_null$se))` percentage points. This
+is the same cause that makes the posterior predictive p-value of infit reject
+too seldom (@sec-bif-why).
+
+## Why not in-sample predictions {#sec-bpc-insample}
+
+An in-sample prediction depends on the person's total score, and the response is
+part of that score. Persons who scored high on the item have a higher total score
+for that reason alone, and so a higher prediction. Among persons with the same
+total score, the model predicts a *new* response, which is less extreme than the
+responses that make up the score. At a total score of 0, for example, no event
+has occurred, but every event has a predicted probability above 0. The curve
+is therefore steeper than the diagonal although the model fits.
+
+With 9 items and a PCM that holds, the mean in-sample slope is
+`r f2(cm(I, 1, 300, "slope_m"))` at n = 300 and
+`r f2(cm(I, 1, 1000, "slope_m"))` at n = 1000 (@fig-bpc-main). It does not
+approach 1 with more persons. Since the band becomes narrower, the share outside
+increases from `r p1(cm(I, 1, 300, "outside_m"))` to
+`r p1(cm(I, 1, 1000, "outside_m"))`.
+
+**The misfitting item looks best.** The low discrimination and the use of the
+response in its own prediction have opposite effects on the slope, and here they
+almost cancel (@fig-bpc-example-in). The in-sample slope of I1 is
+`r f2(cm(I, 2, 300, "slope_m"))` and `r f2(cm(I, 2, 1000, "slope_m"))`, and of
+the nine items it has the slope closest to 1 in `r p0(dt(I, 300, "near"))` and
+`r p0(dt(I, 1000, "near"))` of the datasets. It never has the largest share
+outside the band.
+
+```{r}
+#| label: fig-bpc-example-in
+#| fig-width: 8
+#| fig-height: 5.2
+#| fig-cap: "The same items and dataset as in the previous figure, with in-sample
+#|   predictions. One point per total score."
+#| fig-alt: "Six panels, two items by three events. The curves of item I1, with
+#|   low discrimination, now follow the diagonal, mostly in the band. The curves
+#|   of item I5, which fits, are steeper than the diagonal, below it at low and
+#|   above it at high predictions, and leave the band."
+ex_plot("insample")
+```
+
+**The effect depends on the number of items.** With more items, each response is
+a smaller part of the total score. The expected slope can be computed without
+simulation, for items like those in this study (@fig-bpc-theory). It is
+`r f2(th(5))` with 5 items, `r f2(th(9))` with 9, `r f2(th(20))` with 20 and
+`r f2(th(50))` with 50. For 9 items this agrees with the simulated datasets,
+where the slope without PAV smoothing is `r f2(ins_raw)` with the true item
+parameters. LOO avoids the effect at any number of items.
+
+```{r}
+#| label: fig-bpc-theory
+#| fig-width: 7
+#| fig-height: 3.8
+#| fig-cap: "Expected slope of the in-sample calibration curve when the PCM holds,
+#|   by number of items with 4 categories. Points: mean over items and events.
+#|   Vertical lines: lowest and highest. The dotted line at 1 is the slope with
+#|   leave-one-out predictions."
+#| fig-alt: "The expected in-sample slope falls from 1.44 with 5 items to 1.24
+#|   with 9, 1.11 with 20 and 1.04 with 50 items, and stays above 1."
+ggplot(theory, aes(n_items, mean)) +
+  geom_hline(yintercept = 1, linetype = "dotted", colour = "grey30") +
+  geom_linerange(aes(ymin = min, ymax = max), colour = "#D55E00",
+                 linewidth = 0.7) +
+  geom_line(colour = "#D55E00") +
+  geom_point(colour = "#D55E00", shape = 17, size = 2.6) +
+  scale_x_continuous(breaks = theory$n_items) +
+  labs(x = "Number of items", y = "Expected in-sample slope")
+```
+
+## Interpretation {#sec-bpc-interpretation}
+
+**Use LOO predictions**, which are the default in `plot_calibration()` and
+`plot_calibration_hpcm()`. In-sample curves should not be compared with the
+diagonal.
+
+**Read the shape of the curve, and compare the items.** A curve that is
+flatter or steeper than the diagonal over its whole range is evidence of misfit.
+A few points outside the band are not. An item that is steeper than the diagonal
+may fit well itself, if another item has low discrimination.
+
+**The band is not a test.** It applies to one point at a time, there are several
+curves per item, and it is too wide because the item parameters are estimated.
+For a decision with a known error rate, use item-restscore (@sec-bif-interpretation).
+The calibration plot shows where on the scale, and at which category step, an
+item departs from the model.
+
+**Limits.** One set of 9 items with 4 categories and complete data was studied,
+with one type of misfit in one item. The hurdle PCM and many-facet models were
+not simulated. LOO by importance sampling can be unreliable for single
+responses, which the Pareto $k$ diagnostic shows [@vehtari2024]. Here, on average
+`r f2(k_high$m[k_high$n == 300])` of 2,700 responses (n = 300) and
+`r f2(k_high$m[k_high$n == 1000])` of 9,000 (n = 1000) had $k$ above 0.7. The
+number may be larger with fewer items. The largest Rhat over all parameters,
+including the person locations, was above 1.01 in `r sum(info$rhat_max > 1.01)`
+of the `r nrow(info)` fits, with a maximum of `r f3(max(info$rhat_max))`
+(@tbl-bpc-conv). The close agreement with the exact predictions, which use no
+posterior draws, indicates that this did not affect the results.
+
+## Reproduction {#sec-bpc-reproduction}
+
+Run from the book root. Saved results are in `results/bayes-pav-calibration/`.
+
+- `scripts/bayes-pav-calibration/calibration_null.R`: the simulation with brms,
+  about 3 hours on eight cores. It writes `calibration_null.rds`.
+- `scripts/bayes-pav-calibration/pav_exact.R`: the exact predictions and the
+  expected in-sample slopes, a few minutes on four cores. It writes
+  `pav_exact.rds`.
+
+The simulation did not save its session information. It was run on 2026-11-28
+with the development version 0.4.0.9001 of easyRaschBayes. `plot_calibration()`
+is not in version 0.4.0 on CRAN.
+
+## Appendix: tables {.unnumbered}
+
+```{r}
+#| label: tbl-bpc-main
+#| echo: false
+#| tbl-cap: "Share of responses outside the 95% band (%) and slope of the curve,
+#|   mean over items, events and replications, with the Monte Carlo SE in
+#|   parentheses."
+cell_means |>
+  transmute(Predictions, Items = group, n,
+            `Share outside (%)` = paste0(f2(outside_m), " (", f2(outside_se), ")"),
+            Slope = paste0(f3(slope_m), " (", f3(slope_se), ")")) |>
+  kable(align = "llrrr")
+```
+
+```{r}
+#| label: tbl-bpc-detect
+#| echo: false
+#| tbl-cap: "Percentage of datasets in which the item with low discrimination had
+#|   the largest share outside the band, the lowest slope, or the slope closest to
+#|   1 of the nine items. By chance: 11%."
+detect |>
+  transmute(Predictions, n, `Largest share outside` = p0(top),
+            `Lowest slope` = p0(flat), `Slope closest to 1` = p0(near)) |>
+  kable(align = "lrrrr")
+```
+
+```{r}
+#| label: tbl-bpc-exact
+#| echo: false
+#| tbl-cap: "Leave-one-out curves from exact predictions when the PCM holds: share
+#|   of responses outside the 95% band with its Monte Carlo SE, and the slope with
+#|   and without PAV smoothing."
+ex_null |>
+  mutate(source = factor(source, c("true", "cml"), c("True", "CML estimates"))) |>
+  arrange(source, n) |>
+  transmute(`Item parameters` = source, n,
+            `Share outside (%)` = paste0(f2(outside), " (", f2(se), ")"),
+            `Slope, smoothed` = f3(slope), `Slope, unsmoothed` = f3(raw)) |>
+  kable(align = "lrrrr")
+```
+
+```{r}
+#| label: tbl-bpc-theory
+#| echo: false
+#| tbl-cap: "Expected slope of the in-sample curve when the PCM holds, by number of
+#|   items with 4 categories: mean, lowest and highest over items and events."
+theory |>
+  transmute(Items = n_items, Mean = f2(mean), Lowest = f2(min),
+            Highest = f2(max)) |>
+  kable(align = "rrrr")
+```
+
+```{r}
+#| label: tbl-bpc-conv
+#| echo: false
+#| tbl-cap: "Convergence of the fitted models. The largest Rhat of a fit is over
+#|   all parameters, including the person locations."
+info |>
+  mutate(Data = ifelse(cond == "null", "PCM holds", "One item with discrimination 0.5")) |>
+  group_by(Data, n) |>
+  summarise(Fits = n(), `Median largest Rhat` = f3(median(rhat_max)),
+            `Highest Rhat` = f3(max(rhat_max)), .groups = "drop") |>
+  arrange(desc(Data), n) |>
+  kable(align = "lrrrr")
+```
+
+## Revision history {.unnumbered}
+
+- 2026-12-25: first version.
