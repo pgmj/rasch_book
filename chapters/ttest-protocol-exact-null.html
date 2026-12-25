@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -93,7 +93,7 @@ div.csl-indent {
 <script src="../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../">
-<link href="../chapters/dif-anchor-tests.html" rel="next">
+<link href="../chapters/fit-ld-null.html" rel="next">
 <link href="../chapters/category-fit.html" rel="prev">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
@@ -102,14 +102,14 @@ div.csl-indent {
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-fd437c11ef914449285a5c26e0daa494.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-c22d121c1962cb4eb0d4148300656303.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-fd437c11ef914449285a5c26e0daa494.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-f96d2219453da0876632d9fd1d208777.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-3fb7a42b696391d87266e2a21b646e0c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-f96d2219453da0876632d9fd1d208777.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -447,19 +447,13 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-4-label">Differential item functioning</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+ <span class="menu-text" id="quarto-sidebar-section-4-label">Local dependence</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
       </div>
       <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/dif-anchor-tests.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Anchored DIF tests for two groups</span></span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../chapters/dif-impact.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The practical impact of DIF</span></span></a>
+  <a href="../chapters/fit-ld-null.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Item fit and local dependence under the Rasch model</span></span></a>
   </div>
 </li>
       </ul>
@@ -467,13 +461,33 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-5-label">Person-level change</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+ <span class="menu-text" id="quarto-sidebar-section-5-label">Differential item functioning</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
       </div>
       <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../chapters/dif-anchor-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Anchored DIF tests for two groups</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/dif-impact.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The practical impact of DIF</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">Person-level change</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../chapters/rci-exact-null.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">An exact null for the Rasch change index</span></span></a>
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">An exact null for the Rasch change index</span></span></a>
   </div>
 </li>
       </ul>
@@ -555,7 +569,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Modified</div>
     <div class="quarto-title-meta-contents">
-      <p class="date-modified">December 14, 2026</p>
+      <p class="date-modified">December 25, 2026</p>
     </div>
   </div>
     
@@ -576,7 +590,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><strong>Status:</strong> complete<br> <strong>Computed with:</strong> easyRasch2 1.4.0.9018, R 4.6.1<br> <strong>Slides:</strong> <a href="../slides/rasch-exact-null.html" target="_blank">An exact null for two Rasch protocols</a><br> <strong>Cite as:</strong> Johansson, M. (2026). An exact null for the PCA/t-test unidimensionality protocol. In <em>Rasch Measurement Explorations</em> (last modified December 14, 2026). <a href="https://doi.org/10.5281/zenodo.25189608" class="uri">https://doi.org/10.5281/zenodo.25189608</a> <a href="https://pgmj.github.io/rasch_book/chapters/ttest-protocol-exact-null.html" class="uri">https://pgmj.github.io/rasch_book/chapters/ttest-protocol-exact-null.html</a></p>
+<p><strong>Status:</strong> complete<br> <strong>Computed with:</strong> easyRasch2 1.5.0, R 4.6.2<br> <strong>Slides:</strong> <a href="../slides/rasch-exact-null.html" target="_blank">An exact null for two Rasch protocols</a><br> <strong>Cite as:</strong> Johansson, M. (2026). An exact null for the PCA/t-test unidimensionality protocol. In <em>Rasch Measurement Explorations</em> (last modified December 25, 2026). <a href="https://doi.org/10.5281/zenodo.25189608" class="uri">https://doi.org/10.5281/zenodo.25189608</a> <a href="https://pgmj.github.io/rasch_book/chapters/ttest-protocol-exact-null.html" class="uri">https://pgmj.github.io/rasch_book/chapters/ttest-protocol-exact-null.html</a></p>
 </div>
 </div>
 <div class="callout callout-style-simple callout-tip no-icon callout-titled">
@@ -601,11 +615,11 @@ window.Quarto = {
 <h2 data-number="5.2" class="anchored" data-anchor-id="sec-tt-statistic"><span class="header-section-number">5.2</span> The statistic is the change index with subtests in place of occasions</h2>
 <p>The protocol computes</p>
 <p><span class="math display">\[t = \frac{\hat\theta_A - \hat\theta_B}{\sqrt{SE(\hat\theta_A)^2 + SE(\hat\theta_B)^2}}\]</span></p>
-<p>which is the Rasch change index of the <a href="../chapters/rci-exact-null.html">RCI chapter</a> with item subtests in place of occasions. All three features documented there (<a href="rci-exact-null.html#sec-rci-mechanisms" class="quarto-xref"><span>Section 8.2</span></a>) carry over, and because each subtest is short the first two are strong.</p>
+<p>which is the Rasch change index of the <a href="../chapters/rci-exact-null.html">RCI chapter</a> with item subtests in place of occasions. All three features documented there (<a href="rci-exact-null.html#sec-rci-mechanisms" class="quarto-xref"><span>Section 9.2</span></a>) carry over, and because each subtest is short the first two are strong.</p>
 <p><strong>Overstated standard errors.</strong> Away from the centre of each subtest, <span class="math inline">\(SE(\hat\theta_A)\)</span> and <span class="math inline">\(SE(\hat\theta_B)\)</span> overstate how much the estimates vary, so the statistic has a null SD below 1. For twelve items with four response categories split into alternating halves, the SD is 0.89.</p>
 <p><strong>Self-normalisation.</strong> <span class="math inline">\(SE(\hat\theta_A)\)</span> and <span class="math inline">\(SE(\hat\theta_B)\)</span> are deterministic functions of the realised subtest scores, so the denominator is not independent of the numerator and the tails are damped beyond the difference in scale. This matters more here than for change, because the subtests are short and need not be parallel. For the same twelve items split into the six easiest and six hardest, the null SD is again 0.89, but the critical value is 1.465, and rescaled to unit SD it would still only be 1.65. The “t” label is a misnomer for the same reason: a t denominator is independent of its numerator, which is the one property this denominator does not have.</p>
 <p><strong>Discreteness.</strong> With complete data each subtest score is sufficient, so <span class="math inline">\(\hat\theta_A\)</span> and <span class="math inline">\(\hat\theta_B\)</span> take only as many values as there are subtest scores and the null is a distribution over <span class="math inline">\((k_A+1) \times (k_B+1)\)</span> cells.</p>
-<p>Conditional independence, which is what makes the enumeration possible, also carries over, but it has a different standing in the two settings. In the change case it is an auxiliary assumption. The null there is that <span class="math inline">\(\theta\)</span> did not move, and carry-over between two administrations of the same items can be present while <span class="math inline">\(\theta\)</span> is fixed, so separate administration does not deliver conditional independence on its own. <a href="rci-exact-null.html#sec-rci-carryover" class="quarto-xref"><span>Section 8.13</span></a> covers what happens when it fails. Here the item sets are disjoint, so local independence gives <span class="math inline">\(P(r_A, r_B \mid \theta) = P(r_A \mid \theta)\,P(r_B \mid
+<p>Conditional independence, which is what makes the enumeration possible, also carries over, but it has a different standing in the two settings. In the change case it is an auxiliary assumption. The null there is that <span class="math inline">\(\theta\)</span> did not move, and carry-over between two administrations of the same items can be present while <span class="math inline">\(\theta\)</span> is fixed, so separate administration does not deliver conditional independence on its own. <a href="rci-exact-null.html#sec-rci-carryover" class="quarto-xref"><span>Section 9.13</span></a> covers what happens when it fails. Here the item sets are disjoint, so local independence gives <span class="math inline">\(P(r_A, r_B \mid \theta) = P(r_A \mid \theta)\,P(r_B \mid
 \theta)\)</span>, and that statement is the null hypothesis rather than a condition attached to it. A failure is what the protocol exists to detect, so enumerating under it is the right move.</p>
 <p>What the protocol cannot do is say which kind of failure it found. <span class="citation" data-cites="marais2008a">Marais &amp; Andrich (<a href="../references.html#ref-marais2008a" role="doc-biblioref">2008</a>)</span> separate <strong>trait dependence</strong>, where a person parameter beyond <span class="math inline">\(\theta\)</span> enters the responses, from <strong>response dependence</strong>, where the response to one item governs the response to another. Only the first is multidimensionality. Two locally dependent items in the same subtest reduce the information that subtest carries below what the model assumes, so <span class="math inline">\(SE_A\)</span> understates the spread of <span class="math inline">\(\hat\theta_A\)</span> and <span class="math inline">\(|t|\)</span> is inflated, pushing the protocol toward rejection in the same way a second dimension would. That follows from the information rather than from anything measured here. It leaves the size calculations below untouched, since those hold under a null with no dependence of either kind, but it bears on what a rejection supports: that the item set fails local independence, not the stronger claim of multidimensionality that the procedure’s name carries.</p>
 </section>
@@ -708,7 +722,7 @@ window.Quarto = {
 </section>
 <section id="sec-tt-validation" class="level2" data-number="5.4">
 <h2 data-number="5.4" class="anchored" data-anchor-id="sec-tt-validation"><span class="header-section-number">5.4</span> Validation</h2>
-<p>Three anchors, following the discipline of the RCI chapter (<a href="rci-exact-null.html#sec-rci-validation" class="quarto-xref"><span>Section 8.4</span></a>): reproduce an identity to machine precision, and check the fast path against simulation.</p>
+<p>Three anchors, following the discipline of the RCI chapter (<a href="rci-exact-null.html#sec-rci-validation" class="quarto-xref"><span>Section 9.4</span></a>): reproduce an identity to machine precision, and check the fast path against simulation.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -878,8 +892,8 @@ window.Quarto = {
 </table>
 </div>
 </div>
-<p>On 12 to 40 items the true size of the 1.96 rule runs from 1.6% to 3.9%. It never reaches 5%, and at 40 items split 20/20 it is still short by a factor of 1.27. Among the 20-item scales, dichotomous items are the worst, at 1.60%, and a sample two logits off target is nearly as bad at 1.77%. Both findings match the RCI chapter (<a href="rci-exact-null.html#sec-rci-length" class="quarto-xref"><span>Section 8.5</span></a> and <a href="rci-exact-null.html#sec-rci-targeting" class="quarto-xref"><span>Section 8.6</span></a>), where response categories moved the critical value mainly in the step from two to more than two, and where a sample two logits off target lowered the pooled value from 1.725 to 1.551 because a floor-bound sample is located where the standard errors most overstate how much the estimates vary.</p>
-<p>The effective test length here is the subtest, not the scale, which is what makes the protocol worse than the change case rather than equivalent to it. The length table in <a href="rci-exact-null.html#sec-rci-length" class="quarto-xref"><span>Section 8.5</span></a> reads 1.644 at 4 items, 1.725 at 6, 1.815 at 10 and 1.868 at 20, four categories throughout and persons from <span class="math inline">\(N(0, 1.4)\)</span>. A 20-item scale splitting 10/10 is governed by two 10-item instruments.</p>
+<p>On 12 to 40 items the true size of the 1.96 rule runs from 1.6% to 3.9%. It never reaches 5%, and at 40 items split 20/20 it is still short by a factor of 1.27. Among the 20-item scales, dichotomous items are the worst, at 1.60%, and a sample two logits off target is nearly as bad at 1.77%. Both findings match the RCI chapter (<a href="rci-exact-null.html#sec-rci-length" class="quarto-xref"><span>Section 9.5</span></a> and <a href="rci-exact-null.html#sec-rci-targeting" class="quarto-xref"><span>Section 9.6</span></a>), where response categories moved the critical value mainly in the step from two to more than two, and where a sample two logits off target lowered the pooled value from 1.725 to 1.551 because a floor-bound sample is located where the standard errors most overstate how much the estimates vary.</p>
+<p>The effective test length here is the subtest, not the scale, which is what makes the protocol worse than the change case rather than equivalent to it. The length table in <a href="rci-exact-null.html#sec-rci-length" class="quarto-xref"><span>Section 9.5</span></a> reads 1.644 at 4 items, 1.725 at 6, 1.815 at 10 and 1.868 at 20, four categories throughout and persons from <span class="math inline">\(N(0, 1.4)\)</span>. A 20-item scale splitting 10/10 is governed by two 10-item instruments.</p>
 <p>Citing <span class="citation" data-cites="tennant2006">Tennant &amp; Pallant (<a href="../references.html#ref-tennant2006" role="doc-biblioref">2006</a>)</span> and <span class="citation" data-cites="horton2010">Horton &amp; Tennant (<a href="../references.html#ref-horton2010" role="doc-biblioref">2010</a>)</span>, <span class="citation" data-cites="hagell2014">Hagell (<a href="../references.html#ref-hagell2014" role="doc-biblioref">2014</a>)</span> writes that simulations support the protocol, especially when the scale has 12 or more item response thresholds. Neither source went through peer review. <span class="citation" data-cites="tennant2006">Tennant &amp; Pallant (<a href="../references.html#ref-tennant2006" role="doc-biblioref">2006</a>)</span> is a brief note with a single replication per cell, every one of them a 20-item scale, and the journal has since attached an editor’s note to the online version reporting a fault in the random-number generator used for those simulations. The note says nothing about a 12-threshold minimum, and <span class="citation" data-cites="horton2010">Horton &amp; Tennant (<a href="../references.html#ref-horton2010" role="doc-biblioref">2010</a>)</span> is a conference presentation that was never published. Twelve thresholds corresponds to four four-category items, two in each subtest, shorter than any row of the length table. The last row of the table above is that scale: the 1.96 rule has a size of 0.64%, and 52% of respondents cannot be flagged at all (<a href="#sec-tt-unflaggable" class="quarto-xref"><span>Section 5.6</span></a>).</p>
 </section>
 <section id="sec-tt-unflaggable" class="level2" data-number="5.6">
@@ -999,7 +1013,7 @@ Figure&nbsp;5.1: Exact size of the 1.96 rule by total score, under a perfectly u
 </table>
 </div>
 </div>
-<p>Under the change null the two occasions are exchangeable (<a href="rci-exact-null.html#sec-rci-validation" class="quarto-xref"><span>Section 8.4</span></a>), so the difference is symmetric about zero however skewed <span class="math inline">\(\hat\theta\)</span> is, and exchangeability fails only when the occasions differ in missingness. Subtests break exchangeability by construction, because they differ in length, targeting and information. A balanced interleaved split is nearly symmetric, so the change result transfers there. An unbalanced or difficulty-confounded split is not. Splitting off the ten easiest items from the ten hardest gives correct two-sided values of -2.001 and 1.578, so the upper value is stricter than 1.96 while the lower is more lenient. A principal component of residuals often separates items by location as well as by content, which makes that row the relevant one.</p>
+<p>Under the change null the two occasions are exchangeable (<a href="rci-exact-null.html#sec-rci-validation" class="quarto-xref"><span>Section 9.4</span></a>), so the difference is symmetric about zero however skewed <span class="math inline">\(\hat\theta\)</span> is, and exchangeability fails only when the occasions differ in missingness. Subtests break exchangeability by construction, because they differ in length, targeting and information. A balanced interleaved split is nearly symmetric, so the change result transfers there. An unbalanced or difficulty-confounded split is not. Splitting off the ten easiest items from the ten hardest gives correct two-sided values of -2.001 and 1.578, so the upper value is stricter than 1.96 while the lower is more lenient. A principal component of residuals often separates items by location as well as by content, which makes that row the relevant one.</p>
 <p>The last column is <span class="math inline">\(\max_r |E[\hat\theta_A - \hat\theta_B \mid r]|\)</span> under a perfectly unidimensional model. On a 4/16 split it reaches 0.557 logits, purely from the difference in WLE bias between a four-item and a sixteen-item subtest. That is model-implied signal with no multidimensionality behind it. Reporting quantity and units at every surface, as the RCI chapter insists, matters here: the gap is in logits, the t is unitless, and only the second is being compared with 1.96.</p>
 </section>
 <section id="sec-tt-count" class="level2" data-number="5.8">
@@ -1316,7 +1330,7 @@ Figure&nbsp;5.2: Exact null distribution of the observed proportion of significa
 <section id="sec-tt-prespecified" class="level2" data-number="5.11">
 <h2 data-number="5.11" class="anchored" data-anchor-id="sec-tt-prespecified"><span class="header-section-number">5.11</span> Calibrated tests of a split specified in advance</h2>
 <p>Tests of a fixed split with a calibrated reference already exist, at both levels the protocol works on.</p>
-<p><strong>For each respondent.</strong> <span class="citation" data-cites="klauer1991">Klauer (<a href="../references.html#ref-klauer1991" role="doc-biblioref">1991</a>)</span> gave an exact test, conditional on the total score, of whether a respondent’s location differs between two subsets of a dichotomous test, and <span class="citation" data-cites="fischer2003">Fischer (<a href="../references.html#ref-fischer2003" role="doc-biblioref">2003</a>)</span> extended the construction to the partial credit model, with identical, overlapping or disjoint item sets. With item subsets taking the place of occasions it is the test of <a href="rci-exact-null.html#sec-rci-conditional" class="quarto-xref"><span>Section 8.8</span></a>, and it rests on the sufficiency argument of <a href="#sec-tt-conditioning" class="quarto-xref"><span>Section 5.3</span></a>. Instead of a location estimate and a standard error for each subset, it uses the conditional distribution of the subset score given the total directly, so neither overstated standard errors nor self-normalisation enter.</p>
+<p><strong>For each respondent.</strong> <span class="citation" data-cites="klauer1991">Klauer (<a href="../references.html#ref-klauer1991" role="doc-biblioref">1991</a>)</span> gave an exact test, conditional on the total score, of whether a respondent’s location differs between two subsets of a dichotomous test, and <span class="citation" data-cites="fischer2003">Fischer (<a href="../references.html#ref-fischer2003" role="doc-biblioref">2003</a>)</span> extended the construction to the partial credit model, with identical, overlapping or disjoint item sets. With item subsets taking the place of occasions it is the test of <a href="rci-exact-null.html#sec-rci-conditional" class="quarto-xref"><span>Section 9.8</span></a>, and it rests on the sufficiency argument of <a href="#sec-tt-conditioning" class="quarto-xref"><span>Section 5.3</span></a>. Instead of a location estimate and a standard error for each subset, it uses the conditional distribution of the subset score given the total directly, so neither overstated standard errors nor self-normalisation enter.</p>
 <p><strong>For the sample.</strong> Where exact individual tests have been combined, it has not been done by counting how many are significant and setting the count against a nominal proportion. Of that kind of count, <span class="citation" data-cites="gittler2011">Gittler &amp; Fischer (<a href="../references.html#ref-gittler2011" role="doc-biblioref">2011</a>)</span> write that it “rests mainly on intuition” (p.&nbsp;57). They instead draw their conclusions from one test that pools the individual p-values, and <span class="citation" data-cites="klauer1991">Klauer (<a href="../references.html#ref-klauer1991" role="doc-biblioref">1991</a>)</span> likewise pooled the respondents’ p-values into one test for the whole group. The Martin-Löf test addresses the partition at the sample level directly. It sets the conditional likelihood of the data under a single dimension against the conditional likelihood when each subset has its own dimension. <span class="citation" data-cites="christensen2002">Christensen et al. (<a href="../references.html#ref-christensen2002" role="doc-biblioref">2002</a>)</span> generalised it to polytomous items and to more than two subsets. At realistic sample sizes its asymptotic chi-square approximation rejects too rarely, losing power, and Monte Carlo p-values avoid the problem <span class="citation" data-cites="christensen2007">(<a href="../references.html#ref-christensen2007" role="doc-biblioref">Christensen &amp; Kreiner, 2007</a>)</span>. In easyRasch2, <code>RMdimMartinLof()</code> takes the partition as an argument and computes p-values from a parametric bootstrap under the unidimensional model.</p>
 <p>Both assume that the partition was fixed before anyone looked at the data. <span class="citation" data-cites="christensen2002">Christensen et al. (<a href="../references.html#ref-christensen2002" role="doc-biblioref">2002</a>)</span> warn against using their test for “routine screening” and describe it as “intended to test a few a priori hypotheses” (p.&nbsp;573), and <span class="citation" data-cites="christensen2007">Christensen &amp; Kreiner (<a href="../references.html#ref-christensen2007" role="doc-biblioref">2007</a>)</span> repeat that it “requires specification of hypotheses in advance” (p.&nbsp;28). The PCA/t-test protocol reverses that order: the residuals of a data set pick the split, and the same data set is then used to test it. A split that rests on content, such as the subscales a scale was designed with or a facet suggested by earlier studies, can be tested with either of the tests above. A split suggested by the residuals is a hypothesis for new data.</p>
 </section>
@@ -1325,12 +1339,12 @@ Figure&nbsp;5.2: Exact null distribution of the observed proportion of significa
 <p>Everything in the size and count sections conditions on a fixed, known split. The protocol chooses the split by principal component analysis of residuals, taking loadings above +0.3 and below -0.3, a cutoff whose rationale <span class="citation" data-cites="hagell2014">Hagell (<a href="../references.html#ref-hagell2014" role="doc-biblioref">2014</a>)</span> already calls unclear. Items loading between the two cutoffs are left out of both subtests, so what gets tested is a pair of subsets built from only part of the scale. Choosing the split is also a selection step, and the null conditional on a data-chosen contrast is not the null for a fixed one. The enumeration therefore understates the size of the protocol as practised.</p>
 <p>The two errors run in opposite directions. Referring to 1.96, together with the respondents who cannot be flagged at all, pushes the realised proportion below 5% and makes the protocol too lenient. Selecting the most discrepant contrast pushes it up and makes the protocol too strict. Which dominates depends on item count, response categories, targeting and how unbalanced the split is, and nothing here settles it.</p>
 <p>The sources cited for the protocol do not settle it either. <span class="citation" data-cites="smith2002">Smith (<a href="../references.html#ref-smith2002" role="doc-biblioref">2002</a>)</span> did not simulate the person-level test. His simulation study covered item fit and the principal component analysis of residuals, and the t-test appears only in the real-data example. <span class="citation" data-cites="tennant2006">Tennant &amp; Pallant (<a href="../references.html#ref-tennant2006" role="doc-biblioref">2006</a>)</span> simulated one unidimensional data set of 20 items and 400 respondents, with a data-chosen split, and found 7.0% significant tests, a result the editor’s note on the random-number generator now places in doubt. One data set cannot show whether the two errors cancel, and a cancellation would not be stable across the cells of the first table.</p>
-<p>Settling it needs a parametric bootstrap of the whole pipeline: generate under the fitted unidimensional model, run the PCA, take the split, run the t-tests, count. That is the same shape as <code>RMdimResidualPCACutoff()</code> and the infit and Q3 cutoff work, and the exact component above would serve as its reference, which removes most of the noise from the comparison the way the exact RCI null did for the change study.</p>
+<p>Settling it needs a parametric bootstrap of the whole pipeline: generate under the fitted unidimensional model, run the PCA, take the split, run the t-tests, count. That is the same shape as <code>RMdimResidualPCACutoff()</code> and the infit and <span class="math inline">\(Q_3\)</span> cutoff work, and the exact component above would serve as its reference, which removes most of the noise from the comparison the way the exact RCI null did for the change study.</p>
 </section>
 <section id="sec-tt-scope" class="level2" data-number="5.13">
 <h2 data-number="5.13" class="anchored" data-anchor-id="sec-tt-scope"><span class="header-section-number">5.13</span> Scope and limits</h2>
 <ul>
-<li><strong>Complete data only.</strong> Missing responses break sufficiency of a single subtest score, so the enumeration would have to run per missingness pattern, as it does for the change index (see <a href="rci-exact-null.html#sec-rci-scope" class="quarto-xref"><span>Section 8.14</span></a>).</li>
+<li><strong>Complete data only.</strong> Missing responses break sufficiency of a single subtest score, so the enumeration would have to run per missingness pattern, as it does for the change index (see <a href="rci-exact-null.html#sec-rci-scope" class="quarto-xref"><span>Section 9.14</span></a>).</li>
 <li><strong>Fixed split.</strong> See <a href="#sec-tt-split" class="quarto-xref"><span>Section 5.12</span></a>.</li>
 <li><strong>WLE with CML-style thresholds.</strong> RUMM2030’s person estimator may differ. It would move the centering column more than the size column, since dropping extremes barely changed the latter.</li>
 <li><strong>The latent density enters only through the weighting.</strong> The per-score sizes are free of it. Only the sample means and the count distributions depend on the assumed <span class="math inline">\(N(\mu, \sigma)\)</span>.</li>
@@ -1968,8 +1982,8 @@ Tennant, A., &amp; Pallant, J. (2006). Unidimensionality matters. <em>Rasch Meas
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="../chapters/dif-anchor-tests.html" class="pagination-link" aria-label="Anchored DIF tests for two groups">
-        <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Anchored DIF tests for two groups</span></span> <i class="bi bi-arrow-right-short"></i>
+      <a href="../chapters/fit-ld-null.html" class="pagination-link" aria-label="Item fit and local dependence under the Rasch model">
+        <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Item fit and local dependence under the Rasch model</span></span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
@@ -1978,7 +1992,7 @@ Tennant, A., &amp; Pallant, J. (2006). Unidimensionality matters. <em>Rasch Meas
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Why the person-level t-test is not a 5% test, and what that does to the binomial step"</span></span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "Magnus Johansson"</span></span>
 <span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> 2026-10-04</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="an">date-modified:</span><span class="co"> 2026-12-14</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="an">date-modified:</span><span class="co"> 2026-12-25</span></span>
 <span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="in">```{r setup}</span></span>
@@ -2632,7 +2646,7 @@ Tennant, A., &amp; Pallant, J. (2006). Unidimensionality matters. <em>Rasch Meas
 <span id="cb9-661"><a href="#cb9-661" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-662"><a href="#cb9-662" aria-hidden="true" tabindex="-1"></a>Settling it needs a parametric bootstrap of the whole pipeline: generate under</span>
 <span id="cb9-663"><a href="#cb9-663" aria-hidden="true" tabindex="-1"></a>the fitted unidimensional model, run the PCA, take the split, run the t-tests,</span>
-<span id="cb9-664"><a href="#cb9-664" aria-hidden="true" tabindex="-1"></a>count. That is the same shape as <span class="in">`RMdimResidualPCACutoff()`</span> and the infit and Q3</span>
+<span id="cb9-664"><a href="#cb9-664" aria-hidden="true" tabindex="-1"></a>count. That is the same shape as <span class="in">`RMdimResidualPCACutoff()`</span> and the infit and $Q_3$</span>
 <span id="cb9-665"><a href="#cb9-665" aria-hidden="true" tabindex="-1"></a>cutoff work, and the exact component above would serve as its reference, which</span>
 <span id="cb9-666"><a href="#cb9-666" aria-hidden="true" tabindex="-1"></a>removes most of the noise from the comparison the way the exact RCI null did for</span>
 <span id="cb9-667"><a href="#cb9-667" aria-hidden="true" tabindex="-1"></a>the change study.</span>
