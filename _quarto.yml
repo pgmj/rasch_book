@@ -42,7 +42,9 @@ book:
     - part: "Dimensionality"
       chapters:
         - chapters/ttest-protocol-exact-null.qmd
-    # - part: "Local dependence"
+    - part: "Local dependence"
+      chapters:
+        - chapters/fit-ld-null.qmd
     - part: "Differential item functioning"
       chapters:
         - chapters/dif-anchor-tests.qmd

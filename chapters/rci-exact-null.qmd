@@ -3,7 +3,7 @@ title: "An exact null for the Rasch change index"
 subtitle: "Why the RCI critical value is not 1.96, how to compute it without simulating, and whose error rate it controls"
 author: "Magnus Johansson"
 date: 2026-10-04
-date-modified: 2026-12-14
+date-modified: 2026-12-25
 ---
 
 ```{r setup}
@@ -87,7 +87,7 @@ the respondent's total score over both occasions, keep the rate near or below
 5% at every location, and `RMpersonChange()` uses per-respondent
 critical values by default. Carry-over between occasions lowers the error rate
 and power and makes estimated change depend on baseline location, and it can
-be detected with a Q3 screen of the two occasions side by side. A flagged
+be detected with a $Q_3$ screen of the two occasions side by side. A flagged
 change shows change beyond measurement error, not an individual treatment
 effect.
 :::
@@ -777,7 +777,7 @@ reflects the diagnostics available at the time rather than a limit of the data.
 
 Two details decide whether this works in practice. **The statistic has to be
 centred on the cross-occasion pairs**, not Yen-corrected against every pair.
-Subtracting the mean of all off-diagonal $Q3$ mixes within-occasion pairs into
+Subtracting the mean of all off-diagonal $Q_3$ mixes within-occasion pairs into
 the reference and costs power: at $d = 0.5$ the two centrings detect in 96% and
 100% of replications respectively, and the gap widens when real change is also
 present.
@@ -853,7 +853,7 @@ Run from the book root. Saved results are in `results/rci/`.
 - `scripts/rci/conditional_total_null.R`: the check that the conditional null
   is free of $\theta$.
 - `scripts/rci/carryover_dependence.R`: the carry-over generator, its check
-  against Marais's Table 4, and the Q3 screen.
+  against Marais's Table 4, and the $Q_3$ screen.
 
 The exact computation in the `exact-fns` chunk above is self-contained and
 needs only `easyRasch2:::.pcm_cat_probs()`, `:::.theta_wle()` and
@@ -1017,7 +1017,7 @@ kable(data.frame(Scale = cy$items, d = cy$d, `Null SD` = f3(cy$sd),
 | 0.5 | 3.3 | 100% |
 | 1.0 | 14.2 | 100% |
 
-: Racked Q3 screen for carry-over: twenty items with four categories, $n = 500$, 25 replications per cell, same-item pairs centred on the other cross-occasion pairs and compared with the simulated `RMlocdepQ3Cutoff()`. {#tbl-rci-q3}
+: Racked $Q_3$ screen for carry-over: twenty items with four categories, $n = 500$, 25 replications per cell, same-item pairs centred on the other cross-occasion pairs and compared with the simulated `RMlocdepQ3Cutoff()`. {#tbl-rci-q3}
 
 | scenario | same-item | other cross-occasion | contrast | within-occasion |
 |---|---|---|---|---|
@@ -1028,7 +1028,7 @@ kable(data.frame(Scale = cy$items, d = cy$d, `Null SD` = f3(cy$sd),
 | carry-over d = 1.0 | 0.274 | -0.008 | 0.281 | -0.007 |
 | both, d = 1 and SD 0.6 | 0.224 | -0.032 | 0.255 | 0.020 |
 
-: Mean Q3 by block of the racked data under carry-over and under true change that varies between respondents. Contrast is same-item minus other cross-occasion. {#tbl-rci-q3-signatures}
+: Mean $Q_3$ by block of the racked data under carry-over and under true change that varies between respondents. Contrast is same-item minus other cross-occasion. {#tbl-rci-q3-signatures}
 
 ## Revision history {.unnumbered}
 

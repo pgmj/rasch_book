@@ -1,0 +1,574 @@
+---
+title: "Item fit and local dependence under the Rasch model"
+subtitle: "The joint null of item fit and local dependence statistics, and a bootstrap test of their association"
+author: "Magnus Johansson"
+date: 2026-12-19
+---
+
+```{r common}
+#| include: false
+source("_common.R")
+```
+
+::: {.callout-note appearance="simple" icon=false}
+## About this chapter
+
+**Status:** complete<br>
+**Computed with:** `r computed_with(c("easyRasch2", "iarm", "psychotools"))`<br>
+**Cite as:** Johansson, M. (2026). Item fit and local dependence under the
+Rasch model. In *Rasch Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
+<https://pgmj.github.io/rasch_book/chapters/fit-ld-null.html>
+:::
+
+```{r setup}
+#| include: false
+suppressMessages({
+  library(dplyr)
+  library(tidyr)
+  library(ggplot2)
+})
+
+s1 <- readRDS("results/fit-ld-null/study1_summary.rds")
+s2 <- readRDS("results/fit-ld-null/study2_summary.rds")
+
+# Design constants, as in scripts/fit-ld-null/study2_calibration.R
+S2_REPS <- 500
+S2_B    <- 500
+ALPHA   <- s2$alpha
+
+# number formatting for inline results
+f2  <- function(x) formatC(x, format = "f", digits = 2)
+f3  <- function(x) formatC(x, format = "f", digits = 3)
+p1  <- function(x) paste0(formatC(x, format = "f", digits = 1), "%")
+rng <- function(x, f = f2) paste(f(min(x)), "to", f(max(x)))
+
+stat_labels <- c(
+  infit_q3     = "Infit × max Q3",
+  infit_q3_c   = "Infit × max Q3, centred",
+  infit_pg     = "Infit × max PG",
+  infit_pg_c   = "Infit × max PG, centred",
+  infit_meanq3 = "Infit × mean Q3",
+  rs_q3        = "Restscore × max Q3",
+  rs_q3_c      = "Restscore × max Q3, centred",
+  rs_pg        = "Restscore × max PG",
+  rs_pg_c      = "Restscore × max PG, centred"
+)
+# Q3 with a subscript: LaTeX for tables, plotmath for figures
+tbl_labels <- setNames(gsub("Q3", "$Q_3$", stat_labels, fixed = TRUE),
+                       names(stat_labels))
+q3_expr <- function(x) {
+  parse(text = paste0('paste("', gsub("Q3", '", Q[3], "', x, fixed = TRUE),
+                      '")'))
+}
+targ_label <- function(mu) factor(ifelse(mu == 0, "Targeted (mean 0)",
+                                         "Mistargeted (mean 1.5)"),
+                                  levels = c("Targeted (mean 0)",
+                                             "Mistargeted (mean 1.5)"))
+
+# ---- Study 1 quantities used in the text ----
+r1 <- s1$rho_summary
+m1 <- function(st, k = NULL, n = NULL, mu = NULL) {
+  d <- r1[r1$stat == st, ]
+  if (!is.null(k))  d <- d[d$k %in% k, ]
+  if (!is.null(n))  d <- d[d$n %in% n, ]
+  if (!is.null(mu)) d <- d[d$mu %in% mu, ]
+  d$mean
+}
+infit_stats <- c("infit_q3", "infit_pg", "infit_meanq3", "infit_q3_c",
+                 "infit_pg_c")
+max_mcse1 <- max(r1$mcse)
+all_neg_infit <- all(r1$mean[r1$stat %in% infit_stats] < 0)
+all_pos_rs <- all(r1$mean[grepl("^rs_", r1$stat)] > 0)
+pctneg_q3 <- r1$pct_negative[r1$stat == "infit_q3"]
+sd_q3_k5 <- r1$sd[r1$stat == "infit_q3" & r1$k == 5]
+sd_q3_k20 <- r1$sd[r1$stat == "infit_q3" & r1$k == 20]
+pg_more <- sum(m1("infit_pg") < m1("infit_q3"))   # same cell order
+cells1 <- s1$cells
+lost1 <- cells1[cells1$failures > 0, ]
+n_change <- function(st) max(abs(m1(st, n = 800) - m1(st, n = 300)))
+mu_change <- function(st) max(abs(m1(st, mu = 1.5) - m1(st, mu = 0)))
+asym <- s1$asymmetry
+rho_k5 <- s1$rho[s1$rho$stat == "infit_q3" & s1$rho$k == 5, ]
+distinct_k5 <- tapply(round(rho_k5$rho, 8), rho_k5$id,
+                      function(x) length(unique(x)))
+
+# ---- Study 2 quantities used in the text ----
+r2 <- s2$rates
+mcse5 <- 100 * sqrt(0.05 * 0.95 / S2_REPS)
+undef2 <- r2 |> distinct(id, k, mu, reps) |> mutate(lost = S2_REPS - reps)
+lost2 <- undef2[undef2$lost > 0, ]
+B_min <- min(s2$pvalues$B)
+stopifnot(nrow(lost2) == 1)   # the text describes one cell with lost datasets
+n_out_num <- sum(r2$mid_two_pct < 5 - 1.96 * mcse5 |
+                 r2$mid_two_pct > 5 + 1.96 * mcse5)
+n_out2 <- if (n_out_num == 0) "None" else as.character(n_out_num)
+one_sided <- c(r2$mid_lower_pct, r2$mid_upper_pct)
+one_below <- sum(one_sided < 5 - 1.96 * mcse5)
+one_above <- sum(one_sided > 5 + 1.96 * mcse5)
+# bootstrap means against the Study 1 null in the same cells
+s12 <- merge(r2[, c("id", "stat", "mean_rho_obs", "mean_rho_boot")],
+             r1[, c("id", "stat", "mean")])
+stopifnot(nrow(s12) == nrow(r2))
+```
+
+::: {.callout-tip appearance="simple" icon=false}
+## Summary
+
+When the data fit the Rasch model, an item's infit and its largest local
+dependence statistic are associated within a dataset. Across items, the Spearman
+correlation of infit with the item's largest residual correlation ($Q_3$) averages
+`r rng(m1("infit_q3"))` over the cells studied, and with its largest partial
+gamma `r rng(m1("infit_pg"))`. Items that overfit by chance tend to have larger
+local dependence statistics. This is the pattern one would take as evidence that
+overfit reflects local dependence, so a real-data association has to be
+compared with this null and not with zero. The association is strongest with
+five items and weakens as the number of items grows. It does not disappear at
+the larger sample size (n = 800). A joint parametric bootstrap, which computes
+every statistic on the same simulated datasets, gives a test of the association
+for one dataset. With five and
+ten items and n = 800, its two-sided rejection rate at α = .05 is
+`r rng(r2$mid_two_pct, p1)` with mid-P p-values. Ordinary p-values reject
+`r rng(r2$ord_two_pct[r2$k == 5], p1)` with five items, because the
+correlation over five items takes a limited number of values and ties are
+frequent.
+:::
+
+## Purpose {#sec-fl-purpose}
+
+Item overfit in a Rasch analysis has two common readings. It may be an item
+that discriminates more than the others, or it may be an item in a locally
+dependent pair, whose shared variance makes its responses more predictable than
+the model expects. One way to compare the readings in real data is to ask
+whether, across the items of a scale, the items that overfit most are also the
+items with the strongest local dependence. That question has to be answered
+against the association the two kinds of statistics show when the model holds,
+because both are computed from the same responses.
+
+There is a reason to expect a null association for residual correlations.
+Yen [-@yen1984], citing Kingston and Dorans (1982), noted that correlations
+involving item scores tend to be slightly negative because each item is part of
+the total, and that $Q_3$ may behave the same way. Christensen et al. [-@christensen2017] describe the
+negative mean of $Q_3$ under the null and recommend reading residual correlations
+against the average residual correlation of the dataset. The same constraint
+also links $Q_3$ to item fit. With maximum likelihood person estimates, each
+person's raw residuals sum to zero over the items, so for each item the sum of
+its residual covariances with the other items is minus its own residual
+variance. Standardised residuals with weighted likelihood estimates, which
+$Q_3$ uses here, satisfy this only approximately. An item that overfits by chance
+has a smaller residual variance, so its residual correlations with the other
+items are less negative and its largest $Q_3$ tends to be higher. The argument
+predicts a negative correlation between infit and $Q_3$ across items, strongest
+for the item's mean $Q_3$ and also present for its maximum. Partial gamma
+[@kreiner2004] conditions on the rest score instead of on a person estimate,
+and was expected to be less affected.
+
+Study 1 estimates the null association. Study 2 checks whether a joint
+parametric bootstrap gives a calibrated test of the association for a single
+dataset.
+
+## Statistics {#sec-fl-statistics}
+
+Every statistic is computed as easyRasch2 computes it.
+
+- **Infit** for each item, from `iarm::out_infit()` on a partial credit model
+  fitted by conditional maximum likelihood (CML) with `psychotools::pcmodel()`,
+  as in `RMitemInfit()`. Low values indicate overfit.
+- **Item-restscore**, the observed minus the expected Goodman-Kruskal gamma for
+  the item and its rest score [@kreiner2011], from `iarm::item_restscore()` on
+  the same model, as in `RMitemRestscore()`. High values indicate overfit.
+- **$Q_3$**, the correlation of standardised residuals for each pair of items,
+  with CML item parameters and weighted likelihood person estimates, as in
+  `RMlocdepQ3()`.
+- **Partial gamma** for each pair [@kreiner2004], in both directions (each item
+  conditioned on the rest score without the other), as in `RMlocdepGamma()`.
+  The pair's value is the larger of the two.
+
+For each item, the local dependence statistic is the largest value over the
+pairs that include it (max $Q_3$, max PG). The association in one dataset is the
+Spearman correlation across items between the item fit statistic and the
+item's local dependence statistic. Infit is the primary fit statistic and $Q_3$
+the primary local dependence statistic. Item-restscore and partial gamma are
+sensitivity analyses. High item-restscore values and low infit values both
+indicate overfit, so the item-restscore correlations have the opposite sign for the same pattern.
+
+Two variants address item location. The **centred** correlation subtracts each
+item's and each pair's mean under the null before ranking, which removes
+differences that arise only from where the items are located. The **mean $Q_3$**
+correlation uses each item's mean residual correlation instead of its maximum,
+to show the constraint itself.
+
+## Design {#sec-fl-design}
+
+**Generating model.** Partial credit model with four response categories.
+Item locations are equally spaced on [-1.5, 1.5] logits, and each item's
+thresholds are at its location -0.8, 0 and +0.8. Persons are drawn from
+N(μ, 1), with μ = 0 (targeted) or μ = 1.5 (mistargeted, the person mean at the
+edge of the item range). A dataset in which some category of some item was not
+used was redrawn, up to 20 times, since CML cannot estimate the thresholds of
+an unused category. The simulated datasets of the bootstrap in Study 2 follow
+the same rule.
+
+**Study 1, the null.** `r nrow(cells1)` cells: number of items k (5, 10, 20) ×
+sample size n (300, 800) × targeting (μ = 0, 1.5). 2000 replications per
+cell, each a dataset from the model, with every statistic in
+@sec-fl-statistics kept for every item and pair. The largest Monte Carlo SE of
+a mean correlation is `r f3(max_mcse1)` [@morris2019].
+
+**Study 2, the test.** 4 cells: k (5, 10) × n = 800 × targeting (μ = 0, 1.5).
+`r S2_REPS` replications per cell. Each replication draws one dataset from the
+model and computes the observed correlations. It then fits the model to that
+dataset and simulates `r S2_B` datasets (the `iterations` argument) from the
+estimated thresholds and a resample of the dataset's own person estimates, as
+the easyRasch2 cutoff functions do. Every statistic is computed on each
+simulated dataset, so the bootstrap gives the joint null distribution of all of
+them. The
+centred correlations use the bootstrap means of each item and pair. The
+observed correlation is referred to the bootstrap correlations.
+
+**p-values.** With B simulated datasets of which #less, #tied and #greater have
+a correlation below, equal to and above the observed one, the ordinary
+lower-tail p-value is (1 + #less + #tied) / (B + 1). The mid-P value
+[@agresti2001; @agresti2007] counts tied values as half. The observed value is
+one of the B + 1 values, tied with itself, so it also counts as half:
+
+$$
+p_{\text{lower}}^{\text{mid}} = \frac{\#\text{less} + (\#\text{tied} + 1)/2}{B + 1},
+$$
+
+and the upper tail is symmetric. The two one-sided mid-P values sum to 1, while
+the ordinary ones sum to more than 1 by the share of tied values. This Monte
+Carlo form is ours. The cited papers define the mid-P value for exact
+distributions. The two-sided p-value is twice the smaller one-sided value,
+capped at 1. Rejection rates are reported at α = `r sub("^0", "", ALPHA)` in %,
+with Monte Carlo SEs in percentage points.
+
+## Study 1: the null association {#sec-fl-study1}
+
+```{r}
+#| label: fig-fl-null
+#| fig-width: 8
+#| fig-height: 6.5
+#| fig-cap: "Mean within-dataset Spearman correlation between infit and the
+#|   item's local dependence statistic when the data fit the model, by number
+#|   of items, sample size and targeting. 2000 replications per point. The
+#|   Monte Carlo SEs are smaller than the points. The dotted line is zero."
+#| fig-alt: "Two by two panels, rows for n = 300 and n = 800 and columns for
+#|   targeted and mistargeted samples, with the number of items (5, 10, 20) on
+#|   the x axis and the mean correlation on the y axis. All four series are
+#|   below zero in every panel. The max partial gamma and centred max Q3
+#|   series start near -0.3 at five items and rise towards -0.1 at twenty
+#|   items. The uncentred max Q3 series is closer to zero, more so in the
+#|   mistargeted panels. The mean Q3 series does not rise with more items. In
+#|   the targeted panels it falls to between -0.28 and -0.43 and is the lowest
+#|   series at ten and twenty items. In the mistargeted panels it lies
+#|   between -0.06 and -0.18."
+fig1_stats <- c("infit_q3", "infit_q3_c", "infit_pg", "infit_meanq3")
+pal_fig1 <- setNames(c("#0072B2", "#D55E00", "#009E73", "#56B4E9"),
+                     stat_labels[fig1_stats])
+d1 <- r1 |>
+  filter(stat %in% fig1_stats) |>
+  mutate(Statistic = factor(stat_labels[stat], levels = names(pal_fig1)),
+         targeting = targ_label(mu),
+         sample = factor(paste("n =", n), levels = c("n = 300", "n = 800")))
+ggplot(d1, aes(k, mean, colour = Statistic, shape = Statistic,
+               linetype = Statistic)) +
+  geom_hline(yintercept = 0, linetype = "dotted", colour = "grey50") +
+  geom_line() +
+  geom_point(size = 2.5) +
+  facet_grid(rows = vars(sample), cols = vars(targeting)) +
+  scale_x_continuous(breaks = c(5, 10, 20)) +
+  scale_colour_manual("Statistic", values = pal_fig1, labels = q3_expr) +
+  scale_shape_manual("Statistic", values = c(16, 17, 15, 1),
+                     labels = q3_expr) +
+  scale_linetype_manual("Statistic", values = c("solid", "42", "13", "1343"),
+                        labels = q3_expr) +
+  labs(x = "Number of items", y = "Mean Spearman correlation") +
+  theme(legend.position = "bottom") +
+  guides(colour = guide_legend(nrow = 2))
+```
+
+The association is negative in every cell for every infit correlation, and
+the item-restscore correlations are `r if (all_pos_rs) "positive in every cell" else "not positive in every cell"`
+(@tbl-fl-study1). Both signs mean the same thing. When the model holds, items
+that overfit by chance tend to have larger local dependence statistics.
+
+- **Number of items.** With $Q_3$, the mean correlation is
+  `r rng(m1("infit_q3", k = 5))` with five items and
+  `r rng(m1("infit_q3", k = 20))` with twenty. With partial gamma it is
+  `r rng(m1("infit_pg", k = 5))` and `r rng(m1("infit_pg", k = 20))`.
+- **Sample size.** Between n = 300 and n = 800, within each combination of
+  items and targeting, the mean correlation changes by at most
+  `r f2(n_change("infit_pg"))` for partial gamma and
+  `r f2(n_change("infit_q3_c"))` for centred $Q_3$. The uncentred $Q_3$ correlation
+  is up to `r f2(n_change("infit_q3"))` closer to zero at n = 800.
+- **Targeting.** Within each combination of items and sample size,
+  mistargeting moves the uncentred $Q_3$ correlation towards zero by up to
+  `r f2(max(m1("infit_q3", mu = 1.5) - m1("infit_q3", mu = 0)))`. The centred
+  $Q_3$ correlation changes by at most
+  `r f2(max(abs(m1("infit_q3_c", mu = 1.5) - m1("infit_q3_c", mu = 0))))`, so
+  mistargeting adds differences between items that are unrelated to the
+  association and that bring the uncentred correlation closer to zero. The partial gamma correlation changes by up to
+  `r f2(mu_change("infit_pg"))`, and by up to `r f2(mu_change("infit_pg_c"))`
+  after centring, so for partial gamma the effect of targeting is not a
+  difference in item location that centring removes.
+- **Partial gamma.** The prediction that partial gamma would be less affected
+  than $Q_3$ does not hold. Its correlations are more negative than the
+  uncentred $Q_3$ correlations in `r pg_more` of the `r nrow(cells1)` cells.
+  With five items they are less negative than the centred $Q_3$ correlations, by
+  up to `r f2(max(m1("infit_pg", k = 5) - m1("infit_q3_c", k = 5)))`. With
+  twenty items the two differ by at most
+  `r f2(max(abs(m1("infit_pg", k = 20) - m1("infit_q3_c", k = 20))))`.
+- **Mean $Q_3$.** Unlike the maximum, the correlation with the item's mean $Q_3$
+  does not weaken with more items. In the targeted cells it goes from
+  `r rng(m1("infit_meanq3", k = 5, mu = 0))` with five items to
+  `r rng(m1("infit_meanq3", k = 20, mu = 0))` with twenty, the most negative
+  of all the correlations with ten and twenty items. This fits the
+  residual-sum argument in @sec-fl-purpose, which acts on the sum of an
+  item's residual covariances. Like the uncentred max $Q_3$, it is closer to zero
+  under mistargeting and at n = 800, by up to `r f2(mu_change("infit_meanq3"))`
+  and `r f2(n_change("infit_meanq3"))`.
+
+```{r}
+#| label: fig-fl-spread
+#| fig-width: 8
+#| fig-height: 5
+#| fig-cap: "Distribution over replications of the Spearman correlation between
+#|   infit and max $Q_3$ in single datasets, n = 800, targeted. The solid line is
+#|   the mean, the dotted line zero."
+#| fig-alt: "Three histograms stacked by number of items. With five items the
+#|   bars are uneven in height and spread over almost the whole range from -1
+#|   to 1. With ten and twenty items the distributions are
+#|   smoother and narrower, centred slightly below zero."
+d2 <- s1$rho |>
+  filter(stat == "infit_q3", n == 800, mu == 0) |>
+  mutate(items = factor(paste(k, "items"), levels = paste(c(5, 10, 20), "items")))
+mean2 <- d2 |> group_by(items) |> summarise(m = mean(rho, na.rm = TRUE))
+ggplot(d2, aes(rho)) +
+  geom_histogram(binwidth = 0.05, boundary = 0, fill = "grey60",
+                 colour = "white") +
+  geom_vline(xintercept = 0, linetype = "dotted", colour = "grey30") +
+  geom_vline(data = mean2, aes(xintercept = m)) +
+  facet_wrap(vars(items), ncol = 1, scales = "free_y") +
+  labs(x = q3_expr("Spearman correlation, infit × max Q3"), y = "Replications")
+```
+
+In single datasets the correlation varies widely (@fig-fl-spread). Its SD
+across replications is `r rng(sd_q3_k5)` with five items and
+`r rng(sd_q3_k20)` with twenty, and it is negative in
+`r rng(pctneg_q3, function(x) paste0(round(x), "%"))` of replications. With
+five items the Spearman correlation takes a limited number of values
+(`r rng(distinct_k5, round)` distinct values per cell), which is the source of
+the ties in Study 2. One dataset's correlation therefore says little
+by itself. The test in Study 2 compares it with the distribution that dataset's
+own model implies.
+
+**Partial gamma direction.** The two directions of a pair's partial gamma
+agree on average. The mean difference between them is at most
+`r f3(max(abs(asym$mean_diff)))` in absolute value for any pair in any cell,
+and the SD of the difference is `r rng(asym$sd_diff, f3)` (@tbl-fl-asym). Under
+the null, a difference between the two directions of this size arises by
+chance.
+
+**Datasets redrawn.** In the targeted cells no dataset was redrawn. In the
+mistargeted cells with n = 300, the mean number of draws needed to observe
+every category was `r rng(cells1$mean_attempts[cells1$n == 300 & cells1$mu == 1.5])`,
+and `r sum(lost1$failures)` replications with `r lost1$k[1]` items had an
+unused category after 20 draws. With n = 800 the mean number of draws was
+`r rng(cells1$mean_attempts[cells1$n == 800 & cells1$mu == 1.5])`. The results
+for the mistargeted cells describe datasets in which every category is used.
+
+## Study 2: a test for one dataset {#sec-fl-study2}
+
+```{r}
+#| label: fig-fl-test
+#| fig-width: 8
+#| fig-height: 7
+#| fig-cap: "Two-sided rejection rate at α = .05 of the bootstrap test of the
+#|   fit-LD association when the data fit the model, with mid-P and ordinary
+#|   p-values. 500 replications per cell, n = 800. The grey band is 5% ±
+#|   1.96 Monte Carlo SEs."
+#| fig-alt: "Four panels, rows for five and ten items and columns for targeted
+#|   and mistargeted samples, each listing the nine correlations on the y axis
+#|   with rejection rates on the x axis. With ten items the mid-P and ordinary
+#|   rates nearly coincide and all fall inside the grey band around 5%. With
+#|   five items 15 of the 18 ordinary rates lie below the band, between
+#|   1.4% and 3.1%, while all mid-P rates are inside it."
+pal_p <- c("Mid-P" = "#0072B2", "Ordinary" = "#D55E00")
+d3 <- r2 |>
+  select(k, mu, stat, mid_two_pct, ord_two_pct) |>
+  pivot_longer(c(mid_two_pct, ord_two_pct), names_to = "p", values_to = "rate") |>
+  mutate(p = factor(ifelse(p == "mid_two_pct", "Mid-P", "Ordinary"),
+                    levels = names(pal_p)),
+         Statistic = factor(stat_labels[stat], levels = rev(stat_labels)),
+         targeting = targ_label(mu),
+         items = factor(paste(k, "items"), levels = c("5 items", "10 items")))
+ggplot(d3, aes(rate, Statistic, colour = p, shape = p)) +
+  annotate("rect", xmin = 5 - 1.96 * mcse5, xmax = 5 + 1.96 * mcse5,
+           ymin = -Inf, ymax = Inf, fill = "grey88") +
+  geom_vline(xintercept = 5, colour = "grey40") +
+  geom_point(size = 2.5) +
+  facet_grid(rows = vars(items), cols = vars(targeting)) +
+  scale_colour_manual("p-value", values = pal_p) +
+  scale_shape_manual("p-value", values = c(16, 17)) +
+  scale_x_continuous(limits = c(0, NA)) +
+  scale_y_discrete(labels = q3_expr) +
+  labs(x = "Rejection rate (%)", y = NULL) +
+  theme(legend.position = "bottom")
+```
+
+With mid-P p-values, the two-sided rejection rate is
+`r rng(r2$mid_two_pct[r2$k == 5], p1)` with five items and
+`r rng(r2$mid_two_pct[r2$k == 10], p1)` with ten (@fig-fl-test). The Monte
+Carlo SE of a 5% rate is `r f2(mcse5)` percentage points, so a rate is expected
+between `r p1(5 - 1.96 * mcse5)` and `r p1(5 + 1.96 * mcse5)` in 95% of
+cells if the test is calibrated. `r n_out2` of the
+`r nrow(r2)` two-sided mid-P rates `r if (n_out_num == 1) "falls" else "fall"` outside that range. The one-sided mid-P rates
+are `r rng(one_sided, p1)` against a nominal 5% (@tbl-fl-study2). Of these
+`r length(one_sided)` rates, `r one_below + one_above` are outside the range, `r one_below` below and
+`r one_above` above, where about `r round(0.05 * length(one_sided))` would be expected
+by chance. The rates within a cell come from the same datasets and
+are not independent.
+
+With ordinary p-values the test rejects less often than its nominal level when
+there are five items: `r rng(r2$ord_two_pct[r2$k == 5], p1)` two-sided, so
+some associations would be missed. The cause is ties. With five items the
+observed correlation equalled `r rng(r2$tie_pct[r2$k == 5], p1)` of the
+bootstrap correlations on average, against
+`r rng(r2$tie_pct[r2$k == 10], p1)` with ten items. The ordinary p-value counts
+every tied value as at least as extreme as the observed one, in both tails.
+With ten items the two p-values give almost the same rates
+(`r rng(r2$ord_two_pct[r2$k == 10], p1)` ordinary).
+
+The bootstrap reproduces the null association. The mean bootstrap correlation
+differs from the mean correlation in the same cell of Study 1 by at most
+`r f2(max(abs(s12$mean_rho_boot - s12$mean)))`. It differs from the mean observed
+correlation in Study 2, which rests on fewer replications, by at most
+`r f2(max(abs(r2$mean_rho_obs - r2$mean_rho_boot)))` (@tbl-fl-study2).
+
+**Datasets the test cannot use.** In the cell with `r lost2$k` items and
+mistargeted persons, `r lost2$lost` of the `r S2_REPS` datasets
+(`r p1(100 * lost2$lost / S2_REPS)`) could not be bootstrapped, because a
+category of an item was used only by persons with a minimum or maximum total
+score, so CML could not estimate its threshold. The rates for that cell are
+over the `r lost2$reps` remaining datasets. `r if (B_min == S2_B) paste("No simulated dataset was lost, so every replication used all", S2_B) else paste("Every replication had at least", B_min, "usable simulated datasets")`.
+
+## Interpretation {#sec-fl-interpretation}
+
+**A negative association is the null.** When the data fit the Rasch model,
+items that overfit by chance tend to have the largest residual correlations
+and partial gammas. An analysis that finds this pattern in real data has
+found what the model predicts. Before it can count as evidence that overfit
+reflects local dependence, the observed association has to be stronger than the
+null association for that dataset.
+
+**Rejecting the null does not say why.** The null is the Rasch model, so a
+rejection shows that the association is stronger than that model implies. It
+does not by itself separate local dependence from differences in
+discrimination. Data with unequal discrimination were not simulated, so this
+study does not show how often the test rejects for that reason.
+
+**The null depends on the item set.** For the correlations with an item's
+largest local dependence statistic, the null association is strongest with few
+items, and its size depends on the number of items and, for uncentred $Q_3$
+and partial gamma, on targeting. A fixed reference value
+would not fit every scale. The joint bootstrap computes the reference for each
+dataset from its own estimates.
+
+**Use mid-P p-values with short scales.** The Spearman correlation over five
+items takes a limited number of values, and the ordinary Monte Carlo p-value then rejects at
+less than half its nominal rate in some cells. The mid-P value brings the
+rate near 5%. As in exact tests on discrete statistics [@agresti2007], it is
+not guaranteed to stay at or below α, and the highest rate here is
+`r p1(max(r2$mid_two_pct))`.
+
+**Partial gamma does not avoid the problem.** Conditioning on the rest score
+instead of on a person estimate does not remove the null association. The
+residual-sum argument does not cover partial gamma, and this study does not
+explain its association. It shows only that the bootstrap reference is needed
+for partial gamma as well.
+
+**Limits.** Only four-category items with evenly spaced locations and
+thresholds were simulated. Study 2 covers five and ten items at n = 800 and
+measures only the rejection rate when the model holds, not power. Datasets
+with an unused category, or a category used only at minimum or maximum total
+scores, were not studied. In such data, categories would have to be merged
+before the test can be used.
+
+## Reproduction {#sec-fl-reproduction}
+
+Run from the book root. Saved results are in `results/fit-ld-null/`.
+
+- `scripts/fit-ld-null/functions.R`: the statistics, the generating model,
+  the association measures and the ordinary and mid-P p-values
+  (`mc_p_from_counts()`).
+- `scripts/fit-ld-null/study1_null.R`: Study 1, about 35 minutes on ten cores.
+  `summarise_study1.R` writes `study1_summary.rds`.
+- `scripts/fit-ld-null/study2_calibration.R`: Study 2, about 8 hours on ten
+  cores. `summarise_study2.R` writes `study2_summary.rds`.
+
+Study 1 was simulated with easyRasch2
+`r unique(cells1$easyRasch2)` and Study 2 with easyRasch2 1.5.0, which do not
+differ in any function used here.
+
+## Appendix: tables {.unnumbered}
+
+```{r}
+#| label: tbl-fl-study1
+#| echo: false
+#| tbl-cap: "Study 1. Mean within-dataset Spearman correlation per cell. The
+#|   largest Monte Carlo SE of a mean is given in the text."
+w1 <- r1 |>
+  mutate(Statistic = factor(tbl_labels[stat], levels = tbl_labels)) |>
+  select(k, n, mu, Statistic, mean) |>
+  arrange(Statistic) |>
+  mutate(mean = f2(mean)) |>
+  pivot_wider(names_from = Statistic, values_from = mean) |>
+  arrange(k, n, mu) |>
+  rename(Items = k, `μ` = mu)
+kable(w1, row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-fl-study2
+#| echo: false
+#| tbl-cap: "Study 2. Rejection rates (%) at α = .05 with mid-P and ordinary
+#|   p-values, the mean share of bootstrap correlations tied with the observed
+#|   one (Ties, %) and the mean observed and bootstrap correlations. Monte Carlo
+#|   SEs of the rates are 0.5 to 1.2 percentage points."
+t2 <- r2 |>
+  mutate(Statistic = tbl_labels[stat]) |>
+  arrange(k, mu, factor(stat, levels = names(stat_labels))) |>
+  transmute(Items = k, `μ` = mu, Statistic, Datasets = reps,
+            Ties = formatC(tie_pct, format = "f", digits = 1),
+            `Mid-P lower` = formatC(mid_lower_pct, format = "f", digits = 1),
+            `Mid-P upper` = formatC(mid_upper_pct, format = "f", digits = 1),
+            `Mid-P two-sided` = formatC(mid_two_pct, format = "f", digits = 1),
+            `Ordinary lower` = formatC(ord_lower_pct, format = "f", digits = 1),
+            `Ordinary upper` = formatC(ord_upper_pct, format = "f", digits = 1),
+            `Ordinary two-sided` = formatC(ord_two_pct, format = "f", digits = 1),
+            `Observed ρ` = f2(mean_rho_obs), `Bootstrap ρ` = f2(mean_rho_boot))
+kable(t2, row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-fl-asym
+#| echo: false
+#| tbl-cap: "Study 1. Difference between the two directions of a pair's
+#|   partial gamma, summarised over the pairs in each cell: the largest
+#|   absolute mean difference, the range of the SD of the difference, and the
+#|   mean correlation between the two directions."
+t3 <- asym |>
+  group_by(Items = k, n, `μ` = mu) |>
+  summarise(`Largest |mean difference|` = f3(max(abs(mean_diff))),
+            `SD of the difference` = paste(f3(min(sd_diff)), "to",
+                                           f3(max(sd_diff))),
+            `Correlation of the directions` = f2(mean(cor_gA_gB)),
+            .groups = "drop") |>
+  arrange(Items, n, `μ`)
+kable(t3, row.names = FALSE)
+```
+
+## Revision history {.unnumbered}
+
+- 2026-12-19: first version (preliminary).

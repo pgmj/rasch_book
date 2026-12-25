@@ -3,7 +3,7 @@ title: "An exact null for the PCA/t-test unidimensionality protocol"
 subtitle: "Why the person-level t-test is not a 5% test, and what that does to the binomial step"
 author: "Magnus Johansson"
 date: 2026-10-04
-date-modified: 2026-12-14
+date-modified: 2026-12-25
 ---
 
 ```{r setup}
@@ -657,7 +657,7 @@ stable across the cells of the first table.
 
 Settling it needs a parametric bootstrap of the whole pipeline: generate under
 the fitted unidimensional model, run the PCA, take the split, run the t-tests,
-count. That is the same shape as `RMdimResidualPCACutoff()` and the infit and Q3
+count. That is the same shape as `RMdimResidualPCACutoff()` and the infit and $Q_3$
 cutoff work, and the exact component above would serve as its reference, which
 removes most of the noise from the comparison the way the exact RCI null did for
 the change study.
