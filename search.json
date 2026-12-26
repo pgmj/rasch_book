@@ -4,7 +4,17 @@
     "href": "index.html",
     "title": "Rasch Measurement Explorations",
     "section": "",
-    "text": "Preface\nThis book collects the simulation studies and methods notes written while developing the R package easyRasch2. Each chapter starts from a question that came up when choosing a default, a cutoff or a statistic for the package, and reports what the simulations showed. Most of them will never become journal articles, but the results are useful beyond the package, and they should be possible to find, check and cite.",
+    "text": "Preface\nThis book collects the simulation studies and methods notes written while developing the R packages easyRasch2 and easyRaschBayes. Each chapter starts from a question that came up when choosing a default, a cutoff or a statistic for the packages, and reports what the simulations showed. Most of them will never become journal articles, but the results are useful beyond the packages, and they should be possible to find, check and cite.",
+    "crumbs": [
+      "Preface"
+    ]
+  },
+  {
+    "objectID": "index.html#the-bayesian-part",
+    "href": "index.html#the-bayesian-part",
+    "title": "Rasch Measurement Explorations",
+    "section": "The Bayesian part",
+    "text": "The Bayesian part\nThe last part, Bayesian Rasch models, comes from the development of easyRaschBayes, which works with Rasch models fitted with brms. It covers questions that also appear in the earlier parts, such as item fit and DIF, but the methods differ. Observed data are compared with data replicated from the fitted model, and results are given as posterior distributions. The chapters therefore ask how often these methods flag items when the model holds, and some also ask how often they find the problems they are meant to find.\nThe chapters can be read without the earlier parts, but they do not introduce Bayesian estimation. Some use functions that are not yet in the CRAN version of easyRaschBayes, and those chapters say so.",
     "crumbs": [
       "Preface"
     ]
@@ -14,7 +24,7 @@
     "href": "index.html#how-the-chapters-work",
     "title": "Rasch Measurement Explorations",
     "section": "How the chapters work",
-    "text": "How the chapters work\nEvery chapter is self-contained and can be read on its own. Where one study depends on another, the dependency is a cross-reference to that chapter.\nThe chapters share a vocabulary for simulation studies. Terms such as replication, coverage, SE ratio and Monte Carlo SE are explained in Reading a simulation study, which ends with a glossary.\nEach chapter opens with a box giving its status, the easyRasch2 and R versions it was computed with, and a suggested citation. The status is one of:\n\nComplete. The study answers its question and the results are not expected to change.\nPreliminary. The design is settled, but parts are still running or being checked.\nSuperseded. A later chapter replaces it, and the box says which.\n\nThe dates under each chapter title are when it was first published and last modified. A revision that changes a result is listed in the chapter’s revision history, with what changed and why. Edits to wording are not listed. The full history of every chapter is in the GitHub repository, linked from the “View source” button on each page.",
+    "text": "How the chapters work\nEvery chapter is self-contained and can be read on its own. Where one study depends on another, the dependency is a cross-reference to that chapter.\nThe chapters share a vocabulary for simulation studies. Terms such as replication, coverage, SE ratio and Monte Carlo SE are explained in Reading a simulation study, which ends with a glossary.\nEach chapter opens with a box giving its status, the package and R versions it was computed with, and a suggested citation. The status is one of:\n\nComplete. The study answers its question and the results are not expected to change.\nPreliminary. The design is settled, but parts are still running or being checked.\nSuperseded. A later chapter replaces it, and the box says which.\n\nThe dates under each chapter title are when it was first published and last modified. A revision that changes a result is listed in the chapter’s revision history, with what changed and why. Edits to wording are not listed. The full history of every chapter is in the GitHub repository, linked from the “View source” button on each page.",
     "crumbs": [
       "Preface"
     ]
@@ -24,7 +34,7 @@
     "href": "index.html#reproducibility",
     "title": "Rasch Measurement Explorations",
     "section": "Reproducibility",
-    "text": "Reproducibility\nThe code that produces each table and figure is in the chapter, folded by default. Simulations that take more than a few minutes do not run when the book is built. They are in the scripts/ folder of the repository, one subfolder per topic, and the chapter says which script produced which result. Some chapters call internal easyRasch2 functions with easyRasch2:::. These are not part of the package’s public interface and may change between versions.",
+    "text": "Reproducibility\nThe code that produces each table and figure is in the chapter, folded by default. Simulations that take more than a few minutes do not run when the book is built. They are in the scripts/ folder of the repository, one subfolder per topic, and the chapter says which script produced which result. Some chapters and scripts call internal functions with easyRasch2::: or easyRaschBayes:::. These are not part of the packages’ public interface and may change between versions.",
     "crumbs": [
       "Preface"
     ]
