@@ -1,0 +1,806 @@
+---
+title: "DIF in Bayesian Rasch models"
+subtitle: "Choosing the anchor after fitting, DIF in single thresholds, and DIF by a continuous covariate"
+author: "Magnus Johansson"
+date: 2026-12-26
+---
+
+```{r common}
+#| include: false
+source("_common.R")
+```
+
+::: {.callout-note appearance="simple" icon=false}
+## About this chapter
+
+**Status:** preliminary<br>
+**Simulated with:** easyRaschBayes 0.4.0.9002 (Studies 1 and 2) and 0.4.0.9007
+(Study 3), development versions of 0.5.0<br>
+**Computed with:** `r computed_with(character())`<br>
+**Cite as:** Johansson, M. (2026). DIF in Bayesian Rasch models. In *Rasch
+Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
+<https://pgmj.github.io/rasch_book/chapters/bayes-dif.html>
+:::
+
+```{r setup}
+#| include: false
+suppressMessages({
+  library(dplyr)
+  library(tidyr)
+  library(ggplot2)
+})
+res_dir <- "results/bayes-dif"
+a1 <- readRDS(file.path(res_dir, "dif_anchor_sim.rds"))
+a2 <- readRDS(file.path(res_dir, "dif_anchor_nu_sim.rds"))
+a3 <- readRDS(file.path(res_dir, "dif_covariate_sim.rds"))
+ex <- readRDS(file.path(res_dir, "residual_example.rds"))
+
+ex1 <- filter(ex$summary, item == "I1")
+
+# number formatting for inline results
+f1  <- function(x) formatC(x, format = "f", digits = 1)
+f2  <- function(x) formatC(x, format = "f", digits = 2)
+f3  <- function(x) formatC(x, format = "f", digits = 3)
+p1  <- function(x) paste0(f1(x), "%")
+p0  <- function(x) paste0(formatC(x, format = "f", digits = 0), "%")
+rng <- function(x, f = p1) paste(f(min(x)), "to", f(max(x)))
+mcse <- function(x) sd(x) / sqrt(length(x))
+val <- function(m, se) paste0(f1(m), " (", f1(se), ")")
+
+anchor_lab <- c(true = "True", gini = "Gini", mean = "Mean")
+anchor_col <- c(True = "#0072B2", Gini = "#D55E00", Mean = "#56B4E9")
+anchor_shp <- c(True = 16, Gini = 17, Mean = 4)
+scale_anchor <- function() {
+  list(scale_colour_manual("Anchor", values = anchor_col),
+       scale_shape_manual("Anchor", values = anchor_shp))
+}
+
+# Rates: the share per replication first, then the mean over replications, so
+# that the Monte Carlo SE allows for items in the same dataset being correlated
+add_flags <- function(d) {
+  d |> mutate(flagged = lower > 0 | upper < 0, has_dif = truth != 0,
+              hit = flagged & sign(estimate) == sign(truth))
+}
+summ <- function(d) {
+  d |>
+    group_by(rep, .add = TRUE) |>
+    summarise(t1 = 100 * mean(flagged[!has_dif]), pow = 100 * mean(hit[has_dif]),
+              any = 100 * any(flagged[!has_dif]), .groups = "drop_last") |>
+    summarise(across(c(t1, pow, any), list(m = mean, se = mcse)), .groups = "drop")
+}
+
+# ---- Study 1 ----
+scen1 <- c(null = "No DIF", unbalanced = "Same direction",
+           balanced = "Opposite directions")
+i1 <- a1$items |>
+  filter(anchor != "median") |>
+  add_flags() |>
+  mutate(scenario = factor(scen1[scenario], scen1),
+         Anchor = factor(anchor_lab[anchor], anchor_lab),
+         cell = paste0("n = ", n, ", ", k, " items"))
+t1 <- i1 |> group_by(model, scenario, n, k, cell, Anchor) |> summ()
+g1 <- function(a, v = "t1_m", sc = scen1, m = "fixed", nn = c(400, 800)) {
+  t1[[v]][t1$Anchor == a & t1$scenario %in% sc & t1$model == m & t1$n %in% nn]
+}
+DIF <- scen1[2:3]
+pow_diff <- g1("True", "pow_m", DIF, nn = 400) - g1("Gini", "pow_m", DIF, nn = 400)
+wrong1 <- i1 |>
+  filter(model == "fixed", anchor == "gini", scenario != "No DIF") |>
+  distinct(scenario, n, k, rep, gini_item) |>
+  mutate(wrong = gini_item %in% c("I01", "I02"))
+width <- i1 |>
+  filter(model == "fixed", has_dif, anchor != "gini" | item != gini_item) |>
+  group_by(n, k, Anchor) |>
+  summarise(w = mean(upper - lower), .groups = "drop") |>
+  pivot_wider(names_from = Anchor, values_from = w) |>
+  mutate(ratio = Gini / True)
+
+# Error of the DIF estimates of items without DIF, divided by the posterior SD
+# (interval width / 3.92). "Any": each item without DIF as the anchor in turn,
+# regardless of the data.
+free1 <- i1 |> filter(model == "fixed", !has_dif)
+m1 <- free1 |> filter(anchor == "mean") |> select(scenario, n, k, rep, item, estimate)
+err1 <- free1 |>
+  filter(anchor == "gini", item != gini_item) |>
+  group_by(scenario, n, k) |>
+  summarise(post_sd = mean((upper - lower) / 3.92),
+            gini = sqrt(mean(estimate^2)) / post_sd, .groups = "drop") |>
+  left_join(inner_join(m1, m1, by = c("scenario", "n", "k", "rep"),
+                       relationship = "many-to-many") |>
+              filter(item.x != item.y) |>
+              group_by(scenario, n, k) |>
+              summarise(rmse = sqrt(mean((estimate.x - estimate.y)^2)),
+                        .groups = "drop"),
+            by = c("scenario", "n", "k")) |>
+  mutate(any = rmse / post_sd)
+
+# Impact: coverage, and the difference between the groups' simulated person
+# means, which is the first thing drawn from each seed
+cov1 <- i1 |>
+  filter(model == "fixed") |>
+  distinct(scenario, n, k, cell, Anchor, rep, seed, impact_lower, impact_upper) |>
+  mutate(cover = 100 * (impact_lower <= 0.3 & 0.3 <= impact_upper))
+cov1_t <- cov1 |> group_by(scenario, n, k, cell, Anchor) |>
+  summarise(cover = mean(cover), .groups = "drop") |>
+  # without DIF, the mean of all items is the true anchor
+  mutate(is_true = Anchor == "True" | (Anchor == "Mean" & scenario == "No DIF"))
+sample_diff <- function(seed, n) {
+  set.seed(seed)
+  th <- rnorm(n, rep(c(0, 0.3), each = n / 2))
+  mean(th[(n / 2 + 1):n]) - mean(th[1:(n / 2)])
+}
+low_cov <- cov1 |>
+  semi_join(filter(cov1_t, is_true, cover < 90),
+            by = c("scenario", "n", "k")) |>
+  distinct(scenario, n, k, rep, seed) |>
+  mutate(d = mapply(sample_diff, seed, n)) |>
+  group_by(scenario, n, k) |>
+  summarise(ratio = sd(d) / (2 / sqrt(first(n))), .groups = "drop")
+
+bias1 <- i1 |>
+  filter(anchor == "true", has_dif) |>
+  group_by(model, scenario, n, k) |>
+  summarise(bias = mean((estimate - truth) * sign(truth)), .groups = "drop")
+bs <- function(m) bias1$bias[bias1$model == m]
+dv <- function(m) 100 * mean(a1$diag$divergent[a1$diag$model == m] > 0)
+
+# ---- Study 2 ----
+scen2 <- c(null = "No DIF", shift = "Both thresholds", onethr = "First threshold")
+i2 <- a2$items |>
+  add_flags() |>
+  left_join(a2$impact |> filter(anchor == "gini") |> select(cell, rep, gini_item),
+            by = c("cell", "rep")) |>
+  mutate(scenario = factor(scen2[scenario], scen2),
+         level = factor(level, c("item", "threshold", "spacing"),
+                        c("Item mean", "Threshold", "Spacing")),
+         Anchor = factor(anchor_lab[anchor], anchor_lab))
+t2 <- i2 |> group_by(level, scenario, k, Anchor) |> summ()
+g2 <- function(a, lv, v = "t1_m", sc = scen2) {
+  t2[[v]][t2$Anchor %in% a & t2$level %in% lv & t2$scenario %in% sc]
+}
+pow_diff2 <- g2("True", c("Item mean", "Threshold"), "pow_m", scen2[2:3]) -
+  g2("Gini", c("Item mean", "Threshold"), "pow_m", scen2[2:3])
+sp <- filter(t2, level == "Spacing")
+wrong2 <- i2 |>
+  filter(anchor == "gini", level == "Item mean", scenario != "No DIF") |>
+  mutate(wrong = gini_item %in% c("I01", "I02"))
+pick2 <- wrong2 |> distinct(scenario, k, rep, wrong) |>
+  group_by(scenario, k) |> summarise(pct = 100 * mean(wrong), .groups = "drop")
+w6 <- wrong2 |> filter(scenario == "First threshold", k == 6) |>
+  group_by(wrong) |>
+  summarise(reps = n_distinct(rep), t1 = 100 * mean(flagged[!has_dif]),
+            pow = 100 * mean(hit[has_dif]))
+
+# ---- Study 3 ----
+scen3 <- c(null = "No DIF", dif1 = "Linear DIF, 1 item",
+           dif2 = "Linear DIF, 2 items", dif_curved = "Curved DIF, 1 item",
+           impact_curved = "No DIF, curved impact",
+           sd_changes = "No DIF, changing SD")
+i3 <- a3$items |>
+  mutate(cell = factor(scen3[cell], scen3), flagged = lower > 0 | upper < 0,
+         outside = curve_outside > 0,
+         Items = factor(ifelse(dif_item, "Items with DIF", "Items without DIF"),
+                        c("Items without DIF", "Items with DIF")))
+MEAS <- c("Interval excludes 0", "Curve leaves the band")
+per_rep3 <- bind_rows(
+  # an anchor item cannot be flagged: left out of the Type I error rate, and
+  # counted as missed in the power
+  i3 |> filter(dif_item | !anchor) |> group_by(cell, Items, rep) |>
+    summarise(r = 100 * mean(flagged), any = 100 * any(flagged), .groups = "drop") |>
+    mutate(Measure = MEAS[1]),
+  i3 |> group_by(cell, Items, rep) |>
+    summarise(r = 100 * mean(outside), any = 100 * any(outside), .groups = "drop") |>
+    mutate(Measure = MEAS[2])
+) |> mutate(Measure = factor(Measure, MEAS))
+t3 <- per_rep3 |> group_by(cell, Items, Measure) |>
+  summarise(across(c(r, any), list(m = mean, se = mcse)), .groups = "drop")
+g3 <- function(meas, cells, dif = FALSE, v = "r_m") {
+  t3[[v]][t3$Measure == MEAS[meas] & t3$cell %in% scen3[cells] &
+            (t3$Items == "Items with DIF") == dif]
+}
+adequate <- c("null", "dif1", "dif2", "sd_changes")
+ad <- per_rep3 |>
+  filter(Measure == MEAS[2], Items == "Items without DIF", cell %in% scen3[adequate])
+err3 <- i3 |> filter(!dif_item, !anchor) |> group_by(cell) |>
+  summarise(ratio = sd(estimate) / sqrt(mean(((upper - lower) / 3.92)^2)))
+d3 <- distinct(i3, cell, rep, .keep_all = TRUE)
+est3 <- i3 |> filter(dif_item) |> group_by(cell) |> summarise(m = mean(estimate))
+anc_curved <- 100 * mean(i3$anchor[i3$cell == scen3["dif_curved"] & i3$dif_item])
+```
+
+::: {.callout-tip appearance="simple" icon=false}
+## Summary
+
+`dif_statistic()` in easyRaschBayes estimates differential item functioning
+(DIF) and the difference in latent means between groups in one model. The two
+can only be separated relative to an anchor, which is applied to the posterior
+draws after the model has been fitted. With the mean of all items as the anchor,
+`r rng(g1("Mean", sc = scen1[2]), p0)` of the items without DIF were flagged when
+two of 6 or 10 items had DIF in the same direction. With a single anchor item
+chosen by the Gini criterion, the default, the rate was
+`r rng(g1("Gini"))` in all conditions, below the nominal 5%. With 400
+persons this anchor found `r rng(pow_diff, f1)` percentage points less of
+the DIF than an anchor of all items without DIF, and with 800 persons both found
+all of it. The results were similar when DIF was estimated for each threshold.
+DIF by a continuous covariate such as age can be estimated without dividing the
+persons into groups. The estimate is linear and does not show DIF that rises and
+then falls. A plot of the residuals over the covariate showed such DIF in
+`r p0(g3(2, "dif_curved", TRUE))` of the datasets.
+:::
+
+## Purpose {#sec-bdif-purpose}
+
+An item has DIF when persons with the same location on the latent variable, but
+from different groups, respond differently to it. The groups can also differ in
+their latent means, which is called *impact* and is not DIF. The responses only
+show the sum of the two for each item. If every item were easier by the same
+amount for one group, the data would look the same as if that group had a higher
+latent mean. DIF is therefore defined relative to an anchor, one or more items
+that are taken to be free of DIF.
+
+The usual methods choose the anchor first and then test the items against it
+(@sec-dif-anchors). In a Bayesian model with DIF for all items, the anchor can
+instead be applied to the posterior draws. The model is fitted once, and another
+anchor needs no new fit.
+
+This chapter presents three simulation studies of `dif_statistic()`:
+
+- **Study 1** (@sec-bdif-s1) compares anchors for uniform DIF between two
+  groups, where all thresholds of an item differ by the same amount.
+- **Study 2** (@sec-bdif-s2) does the same for DIF that is estimated for each
+  threshold.
+- **Study 3** (@sec-bdif-s3) covers DIF by a continuous covariate, and a
+  residual plot that checks whether the DIF is linear in the covariate.
+
+## Model and anchors {#sec-bdif-model}
+
+**Uniform DIF.** In the partial credit model, the location of person $p$ on item
+$i$ is
+
+$$
+\theta_p + g_p (\gamma + \text{DIF}_i),
+$$
+
+where $g_p$ is 0 in the reference group and 1 in the focal group, $\gamma$ is the
+impact and $\theta_p$ is normal with mean 0. Positive DIF means that the item is
+easier for the focal group. The DIF of each item is a fixed effect with a
+normal(0, 1) prior, and the impact has a normal(0, 2) prior. `dif_statistic()`
+fits an equivalent model with one DIF parameter fewer than the number of items,
+which has the same posterior for all reported quantities and is easier to
+sample.
+
+**The anchor.** In each posterior draw, the mean DIF of the anchor items is
+subtracted from the DIF of every item and added to the impact. Three anchors are
+compared.
+
+- **Mean:** all items. This assumes that the DIF of the items sums to zero.
+- **Gini:** the item at which the Gini index of the absolute DIF of all items is
+  highest [@strobl2021]. At that item, a few items differ a lot and the
+  others little. The criterion is computed on the posterior means, and the same
+  item is used in every draw. Its own DIF is 0 by definition.
+- **True:** all items without DIF. This is known only in a simulation and shows
+  what can be achieved.
+
+@wang2004 found that methods that use the mean of all items work only when the
+DIF of the items approximately cancels out. The Gini criterion instead assumes
+that most items are free of DIF. Neither assumption can be tested with the data.
+
+**DIF for each threshold.** With `dif_type = "non-uniform"`, each group has its
+own thresholds, and the DIF of a threshold is the difference between the groups.
+The anchor is then defined by the mean DIF over the item's thresholds. The
+function also reports the difference between the groups in the *spacing* of
+adjacent thresholds. A shift of all thresholds does not change the spacing, so it
+needs no anchor (@sec-dif-thresholds).
+
+**A continuous covariate.** With `covariate_var`, $g_p$ is replaced by the
+covariate, scaled so that one unit is the distance between two values that the
+user chooses. DIF and impact are then differences in logits between persons at
+these two values, and both are linear in the covariate.
+
+**Performance measures.** An item, threshold or spacing is *flagged* when its 95%
+credible interval excludes 0. The Type I error rate is the percentage of items
+without DIF that are flagged, and power the percentage of items with DIF that are
+flagged with the right sign. Both are computed for each replication and then
+averaged. The Monte Carlo SE is the SD over replications divided by the square
+root of their number [@morris2019]. The intervals are not adjusted for the number
+of items.
+
+## Study 1: uniform DIF between two groups {#sec-bdif-s1}
+
+### Design {#sec-bdif-s1-design}
+
+The data followed a partial credit model with 3 response categories. The first
+thresholds were evenly spaced from -1.5 to 0.5 over the items and the second from
+-0.5 to 1.5. The persons were divided equally between the groups, with
+locations from N(0, 1) in the reference group and N(0.3, 1) in the focal group.
+The design had 3 scenarios × 2 sample sizes × 2 test lengths, with 100
+replications in each of the 12 cells:
+
+- **DIF:** none, 0.8 logits in items 1 and 2 in the same direction, or 0.8 logits
+  in opposite directions,
+- **sample size:** 400 or 800 persons,
+- **test length:** 6 or 10 items, so 33% or 20% of the items had DIF.
+
+The models were fitted with brms, with 4 chains of 1000 iterations (500 warmup).
+
+### Type I error rate {#sec-bdif-s1-t1}
+
+```{r}
+#| label: fig-bdif-s1
+#| fig-width: 8
+#| fig-height: 5.6
+#| fig-cap: "Study 1. Percentage of items without DIF that are flagged, by anchor,
+#|   direction of the DIF, sample size and test length. The horizontal lines are
+#|   ± 2 Monte Carlo SEs. The dotted line is 5%. The x axis has a square-root
+#|   scale. Without DIF, the mean of all items is also the true anchor. 100
+#|   replications per cell."
+#| fig-alt: "Dot plot with three panels. Without DIF, all rates are between 2% and
+#|   6%. With DIF in the same direction, the mean anchor gives 18% to 72%, the
+#|   true anchor 4% to 5% and the Gini anchor 1% to 2%. With DIF in opposite
+#|   directions, the mean and true anchors give 4% to 6% and the Gini anchor 1%
+#|   to 3%."
+dodge <- position_dodge(width = 0.6)
+ggplot(filter(t1, model == "fixed") |> mutate(cell = factor(cell, rev(unique(cell)))),
+       aes(t1_m, cell, colour = Anchor, shape = Anchor)) +
+  geom_vline(xintercept = 5, linetype = "dotted", colour = "grey30") +
+  geom_linerange(aes(xmin = pmax(0, t1_m - 2 * t1_se), xmax = t1_m + 2 * t1_se),
+                 position = dodge) +
+  geom_point(size = 2.4, position = dodge) +
+  facet_wrap(vars(scenario), ncol = 1) +
+  scale_x_sqrt(breaks = c(1, 5, 10, 20, 40, 70)) +
+  scale_anchor() +
+  labs(x = "Type I error rate (%)", y = NULL) +
+  theme(legend.position = "bottom")
+```
+
+**Mean anchor.** With DIF in the same direction, the mean anchor flagged
+`r rng(g1("Mean", sc = scen1[2]))` of the items without DIF (@fig-bdif-s1). At least
+one of them was flagged in `r rng(g1("Mean", "any_m", scen1[2]), p0)` of the
+datasets. The mean DIF of all items is then 0.27 logits with 6 items and 0.16
+with 10, and the items without DIF appear to have DIF of that size in the other
+direction. More persons make the intervals narrower, so the rate
+increases with the sample size. When the DIF cancelled out or was absent, the
+rate was `r rng(g1("Mean", sc = scen1[c(1, 3)]))`.
+
+**Gini anchor.** The rate was `r rng(g1("Gini"))` over all cells, against
+`r rng(g1("True", sc = DIF))` with the true anchor. The anchor was an item with
+DIF in `r sum(wrong1$wrong)` of the `r nrow(wrong1)` datasets with DIF. Without
+DIF, at least one item was flagged in
+`r rng(g1("Gini", "any_m", scen1[1]), p0)` of the datasets, since the
+intervals are not adjusted for the number of items.
+
+**Why the rate is below 5%.** The Gini criterion is computed from the same data
+as the DIF, and it favours an item in the middle of those without DIF. The other
+items are then closer to the anchor than their intervals allow for. Their errors
+were `r rng(err1$gini, f2)` times the posterior SD. If the anchor had been any item
+without DIF, chosen without looking at the data, the errors would have been
+`r rng(err1$any, f2)` times the posterior SD, as they should be (@tbl-bdif-err).
+@strobl2021 [online appendices] also report a rate of about 2% without DIF for
+this criterion with frequentist tests.
+
+### Power {#sec-bdif-s1-power}
+
+With 800 persons, the DIF of 0.8 logits was found in
+`r if (min(g1("Gini", "pow_m", DIF, nn = 800)) == 100) "all datasets"` with
+both the Gini and the true anchor. With 400 persons, the Gini anchor found
+`r rng(g1("Gini", "pow_m", DIF, nn = 400))` and the true anchor
+`r rng(g1("True", "pow_m", DIF, nn = 400))` (@tbl-bdif-s1). A single anchor item
+adds the uncertainty of its own estimate to every comparison. For the items with
+DIF, the intervals were `r rng(100 * (width$ratio - 1), p0)` wider with the Gini
+anchor than with the true anchor.
+
+### Impact {#sec-bdif-s1-impact}
+
+The 95% interval of the impact covered the true value in
+`r rng(cov1_t$cover[cov1_t$Anchor == "Gini"], p0)` of the datasets with the Gini
+anchor, whose intervals are wider. With the true anchor, which without
+DIF is the mean of all items, the coverage was
+`r rng(cov1_t$cover[cov1_t$is_true], p0)`. It was below 90% in
+`r nrow(low_cov)` cells. In the datasets of these cells, the difference between
+the groups' simulated person means happened to vary more than expected, with an SD
+`r rng(low_cov$ratio, f2)` times its expected value.
+
+### Fixed effects or random slopes {#sec-bdif-s1-model}
+
+DIF can also be modelled as random slopes, where the items' DIF has a normal
+distribution with an estimated SD. This was fitted to the same datasets with the
+default priors of brms. It estimated the DIF as smaller than it was, by
+`r rng(-bs("slopes"), f2)` logits with the true anchor, against at most
+`r f2(max(abs(bs("fixed"))))` for the fixed effects. With 400 persons and the Gini
+anchor, the power was `r rng(g1("Gini", "pow_m", DIF, "slopes", 400))`. The random
+slopes assume that the DIF of the items comes from one normal distribution, which
+does not describe a test where most items have no DIF and a few have much. They
+also had divergent transitions in `r p0(dv("slopes"))` of the fits, and the fixed
+effects in `r if (dv("fixed") == 0) "none" else p1(dv("fixed"))`.
+`dif_statistic()` uses the fixed effects. The rest of the chapter does too.
+
+## Study 2: DIF for each threshold {#sec-bdif-s2}
+
+### Design {#sec-bdif-s2-design}
+
+The items, persons and settings were those of Study 1, with 400 persons and 6 or
+10 items. Items 1 and 2 had no DIF, DIF of 0.8 logits in both thresholds (which is
+uniform DIF), or DIF of 0.8 logits in the first threshold only. In the last case
+the mean DIF of the item is 0.4 logits. There were 100 replications in each of the
+6 cells. Results are given for the single thresholds, which `dif_statistic()`
+reports, and for the mean over each item's thresholds.
+
+### Results {#sec-bdif-s2-results}
+
+```{r}
+#| label: fig-bdif-s2
+#| fig-width: 8
+#| fig-height: 5.6
+#| fig-cap: "Study 2. Type I error rate and power when DIF is estimated for each
+#|   threshold, by anchor, with 400 persons. The row labels give the thresholds
+#|   with DIF and the number of items. The horizontal lines are ± 2 Monte Carlo
+#|   SEs. The dotted line is 5%. 100 replications per cell."
+#| fig-alt: "Dot plot in four panels, Type I error rate and power for item means and
+#|   for single thresholds. The mean anchor has Type I error rates up to 46.5% for
+#|   item means and 17.4% for thresholds with DIF in both thresholds. The true and
+#|   Gini anchors stay between 2% and 7%. The power with the Gini anchor is
+#|   slightly below that with the true anchor in every row."
+d2 <- t2 |>
+  filter(level != "Spacing") |>
+  mutate(cell = paste0(scenario, ", ", k)) |>
+  mutate(cell = factor(cell, rev(unique(cell[order(scenario, k)])))) |>
+  pivot_longer(c(t1_m, pow_m, t1_se, pow_se), names_to = c("Measure", ".value"),
+               names_sep = "_") |>
+  filter(!is.nan(m)) |>
+  mutate(Measure = factor(Measure, c("t1", "pow"), c("Type I error rate", "Power")))
+ggplot(d2, aes(m, cell, colour = Anchor, shape = Anchor)) +
+  geom_vline(data = data.frame(Measure = factor("Type I error rate",
+                                                levels(d2$Measure)), x = 5),
+             aes(xintercept = x), linetype = "dotted", colour = "grey30") +
+  geom_linerange(aes(xmin = pmax(0, m - 2 * se), xmax = pmin(100, m + 2 * se)),
+                 position = dodge) +
+  geom_point(size = 2.4, position = dodge) +
+  facet_grid(level ~ Measure, scales = "free_x") +
+  scale_anchor() +
+  labs(x = "% flagged", y = NULL) +
+  theme(legend.position = "bottom")
+```
+
+**The anchors compare as in Study 1.** The Gini anchor flagged
+`r rng(g2("Gini", c("Item mean", "Threshold")))` of the thresholds and item means
+without DIF, and the true anchor
+`r rng(g2("True", c("Item mean", "Threshold"), sc = scen2[2:3]))` (@fig-bdif-s2).
+The Gini anchor found `r rng(pow_diff2, f1)` percentage points less of the DIF. The mean
+anchor flagged up to `r p1(max(g2("Mean", "Item mean")))` of the items without DIF.
+
+**DIF is found less often than with the uniform model.** With DIF in both
+thresholds, the Gini anchor found
+`r rng(g2("Gini", "Threshold", "pow_m", scen2[2]))` of the thresholds with DIF. The
+uniform model found `r rng(g1("Gini", "pow_m", scen1[2], nn = 400))` of the items
+with the same DIF and sample size in Study 1. Each threshold is estimated from
+fewer responses than the item as a whole.
+
+**The anchor is more often wrong when the DIF is small.** With DIF in the first
+threshold only, the Gini anchor was an item with DIF in
+`r p0(pick2$pct[pick2$scenario == "First threshold" & pick2$k == 6])` of the datasets
+with 6 items and `r p0(pick2$pct[pick2$scenario == "First threshold" & pick2$k == 10])`
+with 10. With DIF in both thresholds this was
+`r rng(pick2$pct[pick2$scenario == "Both thresholds"], p0)`. With 6 items, the
+`r w6$reps[w6$wrong]` datasets with a wrong anchor had a power of
+`r p0(w6$pow[w6$wrong])` for the item means, against `r p0(w6$pow[!w6$wrong])` in the
+others, and a Type I error rate of `r p0(w6$t1[w6$wrong])` against
+`r p0(w6$t1[!w6$wrong])`.
+
+**The spacing needs no anchor.** Its Type I error rate was `r rng(sp$t1_m)`. When
+only the first threshold had DIF, which changes the spacing by 0.8 logits, the
+change was found in `r rng(sp$pow_m[sp$scenario == "First threshold"])` of the items
+(@tbl-bdif-spacing).
+
+## Study 3: DIF by a continuous covariate {#sec-bdif-s3}
+
+### Design {#sec-bdif-s3-design}
+
+The data followed a partial credit model with 8 items with 4 response categories
+and 400 persons, with age uniform between 20 and 80 years. DIF and impact were
+compared between ages 26 and 74. The latent mean increased linearly with age, by
+0.8 logits between these ages, and the latent SD was 1.2. The 6 cells had 200
+replications each:
+
+- **No DIF.**
+- **Linear DIF** of 0.8 logits between ages 26 and 74, in 1 or 2 items.
+- **Curved DIF** in 1 item, highest at age 50 and 0.8 logits lower at ages 20 and
+  80. It has no linear part.
+- **No DIF, curved impact:** the latent mean has the same curve in addition to the
+  linear increase.
+- **No DIF, changing SD:** the latent SD increases from 0.8 at age 20 to 1.6 at age
+  80.
+
+The last two cells violate assumptions of the model about the latent
+distribution. @wang2018 discuss that differences in the latent distribution can
+be mistaken for DIF when the model does not allow for them.
+
+All models used the Gini anchor, and 2 chains of 1000 iterations (500 warmup).
+
+**The residual plot.** `plot_residual_covariate()` shows each item's observed minus
+expected score, smoothed over the covariate. Applied to the DIF model, the curves
+should be close to 0. The 95% band is based on data simulated from the model. The
+simulated curves are corrected for the item location and the linear trend that the
+model would have estimated from the simulated data, because the observed residuals
+are also computed after these have been estimated. The band is simultaneous over
+the covariate and covers one item at a time. If the model holds, the whole curve of
+an item is within its band in about 95% of datasets.
+
+### The linear estimate {#sec-bdif-s3-linear}
+
+```{r}
+#| label: fig-bdif-s3
+#| fig-width: 8
+#| fig-height: 4.6
+#| fig-cap: "Study 3. Percentage of items flagged by the 95% interval of the linear
+#|   DIF, and of items whose residual curve leaves its band. The horizontal lines
+#|   are ± 2 Monte Carlo SEs. The dotted line is 5%. The panels have different x
+#|   axes. 200 replications per cell."
+#| fig-alt: "Dot plot with two panels and six cells. For items without DIF, the
+#|   interval excludes 0 for 3% to 4% of the items and the curve leaves the band
+#|   for 5% to 7%. For items with linear DIF, the interval excludes 0 in about 91%
+#|   and the curve leaves the band in 7%. For the item with curved DIF it is the
+#|   reverse, 2% and 82%."
+ggplot(t3 |> mutate(cell = factor(cell, rev(levels(cell)))),
+       aes(r_m, cell, colour = Measure, shape = Measure)) +
+  geom_vline(xintercept = 5, linetype = "dotted", colour = "grey30") +
+  geom_linerange(aes(xmin = pmax(0, r_m - 2 * r_se),
+                     xmax = pmin(100, r_m + 2 * r_se)), position = dodge) +
+  geom_point(size = 2.4, position = dodge) +
+  facet_wrap(vars(Items), scales = "free_x") +
+  scale_colour_manual(NULL, values = c("#0072B2", "#D55E00")) +
+  scale_shape_manual(NULL, values = c(16, 17)) +
+  labs(x = "% of items", y = NULL) +
+  theme(legend.position = "bottom")
+```
+
+**Items without DIF.** `r rng(g3(1, names(scen3)))` of them were flagged
+(@fig-bdif-s3). The rate was `r p1(g3(1, "impact_curved"))` with curved impact and
+`r p1(g3(1, "sd_changes"))` with a changing SD, against `r p1(g3(1, "null"))` when the
+model was right, so these violations had little effect. The errors were
+`r rng(err3$ratio, f2)` times the posterior SD, for the same reason as in Study 1.
+At least one item without DIF was flagged in
+`r rng(g3(1, names(scen3), v = "any_m"), p0)` of the datasets.
+
+**Items with linear DIF.** They were flagged in `r rng(g3(1, c("dif1", "dif2"), TRUE))`
+of cases. The mean estimates were `r f2(est3$m[est3$cell == scen3["dif1"]])` with one
+such item and `r f2(est3$m[est3$cell == scen3["dif2"]])` with two, where the true value
+is 0.8.
+
+**Items with curved DIF.** They were flagged in `r p1(g3(1, "dif_curved", TRUE))` of the
+datasets. The estimate describes the linear part of the DIF, which is 0 here. In
+`r p1(anc_curved)` of the datasets the item was even the anchor, since its linear DIF
+is as small as that of the other items.
+
+### The residual plot {#sec-bdif-s3-plot}
+
+```{r}
+#| label: fig-bdif-example
+#| fig-width: 8
+#| fig-height: 5
+#| fig-cap: "Residual curves of a simulated dataset with curved DIF in item I1,
+#|   where the share of that curve outside its band is the median over the 200
+#|   replications. Line: observed minus expected item score, smoothed over age, from the
+#|   model with linear DIF. Grey: 95% band, one item at a time."
+#| fig-alt: "Eight panels, one per item, with a line and a grey band over age. The
+#|   line of item I1 is low at both ends and high in the middle and leaves the
+#|   band. The lines of the other items stay within their bands."
+ggplot(ex$curves, aes(age)) +
+  geom_ribbon(aes(ymin = lower, ymax = upper), fill = "grey85") +
+  geom_hline(yintercept = 0, linetype = "dotted", colour = "grey30") +
+  geom_line(aes(y = residual), colour = "#0072B2", linewidth = 0.8) +
+  facet_wrap(vars(item), ncol = 4) +
+  labs(x = "Age", y = "Observed minus expected score") +
+  theme(panel.spacing = unit(0.4, "cm"))
+```
+
+**Curved DIF.** The curve of the item with curved DIF left its band in
+`r p1(g3(2, "dif_curved", TRUE))` of the datasets. @fig-bdif-example shows a typical
+dataset. The item's estimated linear DIF is `r f2(ex1$dif_estimate)` logits (95% interval
+`r f2(ex1$dif_lower)` to `r f2(ex1$dif_upper)`), while the curve is clearly bent.
+
+**When the model is right.** In the four cells with no DIF or linear DIF and a
+linear latent mean, `r p1(mean(ad$r))` of the items without DIF had a curve outside
+the band (Monte Carlo SE `r f1(mcse(ad$r))` percentage points), close to the intended
+5%. At least one of the items without DIF had this in
+`r rng(g3(2, adequate, v = "any_m"), p0)` of the datasets.
+
+**Other causes of a curve outside the band.** The rate for items without DIF was
+`r p1(g3(2, "dif_curved"))` when another item had curved DIF, and
+`r p1(g3(2, "impact_curved"))` with curved impact. The linear model describes neither
+well, and the items without DIF are slightly affected.
+
+## Interpretation {#sec-bdif-interpretation}
+
+**Use the Gini anchor, not the mean of all items.** The mean anchor flags items
+without DIF when the DIF of the other items does not cancel out, and an analysis
+cannot show whether it does. The Gini anchor kept the Type I error rate below 5%
+in the conditions studied, at the cost of some power with 400 persons.
+
+**Check how certain the anchor is.** The result contains the criterion for each
+item (`anchor_criterion`), with the percentage of posterior draws in which the item
+would have been chosen, and a plot of it (`anchor_plot`). When two items have nearly
+the same criterion, new posterior draws can lead to another anchor. `dif_reanchor()`
+applies other anchor items without fitting the model again. Anchoring on both items
+shows whether the conclusions depend on the choice, and two anchor items also give
+narrower intervals.
+
+```{r}
+#| eval: false
+dif <- dif_statistic(fit, group_var = gender, data = d)
+dif$summary
+dif$anchor_criterion
+dif_reanchor(dif, anchor_items = c("item3", "item7"))$summary
+```
+
+**One flagged item is weak evidence.** The intervals are per item. Without DIF, at
+least one item was flagged in
+`r rng(c(g1("Gini", "any_m", scen1[1]), g3(1, "null", v = "any_m")), p0)` of the datasets.
+The size of the DIF and the width of its interval say more than whether the
+interval excludes 0. `RMdifAnchor()` in easyRasch2 adjusts for the number of items
+(@sec-dif-correction).
+
+**Estimate DIF for each threshold when the question is about the response
+categories.** For uniform DIF, the uniform model finds more of it. The spacing shows
+whether the groups use the categories differently, without depending on the
+anchor.
+
+**Plot the residuals when DIF is estimated by a covariate.** The linear estimate and
+the plot find different kinds of DIF. A single curve that leaves its band is weak
+evidence when all items are inspected. It can also come from a latent mean that is
+not linear in the covariate, or from another item. The shape and size of the
+departure should be considered.
+
+## Limits {#sec-bdif-limits}
+
+- **DIF.** All DIF was 0.8 logits, in at most two items. @strobl2021 [online
+  appendices] show that the Gini criterion fails when most items have DIF in the same
+  direction, since these items are then taken as the reference.
+- **Covariate.** Study 3 had one sample size and a uniform covariate. With a skewed
+  covariate there are few persons at one end, which was not studied. The residual
+  plot was only studied for the model with linear DIF, not for a model without DIF.
+- **Comparisons.** The forward anchor, which had more power than the Gini anchor
+  among frequentist tests (@sec-dif-s1-power), is not available in
+  `dif_statistic()` and was not studied.
+- **Convergence.** The chains were short. The largest Rhat over all parameters,
+  including the person locations, was above 1.01 in most fits (@tbl-bdif-conv).
+  The DIF was not affected much: in Study 3 its Rhat was at most
+  `r f2(max(d3$rhat_dif))`, with a bulk effective sample size (ESS) of at least
+  `r round(min(d3$ess_dif))`. The impact mixed less well, with an ESS as low as
+  `r round(min(d3$ess_impact))`. An analysis of real data needs more iterations.
+
+## Reproduction {#sec-bdif-reproduction}
+
+Run from the book root. Saved results are in `results/bayes-dif/`. The Gini anchor,
+`covariate_var` and `plot_residual_covariate()` are not in version 0.4.0 of
+easyRaschBayes on CRAN. They require the development version from GitHub.
+
+- `scripts/bayes-dif/dif_anchor_sim.R`: Study 1, `r round(sum(a1$diag$fit_sec) / 3600)`
+  hours of model fitting in total, divided over the cores. It writes
+  `dif_anchor_sim.rds`. The file also has the median item DIF as an anchor, which is
+  not reported here.
+- `scripts/bayes-dif/dif_anchor_nu_sim.R`: Study 2,
+  `r round(sum(a2$diag$fit_sec) / 3600)` hours of model fitting in total. It writes
+  `dif_anchor_nu_sim.rds`.
+- `scripts/bayes-dif/dif_covariate_sim.R`: Study 3, about 4 hours on three cores. It
+  writes `dif_covariate_sim.rds`.
+- `scripts/bayes-dif/residual_example.R`: the example in @fig-bdif-example, about a
+  minute. It writes `residual_example.rds`.
+
+The simulations used `r a1$session$R.version$version.string`, brms
+`r a1$session$otherPkgs$brms$Version` and its stanli backend.
+
+## Appendix: tables {.unnumbered}
+
+```{r}
+#| label: tbl-bdif-s1
+#| echo: false
+#| tbl-cap: "Study 1. Type I error rate and power (%) with the Monte Carlo SE in
+#|   percentage points in parentheses, and coverage of the 95% interval of the
+#|   impact (%), by anchor. Fixed effects."
+t1 |>
+  filter(model == "fixed") |>
+  left_join(cov1_t, by = c("scenario", "n", "k", "cell", "Anchor")) |>
+  arrange(scenario, n, k, Anchor) |>
+  transmute(DIF = scenario, n, Items = k, Anchor, `Type I error` = val(t1_m, t1_se),
+            Power = ifelse(is.nan(pow_m), "", val(pow_m, pow_se)),
+            Coverage = formatC(cover, format = "f", digits = 0)) |>
+  kable(align = "lrrlrrr")
+```
+
+```{r}
+#| label: tbl-bdif-err
+#| echo: false
+#| tbl-cap: "Study 1. Mean posterior SD of the DIF (logits) with the Gini anchor for
+#|   items without DIF, and the root mean square error of their estimates divided by
+#|   it, with the Gini anchor and with any item without DIF as the anchor. At 1, the
+#|   intervals have the right width."
+err1 |>
+  transmute(DIF = scenario, n, Items = k, `Posterior SD` = f3(post_sd),
+            `Ratio, Gini` = f2(gini), `Ratio, any item` = f2(any)) |>
+  kable(align = "lrrrrr")
+```
+
+```{r}
+#| label: tbl-bdif-slopes
+#| echo: false
+#| tbl-cap: "Study 1. Fixed effects and random slopes: bias of the DIF with the true
+#|   anchor (logits, negative when the DIF is estimated as smaller than it is),
+#|   power (%) with the Gini anchor, and share of fits with divergent transitions
+#|   (%). The ranges are over the cells with DIF."
+tibble(Model = c("Fixed effects", "Random slopes"), m = c("fixed", "slopes")) |>
+  rowwise() |>
+  transmute(Model, Bias = rng(bs(m), f2),
+            `Power, n = 400` = rng(g1("Gini", "pow_m", DIF, m, 400), f1),
+            `Power, n = 800` = rng(g1("Gini", "pow_m", DIF, m, 800), f1),
+            `Divergent transitions` = f1(dv(m))) |>
+  kable(align = "lrrrr")
+```
+
+```{r}
+#| label: tbl-bdif-s2
+#| echo: false
+#| tbl-cap: "Study 2. Type I error rate and power (%) with the Monte Carlo SE in
+#|   percentage points in parentheses, by anchor. 400 persons."
+t2 |>
+  filter(level != "Spacing") |>
+  arrange(level, scenario, k, Anchor) |>
+  transmute(Level = level, `Thresholds with DIF` = sub("No DIF", "None", scenario),
+            Items = k, Anchor, `Type I error` = val(t1_m, t1_se),
+            Power = ifelse(is.nan(pow_m), "", val(pow_m, pow_se))) |>
+  kable(align = "llrlrr")
+```
+
+```{r}
+#| label: tbl-bdif-spacing
+#| echo: false
+#| tbl-cap: "Study 2. Type I error rate and power (%) for the spacing between the two
+#|   thresholds, with the Monte Carlo SE in percentage points in parentheses."
+sp |>
+  transmute(`Thresholds with DIF` = sub("No DIF", "None", scenario), Items = k,
+            `Type I error` = val(t1_m, t1_se),
+            Power = ifelse(is.nan(pow_m), "", val(pow_m, pow_se))) |>
+  kable(align = "lrrr")
+```
+
+```{r}
+#| label: tbl-bdif-s3
+#| echo: false
+#| tbl-cap: "Study 3. Percentage of items flagged by the interval, and of items whose
+#|   residual curve leaves the band, with the Monte Carlo SE in percentage points in
+#|   parentheses. *Any item* is the percentage of datasets where this occurs for at
+#|   least one of the items in the row."
+t3 |>
+  transmute(cell, Items, Measure = c("Interval", "Curve")[as.integer(Measure)],
+            item = val(r_m, r_se), any = val(any_m, any_se)) |>
+  pivot_wider(names_from = Measure, values_from = c(item, any)) |>
+  arrange(Items, cell) |>
+  transmute(Cell = cell, DIF = ifelse(Items == "Items with DIF", "Yes", "No"),
+            Interval = item_Interval, Curve = item_Curve,
+            `Interval, any item` = any_Interval, `Curve, any item` = any_Curve) |>
+  kable(align = "llrrrr")
+```
+
+```{r}
+#| label: tbl-bdif-conv
+#| echo: false
+#| tbl-cap: "Convergence. The largest Rhat of a fit is over all parameters, including
+#|   the person locations. Divergent transitions were not saved in Study 3."
+bind_rows(
+  a1$diag |> mutate(Study = ifelse(model == "fixed", "1, fixed effects",
+                                   "1, random slopes")),
+  a2$diag |> mutate(Study = "2"),
+  d3 |> transmute(Study = "3", rhat_max = pmax(rhat_persons, rhat_other),
+                  divergent = NA_real_)
+) |>
+  group_by(Study) |>
+  summarise(Fits = n(), `Fits with divergent transitions` =
+              ifelse(anyNA(divergent), "", as.character(sum(divergent > 0))),
+            `Largest Rhat above 1.01 (%)` = f1(100 * mean(rhat_max > 1.01)),
+            `Highest Rhat` = f3(max(rhat_max))) |>
+  kable(align = "lrrrr")
+```
+
+## Revision history {.unnumbered}
+
+- 2026-12-26: first version.

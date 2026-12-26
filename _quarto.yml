@@ -57,6 +57,7 @@ book:
       chapters:
         - chapters/bayes-item-fit.qmd
         - chapters/bayes-pav-calibration.qmd
+        - chapters/bayes-dif.qmd
     - presentations.qmd
     - news.qmd
     - references.qmd
