@@ -1,11 +1,26 @@
 # Preface {.unnumbered}
 
 This book collects the simulation studies and methods notes written while
-developing the R package [easyRasch2](https://pgmj.github.io/easyRasch2/). Each
-chapter starts from a question that came up when choosing a default, a cutoff or
-a statistic for the package, and reports what the simulations showed. Most of
-them will never become journal articles, but the results are useful beyond the
-package, and they should be possible to find, check and cite.
+developing the R packages [easyRasch2](https://pgmj.github.io/easyRasch2/) and
+[easyRaschBayes](https://pgmj.github.io/easyRaschBayes/). Each chapter starts
+from a question that came up when choosing a default, a cutoff or a statistic
+for the packages, and reports what the simulations showed. Most of them will
+never become journal articles, but the results are useful beyond the packages,
+and they should be possible to find, check and cite.
+
+## The Bayesian part
+
+The last part, *Bayesian Rasch models*, comes from the development of
+easyRaschBayes, which works with Rasch models fitted with brms. It covers
+questions that also appear in the earlier parts, such as item fit and DIF, but
+the methods differ. Observed data are compared with data replicated from the
+fitted model, and results are given as posterior distributions. The chapters
+therefore ask how often these methods flag items when the model holds, and some
+also ask how often they find the problems they are meant to find.
+
+The chapters can be read without the earlier parts, but they do not introduce
+Bayesian estimation. Some use functions that are not yet in the CRAN version of
+easyRaschBayes, and those chapters say so.
 
 ## How the chapters work
 
@@ -17,8 +32,8 @@ replication, coverage, SE ratio and Monte Carlo SE are explained in
 [Reading a simulation study](reading-simulations.qmd), which ends with a
 glossary.
 
-Each chapter opens with a box giving its status, the easyRasch2 and R versions
-it was computed with, and a suggested citation. The status is one of:
+Each chapter opens with a box giving its status, the package and R versions it
+was computed with, and a suggested citation. The status is one of:
 
 - **Complete.** The study answers its question and the results are not expected
   to change.
@@ -39,8 +54,9 @@ The code that produces each table and figure is in the chapter, folded by
 default. Simulations that take more than a few minutes do not run when the book
 is built. They are in the `scripts/` folder of the repository, one subfolder per
 topic, and the chapter says which script produced which result. Some chapters
-call internal easyRasch2 functions with `easyRasch2:::`. These are not part of
-the package's public interface and may change between versions.
+and scripts call internal functions with `easyRasch2:::` or `easyRaschBayes:::`.
+These are not part of the packages' public interface and may change between
+versions.
 
 ## Citing
 

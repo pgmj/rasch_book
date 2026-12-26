@@ -1,15 +1,17 @@
 # Rasch Measurement Explorations
 
 Simulation studies and methods notes on Rasch measurement, written while
-developing the R package [easyRasch2](https://pgmj.github.io/easyRasch2/).
-Each chapter starts from a question that came up when choosing a default, a
-cutoff or a statistic for the package, and reports what the simulations showed.
+developing the R packages [easyRasch2](https://pgmj.github.io/easyRasch2/) and
+[easyRaschBayes](https://pgmj.github.io/easyRaschBayes/). Each chapter starts
+from a question that came up when choosing a default, a cutoff or a statistic
+for the packages, and reports what the simulations showed.
 
 Read the book at <https://pgmj.github.io/rasch_book/>.
 
 ## Contents
 
-The parts follow the order of a Rasch analysis. They are preceded by
+The parts follow the order of a Rasch analysis, and the last part covers
+Bayesian Rasch models. They are preceded by
 **Reading a simulation study**, which explains the terms the chapters share
 (replication, coverage, SE ratio, Monte Carlo SE) and ends with a glossary.
 
@@ -21,16 +23,22 @@ The parts follow the order of a Rasch analysis. They are preceded by
   - Do the response categories work as scored?
 - **Dimensionality**
   - An exact null for the PCA/t-test unidimensionality protocol
+- **Local dependence**
+  - Item fit and local dependence under the Rasch model
 - **Differential item functioning**
   - Anchored DIF tests for two groups
   - The practical impact of DIF
 - **Person-level change**
   - An exact null for the Rasch change index
+- **Bayesian Rasch models**
+  - Item fit in Bayesian Rasch models
+  - Calibration plots for Bayesian Rasch models
+  - DIF in Bayesian Rasch models
 
 Slides presenting some of the findings are on the book's Presentations page.
 
 Each chapter opens with a box giving its status (complete, preliminary or
-superseded), the easyRasch2 and R versions it was computed with, and a
+superseded), the package and R versions it was computed with, and a
 suggested citation. Chapters are revised in place. A revision that changes a
 result is listed in the chapter's revision history, and the full history is in
 this repository.
@@ -40,10 +48,10 @@ this repository.
 The code behind every table and figure is in the chapter, folded by default.
 Simulations that take more than a few minutes are in `scripts/<topic>/`, and
 their saved results in `results/<topic>/`. Each chapter says which script
-produced which result. Rendering the book needs R, Quarto and the easyRasch2
-version given in the chapter's opening box. Some chapters call internal
-easyRasch2 functions with `easyRasch2:::`, which may change between package
-versions.
+produced which result. Rendering the book needs R, Quarto and the package
+versions given in the chapter's opening box. Some chapters and scripts call
+internal functions with `easyRasch2:::` or `easyRaschBayes:::`, which may change
+between package versions.
 
 ## Citing
 
