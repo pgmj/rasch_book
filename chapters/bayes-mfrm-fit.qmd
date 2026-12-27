@@ -1,0 +1,827 @@
+---
+title: "Fit statistics in many-facet Rasch models"
+subtitle: "What infit, item-restscore and Q3 show about raters, and why a halo should be in the model"
+author: "Magnus Johansson"
+date: 2026-12-27
+---
+
+```{r common}
+#| include: false
+source("_common.R")
+```
+
+::: {.callout-note appearance="simple" icon=false}
+## About this chapter
+
+**Status:** preliminary<br>
+**Simulated with:** easyRaschBayes 0.4.0.9001 (Studies 1 to 3) and 0.4.0.9007
+(Study 4), development versions of 0.5.0<br>
+**Computed with:** `r computed_with(character())`<br>
+**Cite as:** Johansson, M. (2026). Fit statistics in many-facet Rasch models. In
+*Rasch Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
+<https://pgmj.github.io/rasch_book/chapters/bayes-mfrm-fit.html>
+:::
+
+```{r setup}
+#| include: false
+suppressMessages({
+  library(dplyr)
+  library(tidyr)
+  library(ggplot2)
+})
+res_dir <- "results/bayes-mfrm"
+m1 <- readRDS(file.path(res_dir, "null_mfrm.rds"))
+m2 <- readRDS(file.path(res_dir, "q3_min_shared.rds"))
+m3 <- readRDS(file.path(res_dir, "rater_effects.rds"))
+m4 <- readRDS(file.path(res_dir, "rater_effects_halo.rds"))
+
+# number formatting for inline results
+f1  <- function(x) formatC(x, format = "f", digits = 1)
+f2  <- function(x) formatC(x, format = "f", digits = 2)
+p1  <- function(x) paste0(f1(x), "%")
+p0  <- function(x) paste0(formatC(x, format = "f", digits = 0), "%")
+rng <- function(x, f = p1) paste(f(min(x)), "to", f(max(x)))
+mcse <- function(x) sd(x) / sqrt(length(x))
+ci95 <- function(x) {
+  ci <- 100 * binom.test(sum(x), length(x))$conf.int
+  paste(p0(ci[1]), "to", p0(ci[2]))
+}
+two_sided <- function(p) pmin(1, 2 * pmin(p, 1 - p))
+okabe <- c("#0072B2", "#D55E00", "#009E73", "#56B4E9")
+mod_lab <- c(rm = "RM", rsm = "RSM")
+
+# ---- Study 1 ----
+# Rejection per replication first, then the mean over replications
+halo_lab <- c(none = "No halo", modelled = "Halo in data and model",
+              unmodelled = "Halo in data only")
+stat_lab <- c("Item-restscore, cell", "Infit, cell", "Infit, rater",
+              "Infit, item", "Q3, cell pair")
+one1 <- function(d, stat, ppp, padj) {
+  d <- filter(d, !is.na(.data[[ppp]]))
+  d |>
+    group_by(model_type, halo, n, rep) |>
+    summarise(rate = 100 * mean(two_sided(.data[[ppp]]) < .05),
+              any = if (is.null(padj)) NA_real_ else
+                100 * any(.data[[padj]] < .05), .groups = "drop") |>
+    mutate(statistic = stat)
+}
+s1_rep <- bind_rows(
+  one1(m1$cells, stat_lab[1], "rs_ppp", "rs_p_adj"),
+  one1(m1$cells, stat_lab[2], "infit_ppp", NULL),
+  one1(filter(m1$groups, level == "rater"), stat_lab[3], "infit_ppp", "infit_p_adj"),
+  one1(filter(m1$groups, level == "item"), stat_lab[4], "infit_ppp", "infit_p_adj"),
+  one1(m1$q3, stat_lab[5], "q3_ppp", "q3_p_adj")
+)
+s1 <- s1_rep |>
+  group_by(statistic, model_type, halo, n) |>
+  summarise(across(c(rate, any), list(m = mean, se = mcse)), .groups = "drop") |>
+  mutate(statistic = factor(statistic, stat_lab), Halo = factor(halo_lab[halo], halo_lab),
+         Data = paste0(mod_lab[model_type], ", n = ", n))
+g1 <- function(st, h, v = "rate_m") s1[[v]][s1$statistic == stat_lab[st] & s1$halo %in% h]
+NULLS <- c("none", "modelled")
+
+q3_mean <- m1$q3 |>
+  group_by(model_type, halo, pair_type) |>
+  summarise(obs = mean(q3_obs), rep = mean(q3_rep), .groups = "drop")
+qm <- function(m, v, h = "unmodelled", t = "same rater") {
+  f2(q3_mean[[v]][q3_mean$model_type == m & q3_mean$halo == h & q3_mean$pair_type == t])
+}
+same_any <- m1$q3 |>
+  filter(halo == "unmodelled", pair_type == "same rater") |>
+  group_by(model_type, n, rep) |>
+  summarise(any = 100 * any(q3_p_adj < .05), .groups = "drop_last") |>
+  summarise(any = mean(any), .groups = "drop")
+sa <- function(m) same_any$any[same_any$model_type == m]
+
+# Severity: truth and estimates are centred on the mean rater. Shrinkage is
+# minus the slope of the mean error on the true severity.
+sev <- m1$facet |>
+  group_by(model_type, halo, n) |>
+  summarise(cover = 100 * mean(truth >= hdci_lower & truth <= hdci_upper),
+            rmse = sqrt(mean((location - truth)^2)), .groups = "drop") |>
+  left_join(m1$facet |>
+              group_by(model_type, halo, n, rater) |>
+              summarise(b = mean(location - truth), truth = truth[1], .groups = "drop") |>
+              group_by(model_type, halo, n) |>
+              summarise(shrink = -100 * coef(lm(b ~ truth))[[2]], .groups = "drop"),
+            by = c("model_type", "halo", "n"))
+sv <- function(h, v) sev[[v]][sev$halo %in% h]
+
+stat_min <- function(h) {
+  i <- m1$info
+  round(median(i$stat_sec[i$halo == h & i$model_type == "rsm" & i$n == 300]) / 60)
+}
+
+# ---- Study 2 ----
+bins <- c("2", "3 to 4", "5 to 9", "10 to 19", "20 to 49", "50 or more")
+pair2 <- m2$pair |>
+  filter(cond == "null") |>
+  mutate(Shared = cut(n_shared, c(0, 2, 4, 9, 19, 49, Inf), labels = bins)) |>
+  group_by(Shared) |>
+  summarise(Pairs = n_distinct(pair), rate = 100 * mean(midp < .05, na.rm = TRUE))
+fam2 <- m2$family |>
+  group_by(cond, min_shared) |>
+  summarise(k = n_family[1], any = 100 * mean(any_flag), power = 100 * mean(target_flag),
+            .groups = "drop")
+g2 <- function(cnd, m, v) fam2[[v]][fam2$cond == cnd & fam2$min_shared == m]
+
+# ---- Study 3 ----
+near <- function(r) {
+  i <- as.integer(sub("R", "", r))
+  paste0("R", c((i - 2L) %% 8L + 1L, i %% 8L + 1L))
+}
+role3 <- c(inc = "Inconsistent (R2)", inc_n = "Shares persons with R2",
+           cen = "Central tendency (R5)", cen_n = "Shares persons with R5",
+           halo = "Halo (R3, R7)", halo_n = "Shares persons with R3 or R7",
+           other = "Other")
+role_of3 <- function(rater, cond, model_type) {
+  case_when(
+    cond == "misfit" & rater == "R2" ~ role3["inc"],
+    cond == "misfit" & model_type == "rsm" & rater == "R5" ~ role3["cen"],
+    cond == "misfit" & model_type == "rsm" & rater %in% near("R5") ~ role3["cen_n"],
+    cond == "misfit" & rater %in% near("R2") ~ role3["inc_n"],
+    cond == "halo_two" & rater %in% c("R3", "R7") ~ role3["halo"],
+    cond == "halo_two" & rater %in% c(near("R3"), near("R7")) ~ role3["halo_n"],
+    TRUE ~ role3["other"])
+}
+r3 <- m3$per_rater |>
+  mutate(role = factor(role_of3(rater, cond, model_type), role3),
+         q3 = p_adj < .05, under = infit_p_adj < .05 & infit_obs > infit_rep,
+         over = infit_p_adj < .05 & infit_obs < infit_rep, infit = infit_p_adj < .05,
+         Model = paste0(mod_lab[model_type],
+                        ifelse(arm == "thres", ", rater thresholds", "")))
+t3 <- r3 |>
+  group_by(cond, Model, role) |>
+  summarise(across(c(under, over, q3), ~ 100 * mean(.x)),
+            infit_mean = mean(infit_obs), .groups = "drop")
+g3 <- function(cnd, m, r, v) t3[[v]][t3$cond == cnd & t3$Model == m & t3$role == role3[r]]
+MODS <- c("RM", "RSM", "RSM, rater thresholds")
+q3_only <- r3 |> filter(arm == "common", cond == "halo_two", q3, !infit) |>
+  group_by(Model) |> summarise(k = n(), no_halo = sum(halo_sd_true == 0))
+lowest <- r3 |> filter(arm == "common", cond == "halo_two") |>
+  group_by(Model, rep) |> filter(any(q3)) |>
+  summarise(halo = halo_sd_true[which.min(p_adj)] > 0, .groups = "drop_last") |>
+  summarise(pct = 100 * mean(halo), k = n())
+null3 <- r3 |> filter(cond == "null") |> group_by(rep) |>
+  summarise(q3 = any(q3), infit = any(infit))
+spread3 <- m3$thresholds |>
+  group_by(cond, rep, rater) |>
+  summarise(spread = location[threshold == 3] - location[threshold == 1],
+            .groups = "drop") |>
+  mutate(role = role_of3(rater, cond, "rsm")) |>
+  group_by(cond, role) |> summarise(m = mean(spread), .groups = "drop")
+sp3 <- function(cnd, r) f2(spread3$m[spread3$cond == cnd & spread3$role == role3[r]])
+
+# ---- Study 4 ----
+arm4 <- c(no_halo = "No halo term", halo = "Halo term",
+          thres_halo = "Halo term, rater thresholds")
+dat4 <- c(rm = "RM", rsm = "RSM, items -0.8 to 0.8", rsm_wide = "RSM, items -2 to 2")
+role4 <- c(inc = "Inconsistent (R2)", cen = "Central tendency (R5)", other = "Other")
+role_of4 <- function(rater, d) {
+  factor(case_when(rater == "R2" ~ role4["inc"],
+                   rater == "R5" & d != "rm" ~ role4["cen"], TRUE ~ role4["other"]), role4)
+}
+r4 <- m4$raters |>
+  mutate(role = role_of4(rater, data_type), q3 = q3_p_adj < .05,
+         under = infit_p_adj < .05 & infit_obs > infit_rep,
+         over = infit_p_adj < .05 & infit_obs < infit_rep, infit = under | over,
+         ppp = two_sided(infit_ppp) < .05,
+         cover = truth >= hdci_lower & truth <= hdci_upper)
+rest4 <- m4$cells |>
+  mutate(role = role_of4(rater, data_type)) |>
+  group_by(data_type, arm, role, rep, rater) |>
+  summarise(rest = any(p_adj < .05), .groups = "drop") |>
+  group_by(data_type, arm, role) |> summarise(rest = 100 * mean(rest), .groups = "drop")
+t4 <- r4 |>
+  group_by(data_type, arm, role) |>
+  summarise(across(c(under, over, infit, q3, ppp, cover), ~ 100 * mean(.x)),
+            infit_mean = mean(infit_obs), .groups = "drop") |>
+  left_join(rest4, by = c("data_type", "arm", "role")) |>
+  mutate(Data = factor(dat4[data_type], dat4), Model = factor(arm4[arm], arm4))
+g4 <- function(d, a, r, v) {
+  t4[[v]][t4$data_type %in% d & t4$arm %in% a & t4$role == role4[r]]
+}
+x4 <- function(d, a, r, v) r4[[v]][r4$data_type == d & r4$arm == a & r4$rater == r]
+any4 <- r4 |> filter(role == role4["other"]) |>
+  group_by(data_type, arm, rep) |>
+  summarise(infit = any(infit), q3 = any(q3), .groups = "drop_last") |>
+  summarise(across(c(infit, q3), ~ 100 * mean(.x)), .groups = "drop") |>
+  filter(arm != "no_halo")
+spread4 <- r4 |> filter(arm == "thres_halo") |> group_by(role) |>
+  summarise(m = mean(spread))
+sp4 <- function(r) f2(spread4$m[spread4$role == role4[r]])
+widest <- r4 |> filter(arm == "thres_halo") |> group_by(rep) |>
+  summarise(r5 = rater[which.max(spread)] == "R5")
+
+# ---- Convergence ----
+conv <- bind_rows(
+  m1$info |> transmute(Study = paste0("1, ", tolower(halo_lab[halo])), rhat = rhat_max, n_div),
+  m3$info |> transmute(Study = ifelse(arm == "thres", "3, rater thresholds",
+                                      "3, common thresholds"), rhat = rhat_max, n_div),
+  m4$info |> transmute(Study = paste0("4, ", tolower(arm4[arm])),
+                       rhat = pmax(rhat_persons, rhat_other), n_div))
+```
+
+::: {.callout-tip appearance="simple" icon=false}
+## Summary
+
+In a many-facet Rasch model, a rating depends on the person, the item and the
+rater. easyRaschBayes computes fit statistics for each combination of item and
+rater, or for each rater. When the model held, item-restscore rejected
+`r rng(g1(1, NULLS))` of the combinations at α = .05, and infit fewer than the nominal 5%.
+A halo, where a rater rates all items of one person too high or too low, was not
+found by infit or item-restscore. It raised the mean $Q_3$ between ratings by the same rater.
+When a halo was left out of the model, the 95% intervals of rater severity
+covered the true value in only `r rng(sv("unmodelled", "cover"), p0)` of cases. With a
+halo term in the model, infit found an inconsistent rater in
+`r p0(g4("rm", "halo", "inc", "under"))` of the datasets with dichotomous ratings and in
+`r if (all(g4(c("rsm", "rsm_wide"), "halo", "inc", "under") == 100)) "all datasets"`
+with four categories. A rater with central tendency was found in
+`r p0(g4("rsm", "halo", "cen", "over"))` when the items were similar in difficulty, but
+in only `r p0(g4("rsm_wide", "halo", "cen", "over"))` when they differed more. A
+rater without a flag can therefore still have central tendency.
+:::
+
+## Purpose {#sec-bmf-purpose}
+
+In some assessments, raters score the persons on several items, often called
+criteria. Examples are essays scored on content and language, and structured
+clinical interviews. The scores then depend on the raters as well as on the persons
+and the items. Four rater effects are used in this chapter [@myford2003;
+@myford2004].
+
+- **Severity.** The rater gives lower (or higher) ratings than others to all
+  persons.
+- **Central tendency.** The rater overuses the middle categories.
+- **Inconsistency.** The ratings are less related to the persons' locations than
+  those of other raters. Myford and Wolfe call this the randomness effect.
+- **Halo.** The rater gives a person similar ratings on items that are
+  conceptually distinct.
+
+The many-facet Rasch model has a parameter for the first. The others are departures
+from the model, unless terms for them are added. This chapter asks what the fit
+statistics in easyRaschBayes show about them, in four simulation studies:
+
+- **Study 1** (@sec-bmf-s1) examines the error rates when the model holds, and the
+  consequences of a halo that is not in the model.
+- **Study 2** (@sec-bmf-s2) examines $Q_3$ when raters have few persons in common.
+- **Study 3** (@sec-bmf-s3) compares how infit and $Q_3$ react to an inconsistent
+  rater, a rater with central tendency and raters with a halo.
+- **Study 4** (@sec-bmf-s4) asks whether the first two are still found when all
+  raters have a halo and the model has a term for it.
+
+## The model {#sec-bmf-model}
+
+**Raters as a third facet.** In the many-facet rating scale model, the
+log-odds of category $k$ against category $k - 1$ when rater $r$ scores person $p$
+on item $i$ are
+
+$$
+\theta_p - \delta_i - \lambda_r - \tau_k,
+$$
+
+where $\theta_p$ is the location of the person, $\delta_i$ the difficulty of the
+item, $\lambda_r$ the severity of the rater and $\tau_k$ the threshold between the
+two categories. Raters take the same role as items. A more severe rater requires a
+higher person location for the same expected rating, by the same amount for all
+persons and items. For dichotomous ratings, the thresholds are left out.
+
+The model can also be described with one item for each combination of item and rater,
+here called a *cell*. The many-facet model is then a partial credit model for the
+cells, with restrictions on the item parameters [@robitzsch2018]. Five items and
+eight raters give 40 cells. A person who is rated by two of the raters has
+ratings in 10 cells, and the other 30 are missing.
+
+**The raters must be linked.** Severities can only be compared between raters who
+are connected through the persons they rate. If two groups of raters score different
+persons, a difference between the groups can be due to the raters or to the persons.
+All raters do not need to rate all persons. In the simulations, raters 1
+and 2 score some persons, raters 2 and 3 others, and so on, which connects all raters.
+
+**A halo makes ratings dependent.** The model assumes that the ratings are
+independent given the parameters. A halo violates this, because the ratings that one
+rater gives one person then have something more in common than the person's location.
+It can be modelled with a random effect for each combination of person and rater
+[@wang2005; @robitzsch2018],
+
+$$
+\theta_p + h_{pr} - \delta_i - \lambda_r - \tau_k, \qquad
+h_{pr} \sim N(0, \sigma_h^2).
+$$
+
+A positive $h_{pr}$ means that the rater scores this person higher on all items than
+the person's location and the rater's severity imply. @wang2005 estimate a separate
+variance for each rater. In this chapter it is the same for all.
+
+**What the halo term describes.** Three explanations have been suggested for halo:
+the rater forms a general impression of the person, one salient feature affects all
+ratings, or the rater does not discriminate between the items [@lai2015;
+@eckes2022]. The term $h_{pr}$ is closest to the first. It also does not show
+whether the halo is *illusory*, that is, an error by the rater. Items that overlap in
+content give similar ratings too, which is called *true* halo [@lai2015].
+
+**Rater thresholds.** With separate thresholds for each rater, the raters can differ
+in how they use the categories. Central tendency then appears as a larger distance
+between a rater's first and last threshold.
+
+**In brms**, these models are written as follows. The adjacent-category family
+(`acat()`) gives the rating scale model.
+
+```{r}
+#| eval: false
+# Raters as a third facet
+brm(rating ~ 1 + item + (1 | rater) + (1 | id), family = acat(), data = d)
+# With a halo term
+brm(rating ~ 1 + item + (1 | rater) + (1 | id) + (1 | rater:id),
+    family = acat(), data = d)
+# With a halo term and rater thresholds
+brm(rating | thres(gr = rater) ~ 1 + item + (1 | id) + (1 | rater:id),
+    family = acat(), data = d)
+```
+
+## Statistics {#sec-bmf-statistics}
+
+The statistics are conditional posterior predictive checks, described in
+@sec-bif-statistics. In each posterior draw, ratings are replicated from the model given
+each person's total score, and the observed statistic is compared with the replicated
+one. Halo effects are treated as known in each draw. The posterior predictive p-value
+(ppp) is reported here as a two-sided p-value for infit and item-restscore. The
+argument `facet_var = rater` makes the functions work with cells.
+
+- **Item-restscore** (`item_restscore_statistic()`) is computed for each cell.
+- **Infit** (`infit_statistic()`) is computed for each cell, or summed over all
+  ratings of a rater (`by = "facet"`) or an item (`by = "item"`). Infit above 1
+  (*underfit*) means that the ratings vary more than the model expects, and infit
+  below 1 (*overfit*) that they vary less.
+- **$Q_3$** (`q3_statistic()`) is the correlation between the residuals of two cells,
+  over the persons who have ratings in both. Pairs of cells have the same rater, the same
+  item or neither in common.
+
+**Adjusted p-values.** A max-T adjustment (@sec-bif-statistics) controls the
+probability of any false rejection over all cells, all raters or all pairs. The
+functions report it for item-restscore and $Q_3$. For infit by rater it was computed in the
+simulation scripts.
+
+**$Q_3$ per rater.** Studies 3 and 4 also use the mean $Q_3$ of each rater's pairs of
+cells. It is compared with its replicated values in a one-sided test, with a max-T adjustment
+over the raters. This test is not in the package.
+
+## Study 1: when the model holds, and when a halo is left out {#sec-bmf-s1}
+
+### Design {#sec-bmf-s1-design}
+
+Five items had locations from -0.8 to 0.8 and eight raters had severities from -0.5 to
+0.5, both evenly spaced. Person locations were from N(0, 1). Each person was rated on all
+items by two adjacent raters. The design had 2 models × 3 halo conditions × 2 sample
+sizes, with `r n_distinct(m1$info$rep)` replications in each of the 12 conditions:
+
+- **model:** the dichotomous Rasch model (RM), or the rating scale model with 4
+  categories (RSM) and thresholds at -1.2, 0 and 1.2,
+- **halo:** none, a halo with SD 0.6 in the data and a halo term in the model, or
+  the same halo in the data but not in the model,
+- **sample size:** 300 or 600 persons.
+
+The models were fitted with 2 chains of 1500 iterations (500 warmup), and the statistics
+used 1000 posterior draws.
+
+### Error rates {#sec-bmf-s1-null}
+
+```{r}
+#| label: fig-bmf-s1
+#| fig-width: 8
+#| fig-height: 5.4
+#| fig-cap: "Study 1. Two-sided rejection rate at α = .05 without adjustment, by
+#|   statistic, when the model holds. The horizontal lines are ± 2 Monte Carlo SEs. The
+#|   dotted line is the nominal 5%. 200 replications per condition."
+#| fig-alt: "Dot plot in two panels, no halo, and halo in data and model.
+#|   Item-restscore per cell and Q3 per pair are close to 5% without a halo and
+#|   slightly lower with one. Infit per cell is just below 5% without a halo
+#|   and about 2% with one. Infit by rater and by item is between 0% and 3%."
+dodge <- position_dodge(width = 0.6)
+ggplot(filter(s1, halo %in% NULLS) |> mutate(statistic = factor(statistic, rev(stat_lab))),
+       aes(rate_m, statistic, colour = Data, shape = Data)) +
+  geom_vline(xintercept = 5, linetype = "dotted", colour = "grey30") +
+  geom_linerange(aes(xmin = pmax(0, rate_m - 2 * rate_se), xmax = rate_m + 2 * rate_se),
+                 position = dodge) +
+  geom_point(size = 2.4, position = dodge) +
+  facet_wrap(vars(Halo), ncol = 1) +
+  scale_y_discrete(labels = \(x) parse(text = ifelse(
+    grepl("^Q3", x), "italic(Q)[3]*', cell pair'", paste0("'", x, "'")))) +
+  scale_colour_manual(NULL, values = okabe) +
+  scale_shape_manual(NULL, values = c(16, 17, 15, 4)) +
+  labs(x = "Rejection rate (%)", y = NULL) +
+  theme(legend.position = "bottom")
+```
+
+**Item-restscore and $Q_3$** had rejection rates close to 5% without a halo,
+`r rng(g1(1, "none"))` and `r rng(g1(5, "none"))` (@fig-bmf-s1). With a halo in data and model
+they were `r rng(g1(1, "modelled"))` for item-restscore and `r rng(g1(5, "modelled"))` for
+$Q_3$.
+
+**Infit rejects less often than 5%.** Per cell the rate was `r rng(g1(2, "none"))` without a
+halo, and `r rng(g1(2, "modelled"))` with one. Pooled by rater it was
+`r rng(g1(3, "none"))` and `r rng(g1(3, "modelled"))`. The item and rater parameters
+are estimated from the same ratings, which reduces the variation of the observed infit but
+not of the replicated (@sec-bif-why). The halo effects are also estimated from few ratings
+each, and adapt to them. Infit can therefore miss misfit.
+
+**Adjusted p-values.** The probability of any false rejection was at most
+`r p1(max(c(g1(1, NULLS, "any_m"), g1(3:4, NULLS, "any_m")), na.rm = TRUE))` for
+item-restscore and for infit by rater or item. For the 280 pairs of $Q_3$ it was
+`r rng(g1(5, "none", "any_m"))` without a halo and `r rng(g1(5, "modelled", "any_m"))` with
+the halo in data and model (@tbl-bmf-s1).
+
+### A halo that is not in the model {#sec-bmf-s1-halo}
+
+**Only $Q_3$ reacts.** The mean $Q_3$ of pairs with the same rater was
+`r qm("rm", "obs")` in the RM and `r qm("rsm", "obs")` in the RSM, against
+`r qm("rm", "rep")` and `r qm("rsm", "rep")` in the replicated data
+(@tbl-bmf-q3). The rejection rates of infit and item-restscore did not increase
+(@tbl-bmf-s1).
+
+**Single pairs show it poorly.** At least one of the 80 pairs with the same rater had
+an adjusted p-value below .05 in `r rng(sa("rm"), p0)` of the datasets in the RM and
+`r rng(sa("rsm"), p0)` in the RSM, although all raters had a halo.
+
+**The severities are affected.** The 95% interval of rater severity covered the true
+value in `r rng(sv(NULLS, "cover"), p0)` of cases when the model held, and in
+`r rng(sv("unmodelled", "cover"), p0)` when the halo was left out (@tbl-bmf-sev). There are
+two likely reasons. First, the halo effects of the persons a rater has scored do not average
+to zero. This adds an error to the rater's severity that the model does not include in the
+interval. Second, leaving out the halo moves all locations closer to zero
+[@wang2005]. The estimated severities were `r rng(sv("unmodelled", "shrink"), p0)` closer to
+the mean rater than the true ones, against `r rng(sv(NULLS, "shrink"), p0)` when the model
+held. The latter is expected for a random effect with eight raters.
+
+## Study 2: pairs of cells with few shared persons {#sec-bmf-s2}
+
+**Design.** When the raters are combined in many ways, two raters may have only a few
+persons in common. The $Q_3$ of their cells is then based on few residuals and is often
+close to -1 or 1. This study had 300 persons, 8 raters and 4 items with 4 categories. The
+28 pairs of raters had between 2 and 30 persons in common. No models were fitted. The true
+parameters were used in all draws, which leaves out the uncertainty of the estimates.
+There were 200 replications without a halo and 100 with a halo of SD 1 for rater R1.
+
+**Results.** Pairs of cells with at least 3 shared persons had a rejection rate of
+`r rng(pair2$rate[-1])` in a one-sided test, and pairs with 2 shared persons `r p1(pair2$rate[1])`
+(@tbl-bmf-s2). With all pairs included, the adjusted p-value was below .05 for any pair in
+`r p1(g2("null", 0, "any"))` of the datasets without a halo. Leaving out pairs with fewer
+than 15 shared persons gave `r p1(g2("null", 15, "any"))`, and did not make the halo of
+R1 easier to find (`r p0(g2("halo10", 15, "power"))` against
+`r p0(g2("halo10", 0, "power"))` with all pairs). Pairs with few shared persons can
+therefore be kept.
+
+## Study 3: which statistic reacts to which rater effect {#sec-bmf-s3}
+
+### Design {#sec-bmf-s3-design}
+
+The items, raters and persons were those of Study 1, with 300 persons and 100 replications
+per condition. The data had one of two kinds of rater effects.
+
+- **Misfitting raters.** R2 was inconsistent, with a discrimination of 0.4 instead of 1. In
+  the RSM, R5 also had central tendency, with thresholds 1.8 times as far apart as those of the
+  other raters.
+- **Halo in two raters.** R3 and R7 had a halo with SD 0.6.
+
+The models had no halo term. The RSM was fitted with thresholds common to all raters, and with
+rater thresholds.
+
+### Results {#sec-bmf-s3-results}
+
+```{r}
+#| label: fig-bmf-s3
+#| fig-width: 8
+#| fig-height: 6.2
+#| fig-cap: "Study 3. Percentage of datasets in which a rater was flagged (adjusted
+#|   p-value below .05), by the rater's role, for infit by rater and for the mean of
+#|   the rater's same-rater Q3. All infit flags of R2 were underfit and all of R5
+#|   overfit. The dotted line is 5%. 100 replications per condition."
+#| fig-alt: "Dot plot with two columns, infit and Q3, and two rows of panels. Infit
+#|   flags the inconsistent rater in 73% of datasets in the RM and 100% in the RSM, and
+#|   the rater with central tendency in 90% with common thresholds and 0% with rater
+#|   thresholds. Q3 flags raters with a halo in 8% in the RM and about 46% in the RSM.
+#|   All other rates are below 20%."
+t3 |>
+  filter(cond != "null") |>
+  mutate(infit = under + over,
+         cond = factor(cond, c("misfit", "halo_two"),
+                       c("'Misfitting raters'", "'Halo in two raters'")),
+         role = factor(role, rev(role3))) |>
+  pivot_longer(c(infit, q3), names_to = "stat", values_to = "rate") |>
+  mutate(stat = factor(stat, c("infit", "q3"),
+                       c("Infit~by~rater", "italic(Q)[3]*', same rater'"))) |>
+  ggplot(aes(rate, role, colour = Model, shape = Model)) +
+  geom_vline(xintercept = 5, linetype = "dotted", colour = "grey30") +
+  geom_point(size = 2.4, position = dodge) +
+  facet_grid(cond ~ stat, scales = "free_y", space = "free_y", labeller = label_parsed) +
+  scale_colour_manual(NULL, values = okabe[1:3]) +
+  scale_shape_manual(NULL, values = c(16, 17, 15)) +
+  labs(x = "Raters flagged (%)", y = NULL) +
+  theme(legend.position = "bottom")
+```
+
+**Infit finds the inconsistent rater.** R2 underfitted in
+`r p0(g3("misfit", "RM", "inc", "under"))` of the datasets in the RM and in
+`r p0(g3("misfit", "RSM", "inc", "under"))` in the RSM (@fig-bmf-s3). $Q_3$ did not flag R2
+in more than `r p0(max(sapply(MODS, \(m) g3("misfit", m, "inc", "q3"))))`, but flagged the
+raters who share persons with R2 in
+`r rng(sapply(MODS, \(m) g3("misfit", m, "inc_n", "q3")), p0)`. The ratings by R2 are part of
+these persons' total scores. The other rater's ratings then probably differ from what the total
+score predicts in the same direction on all items.
+
+**Central tendency gives overfit, unless the raters have their own thresholds.** With common
+thresholds, R5 overfitted in `r p0(g3("misfit", "RSM", "cen", "over"))` of the datasets and was
+flagged by $Q_3$ in `r p0(g3("misfit", "RSM", "cen", "q3"))`. With rater thresholds these
+rates were `r p0(g3("misfit", MODS[3], "cen", "over"))` and
+`r p0(g3("misfit", MODS[3], "cen", "q3"))`. The distance between the first and third threshold of R5
+was then estimated as `r sp3("misfit", "cen")` logits on average, where the true value is 4.32. For
+the raters without any effect the true value is 2.4 and the mean estimate was
+`r sp3("misfit", "other")`. The inconsistent rater also had a true value of 2.4, but a mean estimate of
+`r sp3("misfit", "inc")`. A short distance can thus be a sign of inconsistency.
+
+**A halo is found by $Q_3$ and not by infit.** Infit flagged a rater with a halo in at most
+`r p1(max(sapply(MODS, \(m) g3("halo_two", m, "halo", "under") + g3("halo_two", m, "halo", "over"))))`
+of cases. $Q_3$ flagged them in `r p0(g3("halo_two", "RSM", "halo", "q3"))` in the RSM and
+`r p0(g3("halo_two", "RM", "halo", "q3"))` in the RM, so a halo in single raters is often missed.
+Raters who share persons with a halo rater were flagged in
+`r p0(g3("halo_two", "RSM", "halo_n", "q3"))` in the RSM. Of the flags by $Q_3$ without a flag by
+infit, `r q3_only$no_halo[q3_only$Model == "RSM"]` of `r q3_only$k[q3_only$Model == "RSM"]` in the RSM
+were for raters without a halo. The rater with the lowest adjusted p-value had a halo in
+`r p0(lowest$pct[lowest$Model == "RSM"])` of the `r lowest$k[lowest$Model == "RSM"]` datasets with a
+flag.
+
+**Without rater effects**, the RSM with rater thresholds had any rater flagged by $Q_3$ in
+`r p0(100 * mean(null3$q3))` and by infit in `r p0(100 * mean(null3$infit))` of the datasets.
+
+## Study 4: rater effects when all raters have a halo {#sec-bmf-s4}
+
+### Design {#sec-bmf-s4-design}
+
+Study 1 shows that a halo should be in the model, and that infit then rejects less often.
+This study asks whether infit still finds the misfitting raters. The data had the same two
+misfitting raters as in Study 3, and all eight raters had a halo with SD 0.6. Each dataset was
+fitted with and without the halo term, and the RSM also with a halo term and rater thresholds.
+
+How central tendency affects infit depends on the items. If the items are similar in
+difficulty, the model expects similar ratings of them, and a rater who only uses the middle
+categories agrees well with it. If the items differ a lot, such a rater does not. @myford2004 show
+that central tendency and halo can both give infit below or above 1 for this reason. The RSM data were therefore simulated with item
+locations from -0.8 to 0.8, as before, and from -2 to 2. There were 300 persons, 100 replications
+per condition and 500 posterior draws for the statistics.
+
+### Results {#sec-bmf-s4-results}
+
+```{r}
+#| label: fig-bmf-s4
+#| fig-width: 8
+#| fig-height: 6.4
+#| fig-cap: "Study 4. Percentage of datasets in which a rater was flagged (adjusted
+#|   p-value below .05) by infit by rater, the mean of the rater's same-rater Q3, and
+#|   item-restscore for at least one of the rater's 5 cells. All raters have a halo. The
+#|   dotted line is 5%. 100 replications per condition."
+#| fig-alt: "Dot plot with three columns and three rows of panels. Infit flags the
+#|   inconsistent rater in 74% to 100% with or without a halo term. It flags the rater with
+#|   central tendency in over 90% with items from -0.8 to 0.8, in 40% with items from
+#|   -2 to 2, and in 0% with rater thresholds. Q3 flags most raters without a halo
+#|   term and few with one. Item-restscore flags the inconsistent rater in 7% to 44%."
+t4 |>
+  mutate(role = factor(role, rev(role4)),
+         Data = factor(data_type, names(dat4), sprintf("'%s'", dat4))) |>
+  pivot_longer(c(infit, q3, rest), names_to = "stat", values_to = "rate") |>
+  mutate(stat = factor(stat, c("infit", "q3", "rest"),
+                       c("Infit~by~rater", "italic(Q)[3]*', same rater'",
+                         "'Item-restscore'"))) |>
+  ggplot(aes(rate, role, colour = Model, shape = Model)) +
+  geom_vline(xintercept = 5, linetype = "dotted", colour = "grey30") +
+  geom_point(size = 2.4, position = dodge) +
+  facet_grid(Data ~ stat, scales = "free_y", space = "free_y", labeller = label_parsed) +
+  scale_colour_manual(NULL, values = okabe[1:3]) +
+  scale_shape_manual(NULL, values = c(16, 17, 15)) +
+  labs(x = "Raters flagged (%)", y = NULL) +
+  theme(legend.position = "bottom", panel.spacing = unit(0.4, "cm"))
+```
+
+**The inconsistent rater is still found.** With the halo term, infit flagged R2 in
+`r p0(g4("rm", "halo", "inc", "under"))` of the datasets in the RM (95% CI
+`r ci95(x4("rm", "halo", "R2", "under"))`) and in
+`r if (all(g4(c("rsm", "rsm_wide"), "halo", "inc", "under") == 100)) "all datasets"` in the RSM
+(@fig-bmf-s4). In the RM it was `r p0(g4("rm", "no_halo", "inc", "under"))` without the halo term.
+In the RSM the term made no difference.
+
+**Central tendency is found when the items are similar in difficulty.** With items from -0.8 to
+0.8 and the halo term, R5 overfitted in `r p0(g4("rsm", "halo", "cen", "over"))` of the datasets
+(95% CI `r ci95(x4("rsm", "halo", "R5", "over"))`). With items from -2 to 2 this was
+`r p0(g4("rsm_wide", "halo", "cen", "over"))` (`r ci95(x4("rsm_wide", "halo", "R5", "over"))`), and the
+same without the halo term. The mean infit of R5 was
+`r f2(g4("rsm", "halo", "cen", "infit_mean"))` with the first set of items and
+`r f2(g4("rsm_wide", "halo", "cen", "infit_mean"))` with the second.
+
+**Rater thresholds describe the central tendency.** In the model with a halo term and rater
+thresholds, R5 was never flagged by infit. Its mean distance between the first and third
+threshold was `r sp4("cen")` logits (true value 4.32), and it was the largest of the eight raters in
+`r if (all(widest$r5)) "all datasets" else p0(100 * mean(widest$r5))`. The mean was `r sp4("other")`
+for the raters with only a halo and `r sp4("inc")` for R2. R2 was still flagged in
+`r p0(g4("rsm", "thres_halo", "inc", "under"))`. This model was only fitted to data with items from -0.8
+to 0.8.
+
+**Few false flags.** With a halo term, infit flagged any of the raters with only a halo in at most
+`r p0(max(any4$infit))` of the datasets, and $Q_3$ in at most `r p0(max(any4$q3))`.
+
+**Without a halo term, $Q_3$ misses the halo of an inconsistent rater.** The raters with only a halo
+were flagged in `r p0(g4("rsm", "no_halo", "other", "q3"))` of cases in the RSM with items from -0.8
+to 0.8, and R2, with the same halo, in `r p0(g4("rsm", "no_halo", "inc", "q3"))`.
+
+**Item-restscore finds R2 less often than infit.** With the halo term and common thresholds, at
+least one of the five cells of R2 was flagged in
+`r rng(g4(names(dat4), "halo", "inc", "rest"), p0)` of the datasets. Each cell has a fifth of
+the rater's ratings, and the adjustment is over 40 cells instead of 8 raters.
+
+**The severity of an inconsistent rater is misleading.** The 95% interval covered the true
+severity of R2 in `r rng(g4(names(dat4), "halo", "inc", "cover"), p0)` of the datasets with the halo
+term and common thresholds. In the simulation, the low discrimination also reduces the effect
+of the rater's severity on the ratings, so R2 appears to be closer to the mean rater.
+
+## Interpretation {#sec-bmf-interpretation}
+
+**Include a halo term when raters score several items for each person.** Without it, the
+intervals for the severities are too narrow, and infit and item-restscore give no
+indication of the problem. Infit found an inconsistent rater slightly less often with the term
+when the ratings were dichotomous. The estimated SD of the halo effects shows how large the halo is.
+The main disadvantage is the computing time. The statistics of one RSM dataset with 300 persons in
+Study 1 took `r stat_min("modelled")` minutes with the halo term and `r stat_min("none")` without.
+
+**Use infit by rater to look for misfitting raters.** It uses all ratings of a rater and found
+them more often than item-restscore for single cells.
+
+```{r}
+#| eval: false
+infit_statistic(fit, facet_var = rater, by = "facet") |> infit_post()
+q3_statistic(fit, facet_var = rater) |> q3_post()
+facet_parameters(fit, facet_var = rater)
+```
+
+`infit_post()` gives the ppp without adjustment. In Study 4, with a halo term and common
+thresholds, a two-sided p-value below .05 without adjustment found R2 in
+`r rng(g4(names(dat4), "halo", "inc", "ppp"), p0)` of the datasets. It also flagged
+`r rng(g4(names(dat4), "halo", "other", "ppp"), p0)` of the raters with only a halo. The highest rate
+was with items from -2 to 2. When one rater underfits clearly, the infit of the other raters
+is reduced, since the average infit is close to 1.
+
+**Interpret the flags together.**
+
+| Infit by rater | $Q_3$ within the rater, no halo term | Possible explanations |
+|---|---|---|
+| Underfit | Usually not raised | Inconsistent rater |
+| Overfit | Any | Central tendency. Also possible when items are similar in difficulty and the ratings agree closely with the model |
+| No flag | Raised for most raters | Halo in most raters. Add a halo term |
+| No flag | Raised for one or a few raters | Halo, or the rater shares persons with a rater who has a halo or is inconsistent |
+
+**No flag does not rule out a rater effect.** Central tendency was often missed when the items
+differed more in difficulty. If the use of the categories is of interest, the thresholds of the raters
+can be estimated and compared, whatever infit shows. A halo in single raters was also often missed.
+
+**Flags are a reason to look at the ratings.** @myford2004 show with small examples that a rater
+who is accurate can overfit, and that the same statistic can have different causes depending on the
+items.
+
+## Limits {#sec-bmf-limits}
+
+- **Design.** All model-based studies had 5 items, 8 raters and two raters per person. Studies 3 and
+  4 had 300 persons. With more ratings per rater, more of the rater effects are expected to
+  be found.
+- **Rater effects.** One size of inconsistency and one of central tendency were studied. A model
+  with a separate halo SD for each rater [@wang2005] was not.
+- **Other forms of halo.** A rater who does not discriminate between the items may give a pattern
+  over the items instead of a shift for each person. This was not studied. Models for it have been
+  proposed [@eckes2022].
+- **Dependence between raters.** Ratings of the same person on the same item by different raters can
+  also be dependent. @robitzsch2018 describe a model with an effect for each combination of person and
+  item. The simulated data had no such dependence.
+- **Rater × item bias**, where a rater is more severe on some items than on others, is not covered.
+- **Convergence.** The chains were short. The largest Rhat over all parameters, including the person
+  locations, was above 1.05 in `r sum(conv$rhat > 1.05)` of the
+  `r format(nrow(conv), big.mark = ",")` fits, with a maximum of `r f2(max(conv$rhat))`. Divergent transitions occurred in
+  `r p0(100 * mean(conv$n_div > 0))` of all fits, but in none of the models with rater
+  thresholds (@tbl-bmf-conv). An analysis of real data needs more iterations.
+
+## Reproduction {#sec-bmf-reproduction}
+
+Run from the book root. Saved results are in `results/bayes-mfrm/`. The argument `facet_var` and
+`facet_parameters()` are not in version 0.4.0 of easyRaschBayes on CRAN. They require the development
+version from GitHub.
+
+- `scripts/bayes-mfrm/null_mfrm.R`: Study 1,
+  `r round(sum(m1$info$fit_sec + m1$info$stat_sec) / 3600)` hours of computing in total, divided over the
+  cores. It writes `null_mfrm.rds`.
+- `scripts/bayes-mfrm/q3_min_shared.R`: Study 2, `r round(sum(m2$info$sec) / 60)` minutes in total. It
+  writes `q3_min_shared.rds`. The file also has a halo of SD 0.6, which is not reported here.
+- `scripts/bayes-mfrm/rater_effects.R`: Study 3,
+  `r round(sum(m3$info$fit_sec + m3$info$q3_sec + m3$info$infit_sec) / 3600)` hours in total. It writes
+  `rater_effects.rds`. The file also has tests of $Q_3$ pooled over all raters, which are not reported
+  here.
+- `scripts/bayes-mfrm/rater_effects_halo.R`: Study 4,
+  `r round(sum(m4$info$fit_sec + m4$info$infit_sec + m4$info$q3_sec + m4$info$rest_sec) / 3600)` hours in
+  total. It writes `rater_effects_halo.rds`.
+
+Studies 3 and 4 share `scripts/bayes-mfrm/helpers.R`. Study 4 used
+`r m4$session$R.version$version.string`, brms `r m4$session$otherPkgs$brms$Version` and its stanli backend.
+Studies 1 and 3 used the rstan backend.
+
+## Appendix: tables {.unnumbered}
+
+```{r}
+#| label: tbl-bmf-s1
+#| echo: false
+#| tbl-cap: "Study 1. Rejection rate per cell, rater, item or pair (%) at α = .05 without
+#|   adjustment, and the percentage of datasets with any adjusted p-value below .05. The Monte
+#|   Carlo SE in percentage points is in parentheses. No adjusted p-value was computed for infit per
+#|   cell. With the halo in the data only, the model does not hold."
+v1 <- function(m, se) ifelse(is.na(m), "", paste0(f1(m), " (", f1(se), ")"))
+s1 |>
+  arrange(Halo, statistic, model_type, n) |>
+  transmute(Halo, Statistic = sub("Q3", "$Q_3$", statistic), Model = mod_lab[model_type], n,
+            `Rejection rate` = v1(rate_m, rate_se), `Any, adjusted` = v1(any_m, any_se)) |>
+  kable(align = "lllrrr")
+```
+
+```{r}
+#| label: tbl-bmf-q3
+#| echo: false
+#| tbl-cap: "Study 1. Mean observed and replicated $Q_3$ by type of pair."
+q3_mean |>
+  mutate(halo = factor(halo, names(halo_lab)),
+         pair_type = factor(pair_type, c("same rater", "same item", "neither"))) |>
+  arrange(model_type, halo, pair_type) |>
+  transmute(Model = mod_lab[model_type], Halo = halo_lab[as.character(halo)],
+            Pair = pair_type, Observed = formatC(obs, format = "f", digits = 3),
+            Replicated = formatC(rep, format = "f", digits = 3)) |>
+  kable(align = "lllrr")
+```
+
+```{r}
+#| label: tbl-bmf-sev
+#| echo: false
+#| tbl-cap: "Study 1. Rater severity: coverage of the 95% interval (%), root mean square error
+#|   (RMSE, logits), and how much closer to the mean rater the estimates are than the true
+#|   severities (%)."
+sev |>
+  mutate(halo = factor(halo, names(halo_lab))) |>
+  arrange(halo, model_type, n) |>
+  transmute(Halo = halo_lab[as.character(halo)], Model = mod_lab[model_type], n,
+            Coverage = f1(cover), RMSE = f2(rmse), `Closer to the mean` = f1(shrink)) |>
+  kable(align = "llrrrr")
+```
+
+```{r}
+#| label: tbl-bmf-s2
+#| echo: false
+#| tbl-cap: "Study 2, no halo. One-sided rejection rate of single pairs of cells (%) by the number of
+#|   shared persons."
+pair2 |>
+  transmute(`Shared persons` = Shared, Pairs, `Rejection rate` = f1(rate)) |>
+  kable(align = "lrr")
+```
+
+```{r}
+#| label: tbl-bmf-s3
+#| echo: false
+#| tbl-cap: "Study 3. Raters flagged (%) with adjusted p-values, and the mean observed infit, by the
+#|   rater's role."
+t3 |>
+  mutate(cond = factor(cond, c("null", "misfit", "halo_two"),
+                       c("None", "Misfitting raters", "Halo in two raters"))) |>
+  arrange(cond, Model, role) |>
+  transmute(`Rater effects` = cond, Model, Role = role, Underfit = f1(under), Overfit = f1(over),
+            `$Q_3$` = f1(q3), `Mean infit` = f2(infit_mean)) |>
+  kable(align = "lllrrrr")
+```
+
+```{r}
+#| label: tbl-bmf-s4
+#| echo: false
+#| tbl-cap: "Study 4. Raters flagged (%) with adjusted p-values, the mean observed infit, and coverage
+#|   of the 95% interval of the severity (%), by the rater's role."
+t4 |>
+  arrange(Data, Model, role) |>
+  transmute(Data, Model, Role = role, Underfit = f1(under), Overfit = f1(over), `$Q_3$` = f1(q3),
+            `Item-restscore` = f1(rest), `Mean infit` = f2(infit_mean), Coverage = f1(cover)) |>
+  kable(align = "lllrrrrrr")
+```
+
+```{r}
+#| label: tbl-bmf-conv
+#| echo: false
+#| tbl-cap: "Convergence by study and model. The largest Rhat of a fit is over all parameters,
+#|   including the person locations."
+conv |>
+  group_by(Study) |>
+  summarise(Fits = n(), `Fits with divergent transitions (%)` = f1(100 * mean(n_div > 0)),
+            `Largest Rhat above 1.01 (%)` = f1(100 * mean(rhat > 1.01)),
+            `Highest Rhat` = f2(max(rhat))) |>
+  kable(align = "lrrrr")
+```
+
+## Revision history {.unnumbered}
+
+- 2026-12-27: first version.

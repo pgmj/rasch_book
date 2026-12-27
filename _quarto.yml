@@ -17,7 +17,7 @@ project:
 
 book:
   title: "Rasch Measurement Explorations"
-  subtitle: "Simulation studies from the development of easyRasch2"
+  subtitle: "Simulation studies from the development of easyRasch2 and easyRaschBayes"
   author: "Magnus Johansson"
   date: today
   date-format: iso
@@ -58,6 +58,7 @@ book:
         - chapters/bayes-item-fit.qmd
         - chapters/bayes-pav-calibration.qmd
         - chapters/bayes-dif.qmd
+        - chapters/bayes-mfrm-fit.qmd
     - presentations.qmd
     - news.qmd
     - references.qmd
