@@ -79,4 +79,4 @@ The text and figures are licensed under
 adapt them for any purpose, provided you give appropriate credit. The code, in
 the chapters and in `scripts/`, is licensed under the
 [GNU General Public License, version 3 or later](https://www.gnu.org/licenses/gpl-3.0.html),
-the same license as easyRasch2.
+the same license as easyRasch2 and easyRaschBayes.
