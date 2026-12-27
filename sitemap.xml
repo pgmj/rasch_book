@@ -2,74 +2,78 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://pgmj.github.io/rasch_book/index.html</loc>
-    <lastmod>2026-12-27T10:07:42.174Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.607Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/reading-simulations.html</loc>
-    <lastmod>2026-12-27T10:07:42.174Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.607Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/restscore-asymptotic-null.html</loc>
-    <lastmod>2026-12-27T10:07:42.170Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.601Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/sx2-infit.html</loc>
-    <lastmod>2026-12-27T10:07:42.170Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.601Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/infit-mi.html</loc>
-    <lastmod>2026-12-27T10:07:42.170Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.600Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/category-fit.html</loc>
-    <lastmod>2026-12-27T10:07:42.170Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.600Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/ttest-protocol-exact-null.html</loc>
-    <lastmod>2026-12-27T10:07:42.171Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.601Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/fit-ld-null.html</loc>
-    <lastmod>2026-12-27T10:07:42.170Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.600Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/dif-anchor-tests.html</loc>
-    <lastmod>2026-12-27T10:07:42.170Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.600Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/dif-impact.html</loc>
-    <lastmod>2026-12-27T10:07:42.170Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.600Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/rci-exact-null.html</loc>
-    <lastmod>2026-12-27T10:07:42.170Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.601Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/bayes-item-fit.html</loc>
-    <lastmod>2026-12-27T10:07:42.170Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.600Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/bayes-pav-calibration.html</loc>
-    <lastmod>2026-12-27T10:07:42.170Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.600Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/bayes-dif.html</loc>
-    <lastmod>2026-12-27T10:07:42.170Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.599Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/chapters/bayes-mfrm-fit.html</loc>
-    <lastmod>2026-12-27T10:07:42.170Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.600Z</lastmod>
+  </url>
+  <url>
+    <loc>https://pgmj.github.io/rasch_book/chapters/bayes-mfrm-interaction.html</loc>
+    <lastmod>2026-12-27T23:03:00.600Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/presentations.html</loc>
-    <lastmod>2026-12-27T10:07:42.174Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.607Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/news.html</loc>
-    <lastmod>2026-12-27T10:07:42.174Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.607Z</lastmod>
   </url>
   <url>
     <loc>https://pgmj.github.io/rasch_book/references.html</loc>
-    <lastmod>2026-12-27T10:07:42.174Z</lastmod>
+    <lastmod>2026-12-27T23:03:00.607Z</lastmod>
   </url>
 </urlset>

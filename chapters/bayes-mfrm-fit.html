@@ -93,7 +93,7 @@ div.csl-indent {
 <script src="../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../">
-<link href="../presentations.html" rel="next">
+<link href="../chapters/bayes-mfrm-interaction.html" rel="next">
 <link href="../chapters/bayes-dif.html" rel="prev">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
@@ -522,6 +522,12 @@ window.Quarto = {
  <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Fit statistics in many-facet Rasch models</span></span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/bayes-mfrm-interaction.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Rater bias toward items and groups in many-facet Rasch models</span></span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item">
@@ -926,7 +932,7 @@ Figure&nbsp;13.3: Study 4. Percentage of datasets in which a rater was flagged (
 <li><strong>Rater effects.</strong> One size of inconsistency and one of central tendency were studied. A model with a separate halo SD for each rater <span class="citation" data-cites="wang2005">(<a href="../references.html#ref-wang2005" role="doc-biblioref">Wang &amp; Wilson, 2005</a>)</span> was not.</li>
 <li><strong>Other forms of halo.</strong> A rater who does not discriminate between the items may give a pattern over the items instead of a shift for each person. This was not studied. Models for it have been proposed <span class="citation" data-cites="eckes2022">(<a href="../references.html#ref-eckes2022" role="doc-biblioref">Eckes &amp; Jin, 2022</a>)</span>.</li>
 <li><strong>Dependence between raters.</strong> Ratings of the same person on the same item by different raters can also be dependent. <span class="citation" data-cites="robitzsch2018">Robitzsch &amp; Steinfeld (<a href="../references.html#ref-robitzsch2018" role="doc-biblioref">2018</a>)</span> describe a model with an effect for each combination of person and item. The simulated data had no such dependence.</li>
-<li><strong>Rater × item bias</strong>, where a rater is more severe on some items than on others, is not covered.</li>
+<li><strong>Rater bias.</strong> A rater can also be more severe on some items than on others, or toward one group of persons. This is studied in <a href="bayes-mfrm-interaction.html#sec-bmi-purpose" class="quarto-xref"><span>Section 14.1</span></a>.</li>
 <li><strong>Convergence.</strong> The chains were short. The largest Rhat over all parameters, including the person locations, was above 1.05 in 4 of the 3,800 fits, with a maximum of 1.29. Divergent transitions occurred in 12% of all fits, but in none of the models with rater thresholds (<a href="#tbl-bmf-conv" class="quarto-xref">Table&nbsp;<span>13.7</span></a>). An analysis of real data needs more iterations.</li>
 </ul>
 </section>
@@ -2993,8 +2999,8 @@ Wang, W.-C., &amp; Wilson, M. (2005). Exploring local item dependence using a ra
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="../presentations.html" class="pagination-link" aria-label="Presentations">
-        <span class="nav-page-text">Presentations</span> <i class="bi bi-arrow-right-short"></i>
+      <a href="../chapters/bayes-mfrm-interaction.html" class="pagination-link" aria-label="Rater bias toward items and groups in many-facet Rasch models">
+        <span class="nav-page-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Rater bias toward items and groups in many-facet Rasch models</span></span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
@@ -3698,133 +3704,134 @@ Wang, W.-C., &amp; Wilson, M. (2005). Exploring local item dependence using a ra
 <span id="cb6-708"><a href="#cb6-708" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dependence between raters.** Ratings of the same person on the same item by different raters can</span>
 <span id="cb6-709"><a href="#cb6-709" aria-hidden="true" tabindex="-1"></a>  also be dependent. @robitzsch2018 describe a model with an effect for each combination of person and</span>
 <span id="cb6-710"><a href="#cb6-710" aria-hidden="true" tabindex="-1"></a>  item. The simulated data had no such dependence.</span>
-<span id="cb6-711"><a href="#cb6-711" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Rater × item bias**, where a rater is more severe on some items than on others, is not covered.</span>
-<span id="cb6-712"><a href="#cb6-712" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Convergence.** The chains were short. The largest Rhat over all parameters, including the person</span>
-<span id="cb6-713"><a href="#cb6-713" aria-hidden="true" tabindex="-1"></a>  locations, was above 1.05 in <span class="in">`r sum(conv$rhat &gt; 1.05)`</span> of the</span>
-<span id="cb6-714"><a href="#cb6-714" aria-hidden="true" tabindex="-1"></a>  <span class="in">`r format(nrow(conv), big.mark = ",")`</span> fits, with a maximum of <span class="in">`r f2(max(conv$rhat))`</span>. Divergent transitions occurred in</span>
-<span id="cb6-715"><a href="#cb6-715" aria-hidden="true" tabindex="-1"></a>  <span class="in">`r p0(100 * mean(conv$n_div &gt; 0))`</span> of all fits, but in none of the models with rater</span>
-<span id="cb6-716"><a href="#cb6-716" aria-hidden="true" tabindex="-1"></a>  thresholds (@tbl-bmf-conv). An analysis of real data needs more iterations.</span>
-<span id="cb6-717"><a href="#cb6-717" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-718"><a href="#cb6-718" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reproduction {#sec-bmf-reproduction}</span></span>
-<span id="cb6-719"><a href="#cb6-719" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-720"><a href="#cb6-720" aria-hidden="true" tabindex="-1"></a>Run from the book root. Saved results are in <span class="in">`results/bayes-mfrm/`</span>. The argument <span class="in">`facet_var`</span> and</span>
-<span id="cb6-721"><a href="#cb6-721" aria-hidden="true" tabindex="-1"></a><span class="in">`facet_parameters()`</span> are not in version 0.4.0 of easyRaschBayes on CRAN. They require the development</span>
-<span id="cb6-722"><a href="#cb6-722" aria-hidden="true" tabindex="-1"></a>version from GitHub.</span>
-<span id="cb6-723"><a href="#cb6-723" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-724"><a href="#cb6-724" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`scripts/bayes-mfrm/null_mfrm.R`</span>: Study 1,</span>
-<span id="cb6-725"><a href="#cb6-725" aria-hidden="true" tabindex="-1"></a>  <span class="in">`r round(sum(m1$info$fit_sec + m1$info$stat_sec) / 3600)`</span> hours of computing in total, divided over the</span>
-<span id="cb6-726"><a href="#cb6-726" aria-hidden="true" tabindex="-1"></a>  cores. It writes <span class="in">`null_mfrm.rds`</span>.</span>
-<span id="cb6-727"><a href="#cb6-727" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`scripts/bayes-mfrm/q3_min_shared.R`</span>: Study 2, <span class="in">`r round(sum(m2$info$sec) / 60)`</span> minutes in total. It</span>
-<span id="cb6-728"><a href="#cb6-728" aria-hidden="true" tabindex="-1"></a>  writes <span class="in">`q3_min_shared.rds`</span>. The file also has a halo of SD 0.6, which is not reported here.</span>
-<span id="cb6-729"><a href="#cb6-729" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`scripts/bayes-mfrm/rater_effects.R`</span>: Study 3,</span>
-<span id="cb6-730"><a href="#cb6-730" aria-hidden="true" tabindex="-1"></a>  <span class="in">`r round(sum(m3$info$fit_sec + m3$info$q3_sec + m3$info$infit_sec) / 3600)`</span> hours in total. It writes</span>
-<span id="cb6-731"><a href="#cb6-731" aria-hidden="true" tabindex="-1"></a>  <span class="in">`rater_effects.rds`</span>. The file also has tests of $Q_3$ pooled over all raters, which are not reported</span>
-<span id="cb6-732"><a href="#cb6-732" aria-hidden="true" tabindex="-1"></a>  here.</span>
-<span id="cb6-733"><a href="#cb6-733" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`scripts/bayes-mfrm/rater_effects_halo.R`</span>: Study 4,</span>
-<span id="cb6-734"><a href="#cb6-734" aria-hidden="true" tabindex="-1"></a>  <span class="in">`r round(sum(m4$info$fit_sec + m4$info$infit_sec + m4$info$q3_sec + m4$info$rest_sec) / 3600)`</span> hours in</span>
-<span id="cb6-735"><a href="#cb6-735" aria-hidden="true" tabindex="-1"></a>  total. It writes <span class="in">`rater_effects_halo.rds`</span>.</span>
-<span id="cb6-736"><a href="#cb6-736" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-737"><a href="#cb6-737" aria-hidden="true" tabindex="-1"></a>Studies 3 and 4 share <span class="in">`scripts/bayes-mfrm/helpers.R`</span>. Study 4 used</span>
-<span id="cb6-738"><a href="#cb6-738" aria-hidden="true" tabindex="-1"></a><span class="in">`r m4$session$R.version$version.string`</span>, brms <span class="in">`r m4$session$otherPkgs$brms$Version`</span> and its stanli backend.</span>
-<span id="cb6-739"><a href="#cb6-739" aria-hidden="true" tabindex="-1"></a>Studies 1 and 3 used the rstan backend.</span>
-<span id="cb6-740"><a href="#cb6-740" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-741"><a href="#cb6-741" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix: tables {.unnumbered}</span></span>
-<span id="cb6-742"><a href="#cb6-742" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-745"><a href="#cb6-745" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb6-746"><a href="#cb6-746" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-s1</span></span>
-<span id="cb6-747"><a href="#cb6-747" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb6-748"><a href="#cb6-748" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Study 1. Rejection rate per cell, rater, item or pair (%) at α = .05 without</span></span>
-<span id="cb6-749"><a href="#cb6-749" aria-hidden="true" tabindex="-1"></a><span class="co">#|   adjustment, and the percentage of datasets with any adjusted p-value below .05. The Monte</span></span>
-<span id="cb6-750"><a href="#cb6-750" aria-hidden="true" tabindex="-1"></a><span class="co">#|   Carlo SE in percentage points is in parentheses. No adjusted p-value was computed for infit per</span></span>
-<span id="cb6-751"><a href="#cb6-751" aria-hidden="true" tabindex="-1"></a><span class="co">#|   cell. With the halo in the data only, the model does not hold."</span></span>
-<span id="cb6-752"><a href="#cb6-752" aria-hidden="true" tabindex="-1"></a>v1 <span class="ot">&lt;-</span> <span class="cf">function</span>(m, se) <span class="fu">ifelse</span>(<span class="fu">is.na</span>(m), <span class="st">""</span>, <span class="fu">paste0</span>(<span class="fu">f1</span>(m), <span class="st">" ("</span>, <span class="fu">f1</span>(se), <span class="st">")"</span>))</span>
-<span id="cb6-753"><a href="#cb6-753" aria-hidden="true" tabindex="-1"></a>s1 <span class="sc">|&gt;</span></span>
-<span id="cb6-754"><a href="#cb6-754" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(Halo, statistic, model_type, n) <span class="sc">|&gt;</span></span>
-<span id="cb6-755"><a href="#cb6-755" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(Halo, <span class="at">Statistic =</span> <span class="fu">sub</span>(<span class="st">"Q3"</span>, <span class="st">"$Q_3$"</span>, statistic), <span class="at">Model =</span> mod_lab[model_type], n,</span>
-<span id="cb6-756"><a href="#cb6-756" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Rejection rate</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">v1</span>(rate_m, rate_se), <span class="st">`</span><span class="at">Any, adjusted</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">v1</span>(any_m, any_se)) <span class="sc">|&gt;</span></span>
-<span id="cb6-757"><a href="#cb6-757" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lllrrr"</span>)</span>
-<span id="cb6-758"><a href="#cb6-758" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb6-759"><a href="#cb6-759" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-762"><a href="#cb6-762" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb6-763"><a href="#cb6-763" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-q3</span></span>
-<span id="cb6-764"><a href="#cb6-764" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb6-765"><a href="#cb6-765" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Study 1. Mean observed and replicated $Q_3$ by type of pair."</span></span>
-<span id="cb6-766"><a href="#cb6-766" aria-hidden="true" tabindex="-1"></a>q3_mean <span class="sc">|&gt;</span></span>
-<span id="cb6-767"><a href="#cb6-767" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">halo =</span> <span class="fu">factor</span>(halo, <span class="fu">names</span>(halo_lab)),</span>
-<span id="cb6-768"><a href="#cb6-768" aria-hidden="true" tabindex="-1"></a>         <span class="at">pair_type =</span> <span class="fu">factor</span>(pair_type, <span class="fu">c</span>(<span class="st">"same rater"</span>, <span class="st">"same item"</span>, <span class="st">"neither"</span>))) <span class="sc">|&gt;</span></span>
-<span id="cb6-769"><a href="#cb6-769" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(model_type, halo, pair_type) <span class="sc">|&gt;</span></span>
-<span id="cb6-770"><a href="#cb6-770" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Model =</span> mod_lab[model_type], <span class="at">Halo =</span> halo_lab[<span class="fu">as.character</span>(halo)],</span>
-<span id="cb6-771"><a href="#cb6-771" aria-hidden="true" tabindex="-1"></a>            <span class="at">Pair =</span> pair_type, <span class="at">Observed =</span> <span class="fu">formatC</span>(obs, <span class="at">format =</span> <span class="st">"f"</span>, <span class="at">digits =</span> <span class="dv">3</span>),</span>
-<span id="cb6-772"><a href="#cb6-772" aria-hidden="true" tabindex="-1"></a>            <span class="at">Replicated =</span> <span class="fu">formatC</span>(rep, <span class="at">format =</span> <span class="st">"f"</span>, <span class="at">digits =</span> <span class="dv">3</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb6-773"><a href="#cb6-773" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lllrr"</span>)</span>
-<span id="cb6-774"><a href="#cb6-774" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb6-775"><a href="#cb6-775" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-778"><a href="#cb6-778" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb6-779"><a href="#cb6-779" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-sev</span></span>
-<span id="cb6-780"><a href="#cb6-780" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb6-781"><a href="#cb6-781" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Study 1. Rater severity: coverage of the 95% interval (%), root mean square error</span></span>
-<span id="cb6-782"><a href="#cb6-782" aria-hidden="true" tabindex="-1"></a><span class="co">#|   (RMSE, logits), and how much closer to the mean rater the estimates are than the true</span></span>
-<span id="cb6-783"><a href="#cb6-783" aria-hidden="true" tabindex="-1"></a><span class="co">#|   severities (%)."</span></span>
-<span id="cb6-784"><a href="#cb6-784" aria-hidden="true" tabindex="-1"></a>sev <span class="sc">|&gt;</span></span>
-<span id="cb6-785"><a href="#cb6-785" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">halo =</span> <span class="fu">factor</span>(halo, <span class="fu">names</span>(halo_lab))) <span class="sc">|&gt;</span></span>
-<span id="cb6-786"><a href="#cb6-786" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(halo, model_type, n) <span class="sc">|&gt;</span></span>
-<span id="cb6-787"><a href="#cb6-787" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Halo =</span> halo_lab[<span class="fu">as.character</span>(halo)], <span class="at">Model =</span> mod_lab[model_type], n,</span>
-<span id="cb6-788"><a href="#cb6-788" aria-hidden="true" tabindex="-1"></a>            <span class="at">Coverage =</span> <span class="fu">f1</span>(cover), <span class="at">RMSE =</span> <span class="fu">f2</span>(rmse), <span class="st">`</span><span class="at">Closer to the mean</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(shrink)) <span class="sc">|&gt;</span></span>
-<span id="cb6-789"><a href="#cb6-789" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"llrrrr"</span>)</span>
-<span id="cb6-790"><a href="#cb6-790" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb6-791"><a href="#cb6-791" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-794"><a href="#cb6-794" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb6-795"><a href="#cb6-795" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-s2</span></span>
-<span id="cb6-796"><a href="#cb6-796" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb6-797"><a href="#cb6-797" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Study 2, no halo. One-sided rejection rate of single pairs of cells (%) by the number of</span></span>
-<span id="cb6-798"><a href="#cb6-798" aria-hidden="true" tabindex="-1"></a><span class="co">#|   shared persons."</span></span>
-<span id="cb6-799"><a href="#cb6-799" aria-hidden="true" tabindex="-1"></a>pair2 <span class="sc">|&gt;</span></span>
-<span id="cb6-800"><a href="#cb6-800" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="st">`</span><span class="at">Shared persons</span><span class="st">`</span> <span class="ot">=</span> Shared, Pairs, <span class="st">`</span><span class="at">Rejection rate</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(rate)) <span class="sc">|&gt;</span></span>
-<span id="cb6-801"><a href="#cb6-801" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrr"</span>)</span>
-<span id="cb6-802"><a href="#cb6-802" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb6-803"><a href="#cb6-803" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-806"><a href="#cb6-806" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb6-807"><a href="#cb6-807" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-s3</span></span>
-<span id="cb6-808"><a href="#cb6-808" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb6-809"><a href="#cb6-809" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Study 3. Raters flagged (%) with adjusted p-values, and the mean observed infit, by the</span></span>
-<span id="cb6-810"><a href="#cb6-810" aria-hidden="true" tabindex="-1"></a><span class="co">#|   rater's role."</span></span>
-<span id="cb6-811"><a href="#cb6-811" aria-hidden="true" tabindex="-1"></a>t3 <span class="sc">|&gt;</span></span>
-<span id="cb6-812"><a href="#cb6-812" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">cond =</span> <span class="fu">factor</span>(cond, <span class="fu">c</span>(<span class="st">"null"</span>, <span class="st">"misfit"</span>, <span class="st">"halo_two"</span>),</span>
-<span id="cb6-813"><a href="#cb6-813" aria-hidden="true" tabindex="-1"></a>                       <span class="fu">c</span>(<span class="st">"None"</span>, <span class="st">"Misfitting raters"</span>, <span class="st">"Halo in two raters"</span>))) <span class="sc">|&gt;</span></span>
-<span id="cb6-814"><a href="#cb6-814" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(cond, Model, role) <span class="sc">|&gt;</span></span>
-<span id="cb6-815"><a href="#cb6-815" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="st">`</span><span class="at">Rater effects</span><span class="st">`</span> <span class="ot">=</span> cond, Model, <span class="at">Role =</span> role, <span class="at">Underfit =</span> <span class="fu">f1</span>(under), <span class="at">Overfit =</span> <span class="fu">f1</span>(over),</span>
-<span id="cb6-816"><a href="#cb6-816" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">$Q_3$</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(q3), <span class="st">`</span><span class="at">Mean infit</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(infit_mean)) <span class="sc">|&gt;</span></span>
-<span id="cb6-817"><a href="#cb6-817" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lllrrrr"</span>)</span>
-<span id="cb6-818"><a href="#cb6-818" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb6-819"><a href="#cb6-819" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-822"><a href="#cb6-822" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb6-823"><a href="#cb6-823" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-s4</span></span>
-<span id="cb6-824"><a href="#cb6-824" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb6-825"><a href="#cb6-825" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Study 4. Raters flagged (%) with adjusted p-values, the mean observed infit, and coverage</span></span>
-<span id="cb6-826"><a href="#cb6-826" aria-hidden="true" tabindex="-1"></a><span class="co">#|   of the 95% interval of the severity (%), by the rater's role."</span></span>
-<span id="cb6-827"><a href="#cb6-827" aria-hidden="true" tabindex="-1"></a>t4 <span class="sc">|&gt;</span></span>
-<span id="cb6-828"><a href="#cb6-828" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(Data, Model, role) <span class="sc">|&gt;</span></span>
-<span id="cb6-829"><a href="#cb6-829" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(Data, Model, <span class="at">Role =</span> role, <span class="at">Underfit =</span> <span class="fu">f1</span>(under), <span class="at">Overfit =</span> <span class="fu">f1</span>(over), <span class="st">`</span><span class="at">$Q_3$</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(q3),</span>
-<span id="cb6-830"><a href="#cb6-830" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Item-restscore</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(rest), <span class="st">`</span><span class="at">Mean infit</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(infit_mean), <span class="at">Coverage =</span> <span class="fu">f1</span>(cover)) <span class="sc">|&gt;</span></span>
-<span id="cb6-831"><a href="#cb6-831" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lllrrrrrr"</span>)</span>
-<span id="cb6-832"><a href="#cb6-832" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb6-833"><a href="#cb6-833" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-836"><a href="#cb6-836" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb6-837"><a href="#cb6-837" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-conv</span></span>
-<span id="cb6-838"><a href="#cb6-838" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb6-839"><a href="#cb6-839" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Convergence by study and model. The largest Rhat of a fit is over all parameters,</span></span>
-<span id="cb6-840"><a href="#cb6-840" aria-hidden="true" tabindex="-1"></a><span class="co">#|   including the person locations."</span></span>
-<span id="cb6-841"><a href="#cb6-841" aria-hidden="true" tabindex="-1"></a>conv <span class="sc">|&gt;</span></span>
-<span id="cb6-842"><a href="#cb6-842" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(Study) <span class="sc">|&gt;</span></span>
-<span id="cb6-843"><a href="#cb6-843" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">Fits =</span> <span class="fu">n</span>(), <span class="st">`</span><span class="at">Fits with divergent transitions (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(n_div <span class="sc">&gt;</span> <span class="dv">0</span>)),</span>
-<span id="cb6-844"><a href="#cb6-844" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Largest Rhat above 1.01 (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(rhat <span class="sc">&gt;</span> <span class="fl">1.01</span>)),</span>
-<span id="cb6-845"><a href="#cb6-845" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Highest Rhat</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(<span class="fu">max</span>(rhat))) <span class="sc">|&gt;</span></span>
-<span id="cb6-846"><a href="#cb6-846" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrrrr"</span>)</span>
-<span id="cb6-847"><a href="#cb6-847" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb6-848"><a href="#cb6-848" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-849"><a href="#cb6-849" aria-hidden="true" tabindex="-1"></a><span class="fu">## Revision history {.unnumbered}</span></span>
-<span id="cb6-850"><a href="#cb6-850" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-851"><a href="#cb6-851" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>2026-12-27: first version.</span>
+<span id="cb6-711"><a href="#cb6-711" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Rater bias.** A rater can also be more severe on some items than on others, or toward one group of</span>
+<span id="cb6-712"><a href="#cb6-712" aria-hidden="true" tabindex="-1"></a>  persons. This is studied in @sec-bmi-purpose.</span>
+<span id="cb6-713"><a href="#cb6-713" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Convergence.** The chains were short. The largest Rhat over all parameters, including the person</span>
+<span id="cb6-714"><a href="#cb6-714" aria-hidden="true" tabindex="-1"></a>  locations, was above 1.05 in <span class="in">`r sum(conv$rhat &gt; 1.05)`</span> of the</span>
+<span id="cb6-715"><a href="#cb6-715" aria-hidden="true" tabindex="-1"></a>  <span class="in">`r format(nrow(conv), big.mark = ",")`</span> fits, with a maximum of <span class="in">`r f2(max(conv$rhat))`</span>. Divergent transitions occurred in</span>
+<span id="cb6-716"><a href="#cb6-716" aria-hidden="true" tabindex="-1"></a>  <span class="in">`r p0(100 * mean(conv$n_div &gt; 0))`</span> of all fits, but in none of the models with rater</span>
+<span id="cb6-717"><a href="#cb6-717" aria-hidden="true" tabindex="-1"></a>  thresholds (@tbl-bmf-conv). An analysis of real data needs more iterations.</span>
+<span id="cb6-718"><a href="#cb6-718" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-719"><a href="#cb6-719" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reproduction {#sec-bmf-reproduction}</span></span>
+<span id="cb6-720"><a href="#cb6-720" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-721"><a href="#cb6-721" aria-hidden="true" tabindex="-1"></a>Run from the book root. Saved results are in <span class="in">`results/bayes-mfrm/`</span>. The argument <span class="in">`facet_var`</span> and</span>
+<span id="cb6-722"><a href="#cb6-722" aria-hidden="true" tabindex="-1"></a><span class="in">`facet_parameters()`</span> are not in version 0.4.0 of easyRaschBayes on CRAN. They require the development</span>
+<span id="cb6-723"><a href="#cb6-723" aria-hidden="true" tabindex="-1"></a>version from GitHub.</span>
+<span id="cb6-724"><a href="#cb6-724" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-725"><a href="#cb6-725" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`scripts/bayes-mfrm/null_mfrm.R`</span>: Study 1,</span>
+<span id="cb6-726"><a href="#cb6-726" aria-hidden="true" tabindex="-1"></a>  <span class="in">`r round(sum(m1$info$fit_sec + m1$info$stat_sec) / 3600)`</span> hours of computing in total, divided over the</span>
+<span id="cb6-727"><a href="#cb6-727" aria-hidden="true" tabindex="-1"></a>  cores. It writes <span class="in">`null_mfrm.rds`</span>.</span>
+<span id="cb6-728"><a href="#cb6-728" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`scripts/bayes-mfrm/q3_min_shared.R`</span>: Study 2, <span class="in">`r round(sum(m2$info$sec) / 60)`</span> minutes in total. It</span>
+<span id="cb6-729"><a href="#cb6-729" aria-hidden="true" tabindex="-1"></a>  writes <span class="in">`q3_min_shared.rds`</span>. The file also has a halo of SD 0.6, which is not reported here.</span>
+<span id="cb6-730"><a href="#cb6-730" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`scripts/bayes-mfrm/rater_effects.R`</span>: Study 3,</span>
+<span id="cb6-731"><a href="#cb6-731" aria-hidden="true" tabindex="-1"></a>  <span class="in">`r round(sum(m3$info$fit_sec + m3$info$q3_sec + m3$info$infit_sec) / 3600)`</span> hours in total. It writes</span>
+<span id="cb6-732"><a href="#cb6-732" aria-hidden="true" tabindex="-1"></a>  <span class="in">`rater_effects.rds`</span>. The file also has tests of $Q_3$ pooled over all raters, which are not reported</span>
+<span id="cb6-733"><a href="#cb6-733" aria-hidden="true" tabindex="-1"></a>  here.</span>
+<span id="cb6-734"><a href="#cb6-734" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`scripts/bayes-mfrm/rater_effects_halo.R`</span>: Study 4,</span>
+<span id="cb6-735"><a href="#cb6-735" aria-hidden="true" tabindex="-1"></a>  <span class="in">`r round(sum(m4$info$fit_sec + m4$info$infit_sec + m4$info$q3_sec + m4$info$rest_sec) / 3600)`</span> hours in</span>
+<span id="cb6-736"><a href="#cb6-736" aria-hidden="true" tabindex="-1"></a>  total. It writes <span class="in">`rater_effects_halo.rds`</span>.</span>
+<span id="cb6-737"><a href="#cb6-737" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-738"><a href="#cb6-738" aria-hidden="true" tabindex="-1"></a>Studies 3 and 4 share <span class="in">`scripts/bayes-mfrm/helpers.R`</span>. Study 4 used</span>
+<span id="cb6-739"><a href="#cb6-739" aria-hidden="true" tabindex="-1"></a><span class="in">`r m4$session$R.version$version.string`</span>, brms <span class="in">`r m4$session$otherPkgs$brms$Version`</span> and its stanli backend.</span>
+<span id="cb6-740"><a href="#cb6-740" aria-hidden="true" tabindex="-1"></a>Studies 1 and 3 used the rstan backend.</span>
+<span id="cb6-741"><a href="#cb6-741" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-742"><a href="#cb6-742" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix: tables {.unnumbered}</span></span>
+<span id="cb6-743"><a href="#cb6-743" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-746"><a href="#cb6-746" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb6-747"><a href="#cb6-747" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-s1</span></span>
+<span id="cb6-748"><a href="#cb6-748" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb6-749"><a href="#cb6-749" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Study 1. Rejection rate per cell, rater, item or pair (%) at α = .05 without</span></span>
+<span id="cb6-750"><a href="#cb6-750" aria-hidden="true" tabindex="-1"></a><span class="co">#|   adjustment, and the percentage of datasets with any adjusted p-value below .05. The Monte</span></span>
+<span id="cb6-751"><a href="#cb6-751" aria-hidden="true" tabindex="-1"></a><span class="co">#|   Carlo SE in percentage points is in parentheses. No adjusted p-value was computed for infit per</span></span>
+<span id="cb6-752"><a href="#cb6-752" aria-hidden="true" tabindex="-1"></a><span class="co">#|   cell. With the halo in the data only, the model does not hold."</span></span>
+<span id="cb6-753"><a href="#cb6-753" aria-hidden="true" tabindex="-1"></a>v1 <span class="ot">&lt;-</span> <span class="cf">function</span>(m, se) <span class="fu">ifelse</span>(<span class="fu">is.na</span>(m), <span class="st">""</span>, <span class="fu">paste0</span>(<span class="fu">f1</span>(m), <span class="st">" ("</span>, <span class="fu">f1</span>(se), <span class="st">")"</span>))</span>
+<span id="cb6-754"><a href="#cb6-754" aria-hidden="true" tabindex="-1"></a>s1 <span class="sc">|&gt;</span></span>
+<span id="cb6-755"><a href="#cb6-755" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(Halo, statistic, model_type, n) <span class="sc">|&gt;</span></span>
+<span id="cb6-756"><a href="#cb6-756" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(Halo, <span class="at">Statistic =</span> <span class="fu">sub</span>(<span class="st">"Q3"</span>, <span class="st">"$Q_3$"</span>, statistic), <span class="at">Model =</span> mod_lab[model_type], n,</span>
+<span id="cb6-757"><a href="#cb6-757" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Rejection rate</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">v1</span>(rate_m, rate_se), <span class="st">`</span><span class="at">Any, adjusted</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">v1</span>(any_m, any_se)) <span class="sc">|&gt;</span></span>
+<span id="cb6-758"><a href="#cb6-758" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lllrrr"</span>)</span>
+<span id="cb6-759"><a href="#cb6-759" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-760"><a href="#cb6-760" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-763"><a href="#cb6-763" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb6-764"><a href="#cb6-764" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-q3</span></span>
+<span id="cb6-765"><a href="#cb6-765" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb6-766"><a href="#cb6-766" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Study 1. Mean observed and replicated $Q_3$ by type of pair."</span></span>
+<span id="cb6-767"><a href="#cb6-767" aria-hidden="true" tabindex="-1"></a>q3_mean <span class="sc">|&gt;</span></span>
+<span id="cb6-768"><a href="#cb6-768" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">halo =</span> <span class="fu">factor</span>(halo, <span class="fu">names</span>(halo_lab)),</span>
+<span id="cb6-769"><a href="#cb6-769" aria-hidden="true" tabindex="-1"></a>         <span class="at">pair_type =</span> <span class="fu">factor</span>(pair_type, <span class="fu">c</span>(<span class="st">"same rater"</span>, <span class="st">"same item"</span>, <span class="st">"neither"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb6-770"><a href="#cb6-770" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(model_type, halo, pair_type) <span class="sc">|&gt;</span></span>
+<span id="cb6-771"><a href="#cb6-771" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Model =</span> mod_lab[model_type], <span class="at">Halo =</span> halo_lab[<span class="fu">as.character</span>(halo)],</span>
+<span id="cb6-772"><a href="#cb6-772" aria-hidden="true" tabindex="-1"></a>            <span class="at">Pair =</span> pair_type, <span class="at">Observed =</span> <span class="fu">formatC</span>(obs, <span class="at">format =</span> <span class="st">"f"</span>, <span class="at">digits =</span> <span class="dv">3</span>),</span>
+<span id="cb6-773"><a href="#cb6-773" aria-hidden="true" tabindex="-1"></a>            <span class="at">Replicated =</span> <span class="fu">formatC</span>(rep, <span class="at">format =</span> <span class="st">"f"</span>, <span class="at">digits =</span> <span class="dv">3</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb6-774"><a href="#cb6-774" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lllrr"</span>)</span>
+<span id="cb6-775"><a href="#cb6-775" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-776"><a href="#cb6-776" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-779"><a href="#cb6-779" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb6-780"><a href="#cb6-780" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-sev</span></span>
+<span id="cb6-781"><a href="#cb6-781" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb6-782"><a href="#cb6-782" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Study 1. Rater severity: coverage of the 95% interval (%), root mean square error</span></span>
+<span id="cb6-783"><a href="#cb6-783" aria-hidden="true" tabindex="-1"></a><span class="co">#|   (RMSE, logits), and how much closer to the mean rater the estimates are than the true</span></span>
+<span id="cb6-784"><a href="#cb6-784" aria-hidden="true" tabindex="-1"></a><span class="co">#|   severities (%)."</span></span>
+<span id="cb6-785"><a href="#cb6-785" aria-hidden="true" tabindex="-1"></a>sev <span class="sc">|&gt;</span></span>
+<span id="cb6-786"><a href="#cb6-786" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">halo =</span> <span class="fu">factor</span>(halo, <span class="fu">names</span>(halo_lab))) <span class="sc">|&gt;</span></span>
+<span id="cb6-787"><a href="#cb6-787" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(halo, model_type, n) <span class="sc">|&gt;</span></span>
+<span id="cb6-788"><a href="#cb6-788" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">Halo =</span> halo_lab[<span class="fu">as.character</span>(halo)], <span class="at">Model =</span> mod_lab[model_type], n,</span>
+<span id="cb6-789"><a href="#cb6-789" aria-hidden="true" tabindex="-1"></a>            <span class="at">Coverage =</span> <span class="fu">f1</span>(cover), <span class="at">RMSE =</span> <span class="fu">f2</span>(rmse), <span class="st">`</span><span class="at">Closer to the mean</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(shrink)) <span class="sc">|&gt;</span></span>
+<span id="cb6-790"><a href="#cb6-790" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"llrrrr"</span>)</span>
+<span id="cb6-791"><a href="#cb6-791" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-792"><a href="#cb6-792" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-795"><a href="#cb6-795" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb6-796"><a href="#cb6-796" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-s2</span></span>
+<span id="cb6-797"><a href="#cb6-797" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb6-798"><a href="#cb6-798" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Study 2, no halo. One-sided rejection rate of single pairs of cells (%) by the number of</span></span>
+<span id="cb6-799"><a href="#cb6-799" aria-hidden="true" tabindex="-1"></a><span class="co">#|   shared persons."</span></span>
+<span id="cb6-800"><a href="#cb6-800" aria-hidden="true" tabindex="-1"></a>pair2 <span class="sc">|&gt;</span></span>
+<span id="cb6-801"><a href="#cb6-801" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="st">`</span><span class="at">Shared persons</span><span class="st">`</span> <span class="ot">=</span> Shared, Pairs, <span class="st">`</span><span class="at">Rejection rate</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(rate)) <span class="sc">|&gt;</span></span>
+<span id="cb6-802"><a href="#cb6-802" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrr"</span>)</span>
+<span id="cb6-803"><a href="#cb6-803" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-804"><a href="#cb6-804" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-807"><a href="#cb6-807" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb6-808"><a href="#cb6-808" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-s3</span></span>
+<span id="cb6-809"><a href="#cb6-809" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb6-810"><a href="#cb6-810" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Study 3. Raters flagged (%) with adjusted p-values, and the mean observed infit, by the</span></span>
+<span id="cb6-811"><a href="#cb6-811" aria-hidden="true" tabindex="-1"></a><span class="co">#|   rater's role."</span></span>
+<span id="cb6-812"><a href="#cb6-812" aria-hidden="true" tabindex="-1"></a>t3 <span class="sc">|&gt;</span></span>
+<span id="cb6-813"><a href="#cb6-813" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">cond =</span> <span class="fu">factor</span>(cond, <span class="fu">c</span>(<span class="st">"null"</span>, <span class="st">"misfit"</span>, <span class="st">"halo_two"</span>),</span>
+<span id="cb6-814"><a href="#cb6-814" aria-hidden="true" tabindex="-1"></a>                       <span class="fu">c</span>(<span class="st">"None"</span>, <span class="st">"Misfitting raters"</span>, <span class="st">"Halo in two raters"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb6-815"><a href="#cb6-815" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(cond, Model, role) <span class="sc">|&gt;</span></span>
+<span id="cb6-816"><a href="#cb6-816" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="st">`</span><span class="at">Rater effects</span><span class="st">`</span> <span class="ot">=</span> cond, Model, <span class="at">Role =</span> role, <span class="at">Underfit =</span> <span class="fu">f1</span>(under), <span class="at">Overfit =</span> <span class="fu">f1</span>(over),</span>
+<span id="cb6-817"><a href="#cb6-817" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">$Q_3$</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(q3), <span class="st">`</span><span class="at">Mean infit</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(infit_mean)) <span class="sc">|&gt;</span></span>
+<span id="cb6-818"><a href="#cb6-818" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lllrrrr"</span>)</span>
+<span id="cb6-819"><a href="#cb6-819" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-820"><a href="#cb6-820" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-823"><a href="#cb6-823" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb6-824"><a href="#cb6-824" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-s4</span></span>
+<span id="cb6-825"><a href="#cb6-825" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb6-826"><a href="#cb6-826" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Study 4. Raters flagged (%) with adjusted p-values, the mean observed infit, and coverage</span></span>
+<span id="cb6-827"><a href="#cb6-827" aria-hidden="true" tabindex="-1"></a><span class="co">#|   of the 95% interval of the severity (%), by the rater's role."</span></span>
+<span id="cb6-828"><a href="#cb6-828" aria-hidden="true" tabindex="-1"></a>t4 <span class="sc">|&gt;</span></span>
+<span id="cb6-829"><a href="#cb6-829" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(Data, Model, role) <span class="sc">|&gt;</span></span>
+<span id="cb6-830"><a href="#cb6-830" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(Data, Model, <span class="at">Role =</span> role, <span class="at">Underfit =</span> <span class="fu">f1</span>(under), <span class="at">Overfit =</span> <span class="fu">f1</span>(over), <span class="st">`</span><span class="at">$Q_3$</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(q3),</span>
+<span id="cb6-831"><a href="#cb6-831" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Item-restscore</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(rest), <span class="st">`</span><span class="at">Mean infit</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(infit_mean), <span class="at">Coverage =</span> <span class="fu">f1</span>(cover)) <span class="sc">|&gt;</span></span>
+<span id="cb6-832"><a href="#cb6-832" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lllrrrrrr"</span>)</span>
+<span id="cb6-833"><a href="#cb6-833" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-834"><a href="#cb6-834" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-837"><a href="#cb6-837" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb6-838"><a href="#cb6-838" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmf-conv</span></span>
+<span id="cb6-839"><a href="#cb6-839" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb6-840"><a href="#cb6-840" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Convergence by study and model. The largest Rhat of a fit is over all parameters,</span></span>
+<span id="cb6-841"><a href="#cb6-841" aria-hidden="true" tabindex="-1"></a><span class="co">#|   including the person locations."</span></span>
+<span id="cb6-842"><a href="#cb6-842" aria-hidden="true" tabindex="-1"></a>conv <span class="sc">|&gt;</span></span>
+<span id="cb6-843"><a href="#cb6-843" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(Study) <span class="sc">|&gt;</span></span>
+<span id="cb6-844"><a href="#cb6-844" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">Fits =</span> <span class="fu">n</span>(), <span class="st">`</span><span class="at">Fits with divergent transitions (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(n_div <span class="sc">&gt;</span> <span class="dv">0</span>)),</span>
+<span id="cb6-845"><a href="#cb6-845" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Largest Rhat above 1.01 (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f1</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(rhat <span class="sc">&gt;</span> <span class="fl">1.01</span>)),</span>
+<span id="cb6-846"><a href="#cb6-846" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Highest Rhat</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(<span class="fu">max</span>(rhat))) <span class="sc">|&gt;</span></span>
+<span id="cb6-847"><a href="#cb6-847" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrrrr"</span>)</span>
+<span id="cb6-848"><a href="#cb6-848" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-849"><a href="#cb6-849" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-850"><a href="#cb6-850" aria-hidden="true" tabindex="-1"></a><span class="fu">## Revision history {.unnumbered}</span></span>
+<span id="cb6-851"><a href="#cb6-851" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-852"><a href="#cb6-852" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>2026-12-27: first version.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
