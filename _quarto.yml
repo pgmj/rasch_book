@@ -59,6 +59,7 @@ book:
         - chapters/bayes-pav-calibration.qmd
         - chapters/bayes-dif.qmd
         - chapters/bayes-mfrm-fit.qmd
+        - chapters/bayes-mfrm-interaction.qmd
     - presentations.qmd
     - news.qmd
     - references.qmd

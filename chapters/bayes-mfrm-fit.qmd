@@ -698,7 +698,8 @@ items.
 - **Dependence between raters.** Ratings of the same person on the same item by different raters can
   also be dependent. @robitzsch2018 describe a model with an effect for each combination of person and
   item. The simulated data had no such dependence.
-- **Rater × item bias**, where a rater is more severe on some items than on others, is not covered.
+- **Rater bias.** A rater can also be more severe on some items than on others, or toward one group of
+  persons. This is studied in @sec-bmi-purpose.
 - **Convergence.** The chains were short. The largest Rhat over all parameters, including the person
   locations, was above 1.05 in `r sum(conv$rhat > 1.05)` of the
   `r format(nrow(conv), big.mark = ",")` fits, with a maximum of `r f2(max(conv$rhat))`. Divergent transitions occurred in

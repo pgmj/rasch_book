@@ -35,6 +35,7 @@ Bayesian Rasch models. They are preceded by
   - Calibration plots for Bayesian Rasch models
   - DIF in Bayesian Rasch models
   - Fit statistics in many-facet Rasch models
+  - Rater bias toward items and groups in many-facet Rasch models
 
 Slides presenting some of the findings are on the book's Presentations page.
 

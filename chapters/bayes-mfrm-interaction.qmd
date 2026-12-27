@@ -1,0 +1,778 @@
+---
+title: "Rater bias toward items and groups in many-facet Rasch models"
+subtitle: "How often interactions are found, and why bias toward groups needs a model of its own"
+author: "Magnus Johansson"
+date: 2026-12-27
+---
+
+```{r common}
+#| include: false
+source("_common.R")
+```
+
+::: {.callout-note appearance="simple" icon=false}
+## About this chapter
+
+**Status:** preliminary<br>
+**Simulated with:** development versions of easyRaschBayes 0.5.0, up to
+0.4.0.9007<br>
+**Computed with:** `r computed_with(character())`<br>
+**Cite as:** Johansson, M. (2026). Rater bias toward items and groups in many-facet
+Rasch models. In *Rasch Measurement Explorations*`r modified_note()`.
+<https://doi.org/10.5281/zenodo.25189608>
+<https://pgmj.github.io/rasch_book/chapters/bayes-mfrm-interaction.html>
+:::
+
+```{r setup}
+#| include: false
+suppressMessages({
+  library(dplyr)
+  library(tidyr)
+  library(ggplot2)
+})
+res_dir <- "results/bayes-mfrm-interaction"
+rd <- function(f) readRDS(file.path(res_dir, paste0(f, ".rds")))
+i0 <- rd("item_bias")
+i1 <- rd("item_bias_halo")
+ex <- rd("item_bias_exact")$results
+gs <- rd("group_severity")
+gc <- rd("group_conditional")
+gr <- rd("group_random_effect")
+
+# number formatting for inline results
+f1  <- function(x) formatC(x, format = "f", digits = 1)
+f2  <- function(x) formatC(x, format = "f", digits = 2)
+p1  <- function(x) paste0(f1(x), "%")
+p0  <- function(x) paste0(formatC(x, format = "f", digits = 0), "%")
+rng <- function(x, f = p0) {
+  if (f(min(x)) == f(max(x))) f(min(x)) else paste(f(min(x)), "to", f(max(x)))
+}
+mcse <- function(x) sd(x) / sqrt(length(x))
+okabe <- c("#0072B2", "#D55E00", "#009E73", "#56B4E9")
+flagged <- function(f) f %in% c("Bias detected", "Bias likely")
+size_lab <- function(raters, n) {
+  factor(paste0(raters, " raters, n = ", n),
+         c("12 raters, n = 400", "12 raters, n = 200",
+           "6 raters, n = 400", "6 raters, n = 200"))
+}
+
+# Per replication first, then the mean over replications.
+# any: any row without bias flagged; one: share of these rows flagged;
+# pow: share of rows with bias flagged; err: error in the direction of the bias.
+# A rater chosen as the Gini anchor cannot be flagged. With differential severity it
+# counts as not found, and it is left out of err and cov.
+rates <- function(d, by) {
+  if (!"is_anchor" %in% names(d)) d$is_anchor <- FALSE
+  d |>
+    mutate(flag = flag & !is_anchor) |>
+    group_by(across(all_of(c(by, "rep")))) |>
+    summarise(any = 100 * any(flag[truth == 0]), one = 100 * mean(flag[truth == 0]),
+              pow = 100 * mean(flag[truth != 0]),
+              err = mean(((estimate - truth) * sign(truth))[truth != 0 & !is_anchor]),
+              cov = 100 * mean((lower <= truth & truth <= upper)[truth != 0 & !is_anchor]),
+              .groups = "drop") |>
+    group_by(across(all_of(by))) |>
+    summarise(across(c(any, one, pow, err, cov), list(m = \(x) mean(x[!is.nan(x)]), se = mcse)),
+              reps = n(), .groups = "drop")
+}
+
+# ---- Study 1: rater x item ----
+s1_mod <- c(none = "No halo", halo_term = "Halo, term in the model",
+            no_term = "Halo, no term in the model")
+scen1 <- c(null = "No bias", one = "One cell +1", two_same = "Two cells +1, +1",
+           two_mixed = "Two cells +1, -1")
+d1 <- bind_rows(
+  i0$cells |> mutate(arm = "none", anchor = method),
+  i1$cells) |>
+  mutate(flag = flagged(flag), Data = factor(s1_mod[arm], s1_mod),
+         scenario = factor(scen1[scenario], scen1))
+t1 <- rates(d1, c("Data", "scenario", "raters", "n", "anchor", "adjust"))
+g1 <- function(v, data = s1_mod, a = "median_means", adj = "simultaneous") {
+  x <- t1[[paste0(v, "_m")]][t1$Data %in% data & t1$anchor == a & t1$adjust == adj]
+  x[!is.nan(x)]
+}
+det1 <- d1 |> filter(truth == 0, anchor == "median_means", adjust == "simultaneous",
+                     arm == "none") |>
+  group_by(scenario, raters, n, rep) |>
+  summarise(det = any(flag & rope_percentage < 0.05), .groups = "drop_last") |>
+  summarise(det = 100 * mean(det), .groups = "drop")
+exact <- function(R, I, v = "true") ex[[v]][ex$raters == R & ex$items == I & ex$bias == 1]
+pow1 <- function(r, nn) {
+  x <- filter(t1, Data == "No halo", raters == r, n == nn, anchor == "median_means",
+              adjust == "simultaneous", scenario != scen1[1])
+  rng(x$pow_m)
+}
+
+# ---- Study 2: rater x group ----
+scen2 <- c(null = "None", one = "R1 +1", two_same = "R1 +1, R2 +1",
+           two_mixed = "R1 +1, R2 -1")
+anch <- c(mean = "Mean", median = "Median", gini = "Gini", true = "True")
+prep2 <- function(d) {
+  d |>
+    mutate(flag = flagged(flag) & !is_anchor, Anchor = factor(anch[anchor], anch),
+           scenario = factor(scen2[scenario], scen2),
+           i = as.integer(sub("R", "", rater)),
+           severity = -0.5 + (i - 1) / (raters - 1))
+}
+d2 <- prep2(gs$cells)
+dc <- prep2(gc$cells |>
+              mutate(anchor = c(mean = "mean", median_means = "median",
+                                gini_draw = "gini", true = "true")[method]))
+dr <- prep2(gr$cells |> mutate(anchor = method))
+main <- filter(d2, block == "main", arm == "fixed")
+t2 <- rates(d2, c("block", "arm", "scenario", "raters", "n", "Anchor", "adjust"))
+g2 <- function(v, a, b = "main", ar = "fixed", sc = scen2, r = c(6, 12),
+               nn = c(200, 400), adj = "simultaneous") {
+  x <- t2[[paste0(v, "_m")]][t2$block == b & t2$arm == ar & t2$scenario %in% sc &
+                               t2$Anchor == a & t2$adjust == adj &
+                               t2$raters %in% r & t2$n %in% nn]
+  x[!is.nan(x)]
+}
+BIASED <- scen2[-1]
+rr <- filter(rates(dr, c("scenario", "raters", "n", "Anchor", "adjust")),
+             adjust == "simultaneous")
+rc <- rates(dc, c("scenario", "raters", "n", "Anchor", "adjust"))
+
+# Mean estimates per rater, 6 raters and 400 persons, true anchor
+spread <- bind_rows(dc |> mutate(Method = "Conditional statistic"),
+                    main |> mutate(Method = "Separate model")) |>
+  filter(Anchor == "True", adjust == "none", raters == 6, n == 400, scenario != "None") |>
+  group_by(Method, scenario, rater) |>
+  summarise(estimate = mean(estimate), truth = mean(truth), .groups = "drop")
+sp <- function(sc, r, m = "Conditional statistic") {
+  spread$estimate[spread$Method == m & spread$scenario == sc & spread$rater %in% r]
+}
+
+# Slope of the estimates over rater severity, no differential severity
+slopes <- function(d, by = NULL) {
+  d |> filter(scenario == "None", Anchor == "True", adjust == "none") |>
+    group_by(across(all_of(c(by, "raters", "n", "rep")))) |>
+    summarise(b = coef(lm(estimate ~ severity))[[2]], .groups = "drop")
+}
+sl_r <- slopes(dr) |> group_by(raters, n) |> summarise(b = mean(b), .groups = "drop")
+sl_f <- slopes(main) |> group_by(raters, n) |> summarise(b = mean(b), .groups = "drop")
+sl_a <- slopes(d2, c("block", "arm"))
+sl_small <- filter(sl_a, raters == 12, n == 200,
+                   (block != "halo" & arm == "fixed") | arm == "halo_term")
+sl_u <- sl_a |> filter(block == "unequal") |> group_by(arm, raters) |>
+  summarise(b = mean(b), .groups = "drop")
+ends <- dr |>
+  filter(scenario == "None", Anchor == "True", adjust == "none", raters == 12, n == 200) |>
+  group_by(end = i <= 2 | i >= 11) |> summarise(p = 100 * mean(flag))
+small_sd <- mean(filter(main, scenario == "None", Anchor == "True", adjust == "none",
+                        raters == 12, n == 200)$sd)
+
+# Posterior SD against the SD of the estimates over replications, halo block
+sdr <- d2 |> filter(block == "halo", Anchor == "True", adjust == "none") |>
+  group_by(arm, scenario, raters, n, rater) |>
+  summarise(post = mean(sd^2), emp = var(estimate), .groups = "drop") |>
+  group_by(arm) |> summarise(ratio = sqrt(mean(post) / mean(emp)))
+wrong_anchor <- gs$cells |>
+  filter(block == "main", arm == "fixed", scenario != "null", anchor == "gini",
+         adjust == "none", is_anchor) |>
+  group_by(cell_id) |> summarise(p = 100 * mean(truth != 0))
+
+# ---- Convergence ----
+conv <- bind_rows(
+  i0$diag |> transmute(Model = "Study 1, no halo", raters, rhat_max, ess_bulk_min, divergent),
+  i1$diag |> transmute(Model = ifelse(arm == "halo_term", "Study 1, halo, halo term",
+                                      "Study 1, halo, no halo term"),
+                       raters, rhat_max, ess_bulk_min, divergent),
+  gs$diag |> filter(arm != "centred") |>
+    transmute(Model = "Study 2, fixed rater effects", raters, rhat_max, ess_bulk_min,
+              divergent),
+  gr$diag |> filter(model == "refit") |>
+    transmute(Model = "Study 2, random rater effect", raters, rhat_max, ess_bulk_min,
+              divergent))
+bad1 <- filter(conv, grepl("Study 1", Model), rhat_max > 1.05)
+fixed2 <- filter(conv, Model == "Study 2, fixed rater effects")
+hours <- function(...) round(sum(..., na.rm = TRUE) / 3600)
+```
+
+::: {.callout-tip appearance="simple" icon=false}
+## Summary
+
+A rater can be more severe on some items than on others, or more severe toward one
+group of persons than toward another. `interaction_statistic()` in easyRaschBayes
+estimates both. In simulations where each person was rated by two raters, a rater × item
+bias of 1 logit was flagged in `r rng(g1("pow"))` of cases, and `r rng(g1("any"))` of the
+tables had at least one false flag. A halo in the ratings had little influence on this.
+Bias toward a group cannot be computed in the same way. The bias of one rater then
+appears with the opposite sign in the raters who share persons with that rater. The
+function therefore fits a model with an effect for each rater and group. With a halo in
+the ratings, this model needs a halo term. Without it,
+`r rng(g2("any", "Gini", "halo", "fixed"))` of the tables had a false flag, against
+`r rng(g2("any", "Gini", "halo", "halo_term"))` with it. When each rater had about 33
+persons, a bias of 1 logit toward a group was found in only
+`r rng(g2("pow", "Gini", sc = BIASED, r = 12, nn = 200))` of cases. A table without flags is
+then not evidence that the raters treat the groups alike.
+:::
+
+## Purpose {#sec-bmi-purpose}
+
+The many-facet Rasch model has one severity for each rater, which is the same for all
+items and all persons (@sec-bmf-model). Two departures from this are studied here.
+
+- **Rater × item bias.** The rater is more severe on one item than on the others, compared
+  with how the other raters rate the items.
+- **Differential severity.** The rater is more severe toward one group of persons than
+  toward another, compared with the other raters.
+
+Both can be examined with a bias or interaction analysis [@myford2003; @myford2004].
+@wind2021 studied how well differential severity is detected when each person is rated by
+only one or two raters, and found that it varies with how the raters are linked. This
+chapter examines `interaction_statistic()` in two simulation studies:
+
+- **Study 1** (@sec-bmi-s1) asks how often rater × item bias is found, and how often cells
+  without bias are flagged.
+- **Study 2** (@sec-bmi-s2) asks the same for differential severity, and shows why it is
+  estimated with a separate model.
+
+Both studies include ratings with a halo, since a halo should be in the model when raters
+score several items for each person (@sec-bmf-interpretation).
+
+## Estimating the interactions {#sec-bmi-methods}
+
+### Rater × item bias {#sec-bmi-item}
+
+With a bias $\beta_{ri}$ of rater $r$ on item $i$, the location of person $p$ in the
+many-facet model becomes
+
+$$
+\theta_p - \delta_i - \lambda_r - \beta_{ri}.
+$$
+
+A positive bias means lower ratings. The model is fitted without $\beta_{ri}$. In each
+posterior draw, the ratings in each *cell*, a combination of item and rater, are compared
+with their expected values given each person's total score. The difference is divided by
+its information, which gives an approximate estimate of the bias in logits. The
+uncertainty comes from ratings that are replicated from the model given the same total
+scores, as for the fit statistics (@sec-bif-statistics).
+
+**The anchor.** The severities and item difficulties of the fitted model contain a part of
+the bias. If a rater is too severe on one item, the rater's severity is estimated as too
+high, and the other items then appear to have a bias in the other direction. The table of
+raters by items is therefore adjusted with median polish [@fink1988]. It removes the median
+of each row and column, so that one or a few large values have little influence on the
+others. The adjustment is computed on the posterior means and applied to all draws.
+
+### Differential severity {#sec-bmi-group}
+
+With two groups, the location is
+
+$$
+\theta_p + g_p (\gamma + \beta_r) - \delta_i - \lambda_r,
+$$
+
+where $g_p$ is 0 in the reference group and 1 in the focal group. The impact $\gamma$ is
+the difference in latent means, and $\beta_r$ is the differential severity of rater $r$. A
+positive value means that the rater gives the focal group higher ratings. This has the same
+form as the model for uniform DIF, with raters in the place of items (@sec-bdif-model).
+`interaction_statistic()` fits it by updating the main model.
+
+**The anchor.** As for DIF, impact and differential severity can only be separated relative
+to an anchor. The default is the rater chosen by the Gini criterion [@strobl2021], whose
+differential severity is then 0 by definition. The mean and the median of all raters are
+alternatives.
+
+**The raters must share persons.** If each person is rated by one rater, a rater's
+severity toward a group cannot be separated from the locations of the persons in that group
+whom the rater has rated. The function requires that some persons are rated by more than one
+rater.
+
+### Flags and simultaneous intervals {#sec-bmi-flags}
+
+A cell or a rater is *flagged* here when its 95% credible interval excludes 0. A table with 6
+raters and 4 items has 24 cells. With an interval for one cell at a time, at least one false
+flag would be expected in most tables. The function therefore uses simultaneous intervals,
+which are the posterior mean ± $c$ posterior SDs. The value $c$ is chosen so that all
+intervals hold at the same time with 95% probability [@hothorn2008].
+
+The output separates "Bias detected" from "Bias likely". Both have an interval that
+excludes 0. The first also has less than 5% of the posterior draws within ±0.5 logits.
+
+**Performance measures.** The percentage of tables with at least one false flag should be 5%
+when there is no bias. Power is the percentage of the biased cells or raters that are flagged.
+A rater
+chosen as the anchor cannot be flagged, and counts as not found if it has differential severity.
+Results are compared with those of a *true* anchor, computed from all cells or raters without
+bias. It is known only in a simulation.
+
+## Study 1: rater × item bias {#sec-bmi-s1}
+
+### Design {#sec-bmi-s1-design}
+
+The ratings followed a rating scale model with 4 items with 4 categories. The thresholds
+were -1.5, 0 and 1.5, the item locations were evenly spaced from -0.45 to 0.45 and the rater
+severities from -0.5 to 0.5. Person locations were from N(0, 1). Each person was rated on
+all items by two adjacent raters.
+
+- **Raters and persons:** 6 or 12 raters, and 200 or 400 persons. Each rater had about 67
+  persons (6 raters, 200 persons), 133 (6, 400), 33 (12, 200) or 67 (12, 400).
+- **Bias:** none, 1 logit in one cell, or in two cells with the same or opposite signs.
+- **Halo:** none, or a halo with SD 0.6 for all raters. The ratings with a halo had no bias
+  or bias in one cell. They were analysed with and without a halo term in the model.
+
+There were 100 replications in each condition. The models were fitted with 4 chains of 1000
+iterations (500 warmup). The statistic used 1000 posterior draws, or 500 when the ratings
+had a halo.
+
+### Results {#sec-bmi-s1-results}
+
+```{r}
+#| label: fig-bmi-s1
+#| fig-width: 8
+#| fig-height: 4.6
+#| fig-cap: "Study 1. Percentage of tables with at least one false flag, and of cells with a
+#|   bias of 1 logit that were flagged, with simultaneous intervals. Conditions with no bias
+#|   and with bias in one cell. The horizontal lines are ± 2 Monte Carlo SEs. The dotted line
+#|   is 5%. The panels have different x axes."
+#| fig-alt: "Dot plot in two panels. Tables with a false flag are between 5% and 11% in all
+#|   conditions, with and without a halo. The biased cell is flagged in 52% to 64% with 12
+#|   raters and 200 persons and in 89% to 100% in the other conditions."
+dodge <- position_dodge(width = 0.6)
+meas <- c("Tables with a false flag", "Biased cells flagged")
+p1d <- d1 |> filter(anchor == "median_means", adjust == "simultaneous",
+                    scenario %in% scen1[1:2]) |>
+  group_by(Data, raters, n, scenario, rep) |>
+  summarise(any = 100 * any(flag[truth == 0]), pow = 100 * mean(flag[truth != 0]),
+            .groups = "drop") |>
+  pivot_longer(c(any, pow)) |> filter(!is.nan(value)) |>
+  group_by(Data, raters, n, name) |>
+  summarise(m = mean(value), se = mcse(value), .groups = "drop") |>
+  mutate(Measure = factor(ifelse(name == "any", meas[1], meas[2]), meas),
+         size = size_lab(raters, n))
+ggplot(p1d, aes(m, size, colour = Data, shape = Data)) +
+  geom_vline(data = data.frame(Measure = factor(meas[1], meas), x = 5),
+             aes(xintercept = x), linetype = "dotted", colour = "grey30") +
+  geom_linerange(aes(xmin = pmax(0, m - 2 * se), xmax = pmin(100, m + 2 * se)),
+                 position = dodge) +
+  geom_point(size = 2.4, position = dodge) +
+  facet_wrap(vars(Measure), scales = "free_x") +
+  scale_colour_manual(NULL, values = okabe[1:3]) +
+  scale_shape_manual(NULL, values = c(16, 17, 15)) +
+  labs(x = "%", y = NULL) +
+  theme(legend.position = "bottom")
+```
+
+**False flags.** Without a halo, `r rng(g1("any", s1_mod[1]))` of the tables had at least one
+cell without bias flagged (@fig-bmi-s1, @tbl-bmi-s1). With the true anchor it was
+`r rng(g1("any", s1_mod[1], "true"))`. The rate is above 5% because the median polish gives
+many cells an estimate close to 0 and a few cells a large one, and the largest cell decides
+whether a table has a false flag. A false "Bias detected" was given in
+`r rng(det1$det)` of the tables. With one interval per cell, `r rng(g1("one", s1_mod[1], adj =
+"none"), p1)` of the cells without bias were flagged, and `r rng(g1("any", s1_mod[1], adj =
+"none"))` of the tables had at least one false flag.
+
+**Power.** A bias of 1 logit was flagged in `r pow1(12, 200)` of cases with 12 raters and 200
+persons, where each rater had about 33 persons, and in at least
+`r p0(min(filter(t1, Data == "No halo", anchor == "median_means", adjust == "simultaneous", scenario != scen1[1], !(raters == 12 & n == 200))$pow_m))`
+in the other conditions. The true anchor gave similar results (`r rng(g1("pow", s1_mod[1],
+"true"))` over all conditions).
+
+**A halo has little influence.** With a halo in the ratings and in the model,
+`r rng(g1("any", s1_mod[2]))` of the tables had a false flag and
+`r rng(g1("pow", s1_mod[2]))` of the biased cells were flagged. Without the halo term this
+was `r rng(g1("any", s1_mod[3]))` and `r rng(g1("pow", s1_mod[3]))`. A halo changes all
+ratings that a rater gives a person in the same direction. Rater × item bias is a
+difference between the items within these ratings, so most of the halo cancels out.
+
+**The size of the bias.** Without a halo, the mean error was
+`r rng(g1("err", s1_mod[1]), f2)` logits. This is the sum of two errors in opposite directions. First, each person's total
+score contains the bias. The person's other ratings then appear to be biased in the other
+direction, and the cell is compared with them. With the true anchor, the bias was
+overestimated by `r rng(g1("err", s1_mod[1], "true"), f2)` logits. A calculation
+for very large samples gives an estimate of `r f2(exact(6, 4))` for a bias of 1 logit when each
+person has 8 ratings, and `r f2(exact(6, 6))` with 12 ratings. This is close to
+$K / (K - 1)$, where $K$ is the number of ratings per person. Second, the median polish
+underestimates the bias when the cells have few ratings. In larger samples the first error
+remains.
+
+**Two items are too few.** With only two items, the median polish cannot separate a bias on one
+item from an opposite bias on the other. The large-sample estimate of a bias of 1 logit is then
+`r f2(exact(6, 2, "median_means"))`.
+
+## Study 2: differential severity {#sec-bmi-s2}
+
+### Design {#sec-bmi-s2-design}
+
+Items, raters and persons were those of Study 1. Half of the persons, chosen at random, were in
+the focal group, which had a mean location of 0.3. There were 100 replications in each condition.
+
+- **Differential severity:** none, 1 logit in R1, or in R1 and R2 with the same or opposite
+  signs. R1 and R2 are the two most lenient raters, and rate some of the same persons.
+- **Unequal groups:** 200 persons with 30% in the focal group, without differential severity
+  or with opposite signs.
+- **Halo:** SD 0.6 for all raters, without differential severity or with opposite signs,
+  analysed with and without the halo term.
+
+### Why a separate model is needed {#sec-bmi-s2-why}
+
+```{r}
+#| label: fig-bmi-spread
+#| fig-width: 8
+#| fig-height: 4
+#| fig-cap: "Study 2. Mean estimated differential severity per rater, from the conditional
+#|   statistic of Study 1 applied to groups and from the separate model. 6 raters, 400 persons,
+#|   true anchor. Crosses are the true values. 100 replications per condition."
+#| fig-alt: "Line plot in three panels. The estimates from the separate model are close to the
+#|   true values for all raters. With the conditional statistic, the raters next to a rater with
+#|   differential severity have estimates in the opposite direction, about -0.3 when only R1 has
+#|   it and about 0.5 and -0.5 when R1 and R2 have opposite signs."
+ggplot(spread, aes(rater, estimate, colour = Method, shape = Method, linetype = Method,
+                   group = Method)) +
+  geom_hline(yintercept = 0, linetype = "dotted", colour = "grey30") +
+  geom_point(aes(y = truth), shape = 4, size = 3.5, colour = "grey30") +
+  geom_line() +
+  geom_point(size = 2.4) +
+  facet_wrap(vars(scenario)) +
+  scale_colour_manual(NULL, values = okabe[2:1]) +
+  scale_shape_manual(NULL, values = c(17, 16)) +
+  scale_linetype_manual(NULL, values = c("dashed", "solid")) +
+  labs(x = "Rater", y = "Mean estimate (logits)") +
+  theme(legend.position = "bottom")
+```
+
+**Given the total score, the bias of one rater affects the others.** The statistic of Study 1
+can be computed for groups without fitting another model, by comparing each rater's sum of
+ratings with its expected value given the persons' total scores. This does not work. If R1 gives a person
+4 ratings that are too high, the total score is too high, and the 4 ratings by the
+other rater are then lower than expected. When only R1 had differential severity, the two raters who
+share persons with R1 had mean estimates of `r f2(sp("R1 +1", "R2"))` and
+`r f2(sp("R1 +1", "R6"))` with the true value 0 (@fig-bmi-spread). When R1 and R2 had
+the same differential severity, their mean estimates were
+`r f2(sp("R1 +1, R2 +1", "R1"))` and `r f2(sp("R1 +1, R2 +1", "R2"))` instead of 1. @andrich2012
+describe the same mechanism for DIF. They call it *artificial* DIF, and show that it arises
+when an estimate of the person location is used in place of the true location. No choice of
+anchor removes it, since it only affects the raters who share persons with R1.
+
+In Study 1 this effect is smaller, since the bias is in one of a person's 8 ratings instead of
+in 4 of them.
+
+**The separate model does not have this problem.** Its mean estimates were close to the true
+values for all raters.
+
+### Raters as fixed effects {#sec-bmi-s2-fixed}
+
+```{r}
+#| label: fig-bmi-trend
+#| fig-width: 8
+#| fig-height: 5
+#| fig-cap: "Study 2, no differential severity. Mean estimate per rater by the rater's severity, from
+#|   the separate model with a random rater effect and with fixed rater effects. The same
+#|   datasets were used for both. 100 replications per condition."
+#| fig-alt: "Line plot in four panels, 6 or 12 raters and 200 or 400 persons. With a random rater
+#|   effect, the estimates decrease with severity, from about 0.3 to -0.3 with 12 raters and 200
+#|   persons and less in the other panels. With fixed effects they are close to 0 for all raters."
+bind_rows(dr |> mutate(Raters = "Random effect"), main |> mutate(Raters = "Fixed effects")) |>
+  filter(scenario == "None", Anchor == "True", adjust == "none") |>
+  group_by(Raters, raters, n, severity) |>
+  summarise(estimate = mean(estimate), .groups = "drop") |>
+  mutate(rl = factor(paste(raters, "raters"), c("6 raters", "12 raters")),
+         nl = paste("n =", n)) |>
+  ggplot(aes(severity, estimate, colour = Raters, shape = Raters, linetype = Raters)) +
+  geom_hline(yintercept = 0, linetype = "dotted", colour = "grey30") +
+  geom_line() +
+  geom_point(size = 2.2) +
+  facet_grid(nl ~ rl) +
+  scale_colour_manual(NULL, values = okabe[1:2]) +
+  scale_shape_manual(NULL, values = c(16, 17)) +
+  scale_linetype_manual(NULL, values = c("solid", "dashed")) +
+  labs(x = "Rater severity (logits)", y = "Mean estimate (logits)") +
+  theme(legend.position = "bottom")
+```
+
+**A random rater effect gives false differential severity.** In the main model of these
+simulations, the raters have a random effect, `(1 | rater)`. If it is kept in the separate model, lenient raters appear to
+favour the focal group and severe raters the reference group (@fig-bmi-trend). The estimate
+changed by `r rng(sl_r$b, f2)` logits for each logit of severity. With 12 raters and 200 persons,
+`r p0(ends$p[ends$end])` of the estimates of the two most lenient and the two most severe raters had an
+interval that excluded 0, against `r p0(ends$p[!ends$end])` of the others.
+
+The likely cause is that a random effect is shrunk toward the mean rater. The part of a rater's
+severity that is lost can be taken up by the rater's effect in the focal group, but there is no such
+effect in the reference group.
+
+**Fixed effects are not shrunk.** The change was then `r rng(sl_f$b, f2)` logits per logit of severity.
+`interaction_statistic()` therefore replaces a random rater effect with fixed effects in the
+separate model. With 12 raters and 200 persons a small trend may remain
+(`r f2(mean(sl_small$b))` in three sets of 100 datasets, Monte Carlo SE `r f2(mcse(sl_small$b))`). It
+corresponds to `r f2(abs(mean(sl_small$b)) / 2)` logits for the most lenient and the most
+severe rater, where the posterior SD is about `r f1(small_sd)`.
+
+Coding the groups as -0.5 and 0.5 with a random rater effect also removed the trend when the
+groups were equally large. With 30% of the persons in the focal group it did not. The change was then
+`r f2(sl_u$b[sl_u$arm == "centred" & sl_u$raters == 6])` with 6 raters and
+`r f2(sl_u$b[sl_u$arm == "centred" & sl_u$raters == 12])` with 12, against
+`r f2(sl_u$b[sl_u$arm == "fixed" & sl_u$raters == 6])` and
+`r f2(sl_u$b[sl_u$arm == "fixed" & sl_u$raters == 12])` with fixed effects.
+
+The rest of the chapter uses the separate model with fixed rater effects.
+
+### Anchors {#sec-bmi-s2-anchor}
+
+```{r}
+#| label: fig-bmi-s2
+#| fig-width: 8
+#| fig-height: 7
+#| fig-cap: "Study 2, no halo and equally large groups. Percentage of tables with at least one false
+#|   flag, and of raters with differential severity that were flagged, by anchor, with
+#|   simultaneous intervals. The horizontal lines are ± 2 Monte Carlo SEs. The dotted line is 5%.
+#|   100 replications per condition."
+#| fig-alt: "Dot plot with two columns and four rows of panels. The mean anchor has false flags in up
+#|   to 91% of tables when R1 and R2 have the same differential severity, and the median in up to
+#|   19%. The Gini anchor is at most 4%. With 12 raters and 200 persons, the Gini anchor
+#|   flags 15% to 18% of the raters with differential severity and the other anchors 25% to
+#|   56%. With 6 raters and 400 persons all anchors flag over 95%."
+meas2 <- c("Tables with a false flag", "Raters with differential severity flagged")
+t2 |>
+  filter(block == "main", arm == "fixed", adjust == "simultaneous") |>
+  select(scenario, raters, n, Anchor, any_m, any_se, pow_m, pow_se) |>
+  pivot_longer(any_m:pow_se, names_to = c("name", ".value"), names_sep = "_") |>
+  filter(!is.nan(m)) |>
+  mutate(Measure = factor(ifelse(name == "any", meas2[1], meas2[2]), meas2),
+         size = size_lab(raters, n)) |>
+  ggplot(aes(m, size, colour = Anchor, shape = Anchor)) +
+  geom_vline(data = data.frame(Measure = factor(meas2[1], meas2), x = 5),
+             aes(xintercept = x), linetype = "dotted", colour = "grey30") +
+  geom_linerange(aes(xmin = pmax(0, m - 2 * se), xmax = pmin(100, m + 2 * se)),
+                 position = dodge) +
+  geom_point(size = 2.2, position = dodge) +
+  facet_grid(scenario ~ Measure) +
+  scale_colour_manual(NULL, values = okabe) +
+  scale_shape_manual(NULL, values = c(4, 15, 16, 17)) +
+  labs(x = "%", y = NULL) +
+  theme(legend.position = "bottom", panel.spacing = unit(0.4, "cm"))
+```
+
+**Mean of all raters.** When R1 and R2 favoured the same group,
+`r rng(g2("any", "Mean", sc = scen2[3]))` of the tables had a false flag (@fig-bmi-s2, @tbl-bmi-s2). The mean
+of all raters is then not 0, and the other raters appear to favour the other group. The mean anchor
+has the same problem for DIF (@sec-bdif-s1-t1).
+
+**Median of all raters.** False flags were given in `r rng(g2("any", "Median"))` of the tables. The
+highest rates were with 6 raters when one or two of them favoured the same group.
+
+**Gini anchor.** False flags were given in `r rng(g2("any", "Gini"))` of the tables in all conditions,
+against `r rng(g2("any", "True"))` with the true anchor. The anchor was a rater with differential
+severity in at most `r p0(max(wrong_anchor$p))` of the datasets in any condition.
+
+**Power depends on the number of persons per rater.** With the Gini anchor and about 33 persons per
+rater (12 raters, 200 persons), `r rng(g2("pow", "Gini", sc = BIASED, r = 12, nn = 200))` of the
+raters with a differential severity of 1 logit were flagged. With about 67 persons per rater
+it was `r rng(c(g2("pow", "Gini", sc = BIASED, r = 12, nn = 400), g2("pow", "Gini", sc = BIASED, r = 6, nn = 200)))`,
+and with about 133 it was `r rng(g2("pow", "Gini", sc = BIASED, r = 6, nn = 400))`. The uncertainty of the single anchor
+rater is added to every comparison, which gives wider intervals than with the other anchors. But the
+power was low in the smallest groups also with the true anchor
+(`r rng(g2("pow", "True", sc = BIASED, r = 12, nn = 200))`).
+
+**Size.** The mean error was `r rng(g2("err", "Gini", sc = BIASED), f2)` logits with the Gini anchor. With
+the mean of all raters it was `r rng(g2("err", "Mean", sc = BIASED), f2)`.
+
+**Unequal groups.** With 30% of 200 persons in the focal group, the Gini anchor gave false flags in
+`r rng(g2("any", "Gini", "unequal"))` of the tables. The power was
+`r rng(g2("pow", "Gini", "unequal"))`, against
+`r rng(g2("pow", "Gini", sc = scen2[4], nn = 200))` with equally large groups.
+
+### Halo {#sec-bmi-s2-halo}
+
+```{r}
+#| label: fig-bmi-halo
+#| fig-width: 8
+#| fig-height: 4.8
+#| fig-cap: "Study 2, ratings with a halo of SD 0.6. Percentage of tables with at least one false flag,
+#|   and of raters with differential severity that were flagged, with the Gini anchor and
+#|   simultaneous intervals. False flags are over the conditions with and without differential
+#|   severity (200 replications). The horizontal lines are ± 2 Monte Carlo SEs. The dotted line is
+#|   5%. The panels have different x axes."
+#| fig-alt: "Dot plot in two panels. Without the halo term, 6% to 14% of the tables have a false flag,
+#|   and with it 0% to 6%. Raters with differential severity are flagged less often with the halo
+#|   term, 8% against 22% with 12 raters and 200 persons, and 80% against 90% with 6 raters and 400
+#|   persons."
+hal <- c(halo_term = "Halo term in the model", fixed = "No halo term in the model")
+d2 |> filter(block == "halo", Anchor == "Gini", adjust == "simultaneous") |>
+  group_by(arm, raters, n, scenario, rep) |>
+  summarise(any = 100 * any(flag[truth == 0]), pow = 100 * mean(flag[truth != 0]),
+            .groups = "drop") |>
+  pivot_longer(c(any, pow)) |> filter(!is.nan(value)) |>
+  group_by(arm, raters, n, name) |>
+  summarise(m = mean(value), se = mcse(value), .groups = "drop") |>
+  mutate(Measure = factor(ifelse(name == "any", meas2[1], meas2[2]), meas2),
+         size = size_lab(raters, n), Model = factor(hal[arm], hal)) |>
+  ggplot(aes(m, size, colour = Model, shape = Model)) +
+  geom_vline(data = data.frame(Measure = factor(meas2[1], meas2), x = 5),
+             aes(xintercept = x), linetype = "dotted", colour = "grey30") +
+  geom_linerange(aes(xmin = pmax(0, m - 2 * se), xmax = pmin(100, m + 2 * se)),
+                 position = dodge) +
+  geom_point(size = 2.4, position = dodge) +
+  facet_wrap(vars(Measure), scales = "free_x") +
+  scale_colour_manual(NULL, values = okabe[1:2]) +
+  scale_shape_manual(NULL, values = c(16, 17)) +
+  labs(x = "%", y = NULL) +
+  theme(legend.position = "bottom")
+```
+
+**The halo term is needed.** Without it, false flags were given in
+`r rng(g2("any", "Gini", "halo", "fixed"))` of the tables with the Gini anchor and
+`r rng(g2("any", "True", "halo", "fixed"))` with the true anchor. With the term it was
+`r rng(g2("any", "Gini", "halo", "halo_term"))` and `r rng(g2("any", "True", "halo", "halo_term"))`
+(@fig-bmi-halo, @tbl-bmi-halo). The halo effects of the persons that a rater has scored do not
+average to 0 in each group. In contrast to rater × item bias, this does not cancel out. A
+model without the term does not include it in the uncertainty. The posterior SDs were
+`r f2(sdr$ratio[sdr$arm == "fixed"])` times the SD of the estimates over the replications, against
+`r f2(sdr$ratio[sdr$arm == "halo_term"])` with the term.
+
+**A halo reduces the power.** With the halo term, the Gini anchor flagged
+`r rng(g2("pow", "Gini", "halo", "halo_term"))` of the raters with differential severity, and the true
+anchor `r rng(g2("pow", "True", "halo", "halo_term"))`. Without the term more raters were flagged, but
+also more raters without differential severity.
+
+## Interpretation {#sec-bmi-interpretation}
+
+**Decide on the halo term first.** It is needed for differential severity, and does little harm for
+rater × item bias. Whether the ratings have a halo can be examined with $Q_3$ and with the estimated
+SD of the halo effects (@sec-bmf-s1-halo).
+
+```{r}
+#| eval: false
+fit <- brm(rating ~ 1 + item + (1 | rater) + (1 | id) + (1 | rater:id),
+           family = acat(), data = d)
+# Rater x item bias, computed from the fitted model
+interaction_statistic(fit, facet_var = rater)$summary
+# Differential severity, which fits another model
+interaction_statistic(fit, facet_var = rater, interaction = "group",
+                      group_var = gender, data = d)$summary
+```
+
+**Look at the number of persons per rater.** The output gives it for each cell, and for each rater and
+group, together with the number of persons shared with other raters. With about 33 persons
+per rater, between half and two thirds of the biases of 1 logit toward an item were found, and less
+than a fifth of those toward a group. When nothing is flagged, the width of the intervals shows how large a
+bias the data can rule out.
+
+**A flag is a reason to look at the ratings.** The analysis compares raters with each other. It does not show
+which rater is right. A flagged rater may be the only one who applies the scoring instructions as
+intended, and the anchor rater is not free of bias in any other sense than being in agreement
+with most of the others. If most raters favour the same group by the same amount, this appears as impact
+and cannot be found with this analysis.
+
+**Do not rely on the size of a rater × item bias alone.** It is estimated from a model without
+the bias, and is too large in large samples when each person has few ratings.
+
+## Limits {#sec-bmi-limits}
+
+- **Design.** All persons were rated by two adjacent raters on 4 items. More ratings per person
+  would change both the power and the error in the size of a rater × item bias. @wind2021 found
+  that the way in which raters are linked affects the detection of differential severity.
+- **Bias.** Only biases of 1 logit were studied, in one or two cells or raters. R1 and R2, which had the bias,
+  were the two most lenient raters.
+- **Halo.** One size of halo was studied, the same for all raters.
+- **Groups.** Differential severity was the same for all items. A rater who favours a group on only
+  one item was not studied.
+- **Small tables.** The Gini criterion needs at least three raters. With few raters, the assumption that most of
+  them are free of differential severity is hard to support.
+- **Convergence.** The chains were short. In Study 1, `r nrow(bad1)` of
+  `r format(sum(grepl("Study 1", conv$Model)), big.mark = ",")` fits had an Rhat above 1.05, with a maximum of
+  `r f2(max(bad1$rhat_max))`. All of them had
+  `r paste(unique(bad1$raters), collapse = " or ")` raters. Divergent transitions occurred in
+  `r p0(100 * mean(filter(conv, grepl("Study 1", Model), raters == 6)$divergent > 0))` of the
+  Study 1 fits with 6 raters, where the SD of the rater effect is estimated from 6 values. In Study 2 with
+  fixed rater effects, `r if (any(fixed2$divergent > 0)) sum(fixed2$divergent > 0) else "none"` of the
+  `r format(nrow(fixed2), big.mark = ",")` fits had divergent transitions, and the highest Rhat was
+  `r f2(max(fixed2$rhat_max))` (@tbl-bmi-conv). An analysis of real data needs more iterations.
+
+## Reproduction {#sec-bmi-reproduction}
+
+Run from the book root. Saved results are in `results/bayes-mfrm-interaction/`.
+`interaction_statistic()` is not in version 0.4.0 of easyRaschBayes on CRAN. It requires the
+development version from GitHub. The computing times are the sums over all fits, divided over the cores
+when the scripts are run.
+
+- `scripts/bayes-mfrm-interaction/item_bias.R`: Study 1 without a halo,
+  `r hours(i0$diag$fit_sec, i0$diag$stat_sec)` hours.
+- `scripts/bayes-mfrm-interaction/item_bias_halo.R`: Study 1 with a halo,
+  `r hours(i1$diag$fit_sec, i1$diag$stat_sec)` hours.
+- `scripts/bayes-mfrm-interaction/item_bias_exact.R`: the calculation for very large samples, a few
+  seconds.
+- `scripts/bayes-mfrm-interaction/group_severity.R`: Study 2 with fixed rater effects,
+  `r hours(gs$diag$fit_sec)` hours. It also fits the model with the groups coded as -0.5 and 0.5.
+- `scripts/bayes-mfrm-interaction/group_conditional.R`: Study 2, the conditional statistic,
+  `r hours(gc$diag$fit_sec, gc$diag$stat_sec)` hours.
+- `scripts/bayes-mfrm-interaction/group_random_effect.R`: Study 2 with a random rater effect,
+  `r hours(gr$diag$fit_sec)` hours.
+
+The conditional statistic for groups and the random rater effect are not in the package. The scripts share
+`helpers.R` in the same folder. All fits used the stanli backend of brms. `group_severity.R` was run with
+`r gs$session$R.version$version.string` and brms `r gs$session$otherPkgs$brms$Version`.
+
+## Appendix: tables {.unnumbered}
+
+```{r}
+#| label: tbl-bmi-s1
+#| echo: false
+#| tbl-cap: "Study 1, median polish. Cells without bias flagged with one interval per cell (Cell, %),
+#|   and with simultaneous intervals: tables with a false flag (Table, %), biased cells flagged
+#|   (Power, %), coverage of the interval of the biased cells (%), and mean error (logits, positive
+#|   = overestimated). The largest Monte Carlo SE of the rates for tables and power is 5 percentage points."
+bl <- function(x, f) ifelse(is.nan(x), "", f(x))
+t1 |>
+  filter(anchor == "median_means") |>
+  select(Data, scenario, raters, n, adjust, one_m, any_m, pow_m, cov_m, err_m) |>
+  pivot_wider(names_from = adjust, values_from = one_m:err_m) |>
+  arrange(Data, scenario, raters, n) |>
+  transmute(Data, Bias = scenario, Raters = raters, n, Cell = f1(one_m_none),
+            Table = f1(any_m_simultaneous), Power = bl(pow_m_simultaneous, f1),
+            Coverage = bl(cov_m_simultaneous, f1), Error = bl(err_m_simultaneous, f2)) |>
+  kable(align = "llrrrrrrr")
+```
+
+```{r}
+#| label: tbl-bmi-s2
+#| echo: false
+#| tbl-cap: "Study 2, no halo and equally large groups, by anchor. Tables with a false flag (Table, %)
+#|   and raters with differential severity flagged (Power, %), with simultaneous intervals, and their mean error (logits,
+#|   positive = overestimated)."
+tab2 <- function(d) {
+  d |> filter(adjust == "simultaneous") |>
+    transmute(scenario, raters, n, Anchor, Table = f1(any_m), Power = bl(pow_m, f1),
+              Error = bl(err_m, f2))
+}
+filter(t2, block == "main", arm == "fixed") |> tab2() |>
+  arrange(scenario, raters, n, Anchor) |>
+  rename(`Differential severity` = scenario, Raters = raters) |>
+  kable(align = "lrrlrrr")
+```
+
+```{r}
+#| label: tbl-bmi-halo
+#| echo: false
+#| tbl-cap: "Study 2, ratings with a halo, and unequal groups without a halo. Columns as in the previous
+#|   table."
+kinds <- c("Halo, halo term", "Halo, no halo term", "30% focal persons, no halo")
+t2 |>
+  filter(block %in% c("halo", "unequal"), arm != "centred", Anchor %in% c("Gini", "True")) |>
+  mutate(Condition = factor(case_when(block == "unequal" ~ kinds[3],
+                                      arm == "halo_term" ~ kinds[1], TRUE ~ kinds[2]), kinds)) |>
+  group_by(Condition) |> group_modify(~ tab2(.x)) |> ungroup() |>
+  arrange(Condition, scenario, raters, n, Anchor) |>
+  rename(`Differential severity` = scenario, Raters = raters) |>
+  kable(align = "llrrlrrr")
+```
+
+```{r}
+#| label: tbl-bmi-conv
+#| echo: false
+#| tbl-cap: "Convergence by study, model and number of raters. The largest Rhat of a fit is over all
+#|   parameters, including the person locations."
+conv |>
+  group_by(Model, Raters = raters) |>
+  summarise(Fits = n(), `Fits with divergent transitions (%)` = f1(100 * mean(divergent > 0)),
+            `Largest Rhat above 1.01 (%)` = f1(100 * mean(rhat_max > 1.01)),
+            `Highest Rhat` = f2(max(rhat_max)),
+            `Lowest bulk ESS` = round(min(ess_bulk_min)), .groups = "drop") |>
+  kable(align = "lrrrrrr")
+```
+
+## Revision history {.unnumbered}
+
+- 2026-12-27: first version.
