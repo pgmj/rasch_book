@@ -60,6 +60,7 @@ book:
         - chapters/bayes-dif.qmd
         - chapters/bayes-mfrm-fit.qmd
         - chapters/bayes-mfrm-interaction.qmd
+        - chapters/bayes-mfrm-tam.qmd
     - presentations.qmd
     - news.qmd
     - references.qmd

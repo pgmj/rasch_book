@@ -36,6 +36,7 @@ Bayesian Rasch models. They are preceded by
   - DIF in Bayesian Rasch models
   - Fit statistics in many-facet Rasch models
   - Rater bias toward items and groups in many-facet Rasch models
+  - Many-facet Rasch models in TAM and easyRaschBayes
 
 Slides presenting some of the findings are on the book's Presentations page.
 
