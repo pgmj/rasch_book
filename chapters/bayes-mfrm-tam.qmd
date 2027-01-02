@@ -401,10 +401,11 @@ draw, ratings are replicated from the model given each person's total score, and
 comes from comparing the observed infit with the replicated infit. These p-values reject less
 often than their nominal level (@sec-bmf-s1). `msq.itemfit()` is unconditional. Its expected
 ratings are averaged over the posterior distribution of each person's location, and its
-p-values assume that the standardized infit is normally distributed. @muller2020 found that
-such p-values for unconditional infit, computed from person estimates, do not reject at their
-nominal level. The p-values from TAM should therefore not be treated as calibrated. The infit
-values of the 24 combinations of item and rater correlated
+p-values assume that the standardized infit is normally distributed. The TAM help pages do
+not describe how these p-values are computed or whether they are calibrated. @muller2020
+found that such p-values for unconditional infit, computed from person estimates, do not
+reject at their nominal level. The p-values from TAM should therefore not be treated as
+calibrated. The infit values of the 24 combinations of item and rater correlated
 `r f2(cor(cells$tam, cells$infit_obs))` (@fig-bmt-agree).
 
 **Rater × item bias.** The estimates correlated `r f2(cor(bias$est, bias$estimate))`. They
@@ -496,7 +497,8 @@ Two properties of the statistic explain the difference.
 which removes the first property. The values then no longer depend on the order of the
 raters. They correlated `r f2(cor(own, halo_sd))` with the SD of each rater's halo,
 estimated in a model with one halo variance per rater. So this version describes
-halo and not the consistency of single ratings. For rater infit, use `msq.itemfit()` with
+halo and not the consistency of single ratings. The TAM changelog describes `tam.fit()` as
+experimental for models fitted with `tam.mml.mfr()`. For rater infit, use `msq.itemfit()` with
 `fitindices`.
 
 ## P-values of $Q_3$ {#sec-bmt-q3}
