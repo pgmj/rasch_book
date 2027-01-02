@@ -848,7 +848,7 @@ Table&nbsp;15.2: Infit by rater in the simulated ratings, models with a halo. Fo
 </figure>
 </div>
 </div>
-<p>The statistics are defined differently. <code>infit_statistic()</code> is conditional. In each posterior draw, ratings are replicated from the model given each person’s total score, and the p-value comes from comparing the observed infit with the replicated infit. These p-values reject less often than their nominal level (<a href="bayes-mfrm-fit.html#sec-bmf-s1" class="quarto-xref"><span>Section 13.4</span></a>). <code>msq.itemfit()</code> is unconditional. Its expected ratings are averaged over the posterior distribution of each person’s location, and its p-values assume that the standardized infit is normally distributed. <span class="citation" data-cites="muller2020">Müller (<a href="../references.html#ref-muller2020" role="doc-biblioref">2020</a>)</span> found that such p-values for unconditional infit, computed from person estimates, do not reject at their nominal level. The p-values from TAM should therefore not be treated as calibrated. The infit values of the 24 combinations of item and rater correlated 0.99 (<a href="#fig-bmt-agree" class="quarto-xref">Figure&nbsp;<span>15.1</span></a>).</p>
+<p>The statistics are defined differently. <code>infit_statistic()</code> is conditional. In each posterior draw, ratings are replicated from the model given each person’s total score, and the p-value comes from comparing the observed infit with the replicated infit. These p-values reject less often than their nominal level (<a href="bayes-mfrm-fit.html#sec-bmf-s1" class="quarto-xref"><span>Section 13.4</span></a>). <code>msq.itemfit()</code> is unconditional. Its expected ratings are averaged over the posterior distribution of each person’s location, and its p-values assume that the standardized infit is normally distributed. The TAM help pages do not describe how these p-values are computed or whether they are calibrated. <span class="citation" data-cites="muller2020">Müller (<a href="../references.html#ref-muller2020" role="doc-biblioref">2020</a>)</span> found that such p-values for unconditional infit, computed from person estimates, do not reject at their nominal level. The p-values from TAM should therefore not be treated as calibrated. The infit values of the 24 combinations of item and rater correlated 0.99 (<a href="#fig-bmt-agree" class="quarto-xref">Figure&nbsp;<span>15.1</span></a>).</p>
 <p><strong>Rater × item bias.</strong> The estimates correlated 0.95. They are not expected to be equal, since the TAM parameters sum to zero within raters and items, and <code>interaction_statistic()</code> uses medians (<a href="bayes-mfrm-interaction.html#sec-bmi-item" class="quarto-xref"><span>Section 14.2.1</span></a>). No bias was simulated. The likelihood ratio test in TAM gave no evidence of bias (χ² = 13.85, df = 15, p = .54), and easyRaschBayes flagged no combination.</p>
 </section>
 <section id="sec-bmt-se" class="level2" data-number="15.5">
@@ -955,7 +955,7 @@ Table&nbsp;15.3: Infit by rater in TAM for the simulated ratings, model without 
 <li><strong>It describes the fit of a parameter.</strong> Because of the sum-to-zero constraint, the parameter of <code>R1</code> contrasts <code>R1</code> with the last rater. The ratings of the last rater are therefore part of the infit of every other rater.</li>
 <li><strong>It sums the ratings of a person before squaring.</strong> A halo makes the ratings that a rater gives to one person vary together, which increases the variance of the sum.</li>
 </ul>
-<p><code>tam.fit()</code> can be given one indicator matrix per rater (the argument <code>FitMatrix</code>), which removes the first property. The values then no longer depend on the order of the raters. They correlated 0.98 with the SD of each rater’s halo, estimated in a model with one halo variance per rater. So this version describes halo and not the consistency of single ratings. For rater infit, use <code>msq.itemfit()</code> with <code>fitindices</code>.</p>
+<p><code>tam.fit()</code> can be given one indicator matrix per rater (the argument <code>FitMatrix</code>), which removes the first property. The values then no longer depend on the order of the raters. They correlated 0.98 with the SD of each rater’s halo, estimated in a model with one halo variance per rater. So this version describes halo and not the consistency of single ratings. The TAM changelog describes <code>tam.fit()</code> as experimental for models fitted with <code>tam.mml.mfr()</code>. For rater infit, use <code>msq.itemfit()</code> with <code>fitindices</code>.</p>
 </section>
 <section id="sec-bmt-q3" class="level2" data-number="15.7">
 <h2 data-number="15.7" class="anchored" data-anchor-id="sec-bmt-q3"><span class="header-section-number">15.7</span> P-values of <span class="math inline">\(Q_3\)</span></h2>
@@ -2291,254 +2291,256 @@ Wang, W.-C., &amp; Wilson, M. (2005). Exploring local item dependence using a ra
 <span id="cb5-411"><a href="#cb5-411" aria-hidden="true" tabindex="-1"></a>comes from comparing the observed infit with the replicated infit. These p-values reject less</span>
 <span id="cb5-412"><a href="#cb5-412" aria-hidden="true" tabindex="-1"></a>often than their nominal level (@sec-bmf-s1). <span class="in">`msq.itemfit()`</span> is unconditional. Its expected</span>
 <span id="cb5-413"><a href="#cb5-413" aria-hidden="true" tabindex="-1"></a>ratings are averaged over the posterior distribution of each person's location, and its</span>
-<span id="cb5-414"><a href="#cb5-414" aria-hidden="true" tabindex="-1"></a>p-values assume that the standardized infit is normally distributed. @muller2020 found that</span>
-<span id="cb5-415"><a href="#cb5-415" aria-hidden="true" tabindex="-1"></a>such p-values for unconditional infit, computed from person estimates, do not reject at their</span>
-<span id="cb5-416"><a href="#cb5-416" aria-hidden="true" tabindex="-1"></a>nominal level. The p-values from TAM should therefore not be treated as calibrated. The infit</span>
-<span id="cb5-417"><a href="#cb5-417" aria-hidden="true" tabindex="-1"></a>values of the 24 combinations of item and rater correlated</span>
-<span id="cb5-418"><a href="#cb5-418" aria-hidden="true" tabindex="-1"></a><span class="in">`r f2(cor(cells$tam, cells$infit_obs))`</span> (@fig-bmt-agree).</span>
-<span id="cb5-419"><a href="#cb5-419" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-420"><a href="#cb5-420" aria-hidden="true" tabindex="-1"></a>**Rater × item bias.** The estimates correlated <span class="in">`r f2(cor(bias$est, bias$estimate))`</span>. They</span>
-<span id="cb5-421"><a href="#cb5-421" aria-hidden="true" tabindex="-1"></a>are not expected to be equal, since the TAM parameters sum to zero within raters and</span>
-<span id="cb5-422"><a href="#cb5-422" aria-hidden="true" tabindex="-1"></a>items, and <span class="in">`interaction_statistic()`</span> uses medians (@sec-bmi-item). No bias was simulated.</span>
-<span id="cb5-423"><a href="#cb5-423" aria-hidden="true" tabindex="-1"></a>The likelihood ratio test in TAM gave no evidence of bias (χ² = <span class="in">`r f2(lr_bias$x)`</span>,</span>
-<span id="cb5-424"><a href="#cb5-424" aria-hidden="true" tabindex="-1"></a>df = <span class="in">`r lr_bias$df`</span>, p = <span class="in">`r sub("^0", "", f2(lr_bias$p))`</span>), and easyRaschBayes flagged</span>
-<span id="cb5-425"><a href="#cb5-425" aria-hidden="true" tabindex="-1"></a><span class="in">`r c("no", 1:24)[sum(bias$flag %in% c("Bias detected", "Bias likely")) + 1]`</span> combination.</span>
-<span id="cb5-426"><a href="#cb5-426" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-427"><a href="#cb5-427" aria-hidden="true" tabindex="-1"></a><span class="fu">## Standard errors of rater severity {#sec-bmt-se}</span></span>
-<span id="cb5-428"><a href="#cb5-428" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-431"><a href="#cb5-431" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb5-432"><a href="#cb5-432" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-bmt-se</span></span>
-<span id="cb5-433"><a href="#cb5-433" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb5-434"><a href="#cb5-434" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.4</span></span>
-<span id="cb5-435"><a href="#cb5-435" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Standard errors of rater severity in TAM, with the raters labelled in the original and in the opposite order, compared with standard errors from the full information matrix and posterior SDs. Models without a halo."</span></span>
-<span id="cb5-436"><a href="#cb5-436" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Line plot by rater for two datasets. TAM is below the reference for all raters except the last one, and the high value moves to the first rater when the labels are reversed."</span></span>
-<span id="cb5-437"><a href="#cb5-437" aria-hidden="true" tabindex="-1"></a>src_lab <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">tam =</span> <span class="st">"TAM"</span>, <span class="at">reversed =</span> <span class="st">"TAM, labels reversed"</span>, <span class="at">full =</span> <span class="st">"Full information matrix"</span>,</span>
-<span id="cb5-438"><a href="#cb5-438" aria-hidden="true" tabindex="-1"></a>             <span class="at">post =</span> <span class="st">"Posterior SD, easyRaschBayes"</span>)</span>
-<span id="cb5-439"><a href="#cb5-439" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(<span class="fu">mutate</span>(se1, <span class="at">data =</span> <span class="st">"Simulated ratings"</span>), <span class="fu">mutate</span>(se2, <span class="at">data =</span> <span class="st">"data.ex10"</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb5-440"><a href="#cb5-440" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">data =</span> <span class="fu">factor</span>(data, <span class="fu">unique</span>(data))) <span class="sc">|&gt;</span></span>
-<span id="cb5-441"><a href="#cb5-441" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">all_of</span>(<span class="fu">names</span>(src_lab)), <span class="at">names_to =</span> <span class="st">"src"</span>, <span class="at">values_to =</span> <span class="st">"se"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb5-442"><a href="#cb5-442" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">src =</span> <span class="fu">factor</span>(src_lab[src], src_lab)) <span class="sc">|&gt;</span></span>
-<span id="cb5-443"><a href="#cb5-443" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(rater, se, <span class="at">colour =</span> src, <span class="at">shape =</span> src, <span class="at">linetype =</span> src, <span class="at">group =</span> src)) <span class="sc">+</span></span>
-<span id="cb5-444"><a href="#cb5-444" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
-<span id="cb5-445"><a href="#cb5-445" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">2.6</span>) <span class="sc">+</span></span>
-<span id="cb5-446"><a href="#cb5-446" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_grid</span>(<span class="sc">~</span> data, <span class="at">scales =</span> <span class="st">"free_x"</span>, <span class="at">space =</span> <span class="st">"free_x"</span>) <span class="sc">+</span></span>
-<span id="cb5-447"><a href="#cb5-447" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> okabe[<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">4</span>, <span class="dv">2</span>, <span class="dv">3</span>)]) <span class="sc">+</span></span>
-<span id="cb5-448"><a href="#cb5-448" aria-hidden="true" tabindex="-1"></a>  <span class="fu">expand_limits</span>(<span class="at">y =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
-<span id="cb5-449"><a href="#cb5-449" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Rater"</span>, <span class="at">y =</span> <span class="st">"Standard error or posterior SD (logits)"</span>, <span class="at">colour =</span> <span class="cn">NULL</span>,</span>
-<span id="cb5-450"><a href="#cb5-450" aria-hidden="true" tabindex="-1"></a>       <span class="at">shape =</span> <span class="cn">NULL</span>, <span class="at">linetype =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb5-451"><a href="#cb5-451" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
-<span id="cb5-452"><a href="#cb5-452" aria-hidden="true" tabindex="-1"></a>  <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_legend</span>(<span class="at">nrow =</span> <span class="dv">2</span>))</span>
-<span id="cb5-453"><a href="#cb5-453" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-454"><a href="#cb5-454" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-455"><a href="#cb5-455" aria-hidden="true" tabindex="-1"></a>In the simulated data every rater has 300 ratings, so the severities should be about</span>
-<span id="cb5-456"><a href="#cb5-456" aria-hidden="true" tabindex="-1"></a>equally precise. TAM gave <span class="in">`r rng(head(se1$tam, -1))`</span> for the first five raters and</span>
-<span id="cb5-457"><a href="#cb5-457" aria-hidden="true" tabindex="-1"></a><span class="in">`r f3(tail(se1$tam, 1))`</span> for the last (@fig-bmt-se). When the raters were labelled in the</span>
-<span id="cb5-458"><a href="#cb5-458" aria-hidden="true" tabindex="-1"></a>opposite order, the estimates stayed the same and the high value moved to <span class="in">`R1`</span>.</span>
-<span id="cb5-459"><a href="#cb5-459" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-460"><a href="#cb5-460" aria-hidden="true" tabindex="-1"></a>As a reference, the marginal log-likelihood of the same model was differentiated</span>
-<span id="cb5-461"><a href="#cb5-461" aria-hidden="true" tabindex="-1"></a>numerically, which gives the full information matrix. Its inverse takes the covariances</span>
-<span id="cb5-462"><a href="#cb5-462" aria-hidden="true" tabindex="-1"></a>between the parameters into account. The resulting standard errors were <span class="in">`r rng(se1$full)`</span></span>
-<span id="cb5-463"><a href="#cb5-463" aria-hidden="true" tabindex="-1"></a>for all six raters, and the posterior SDs of easyRaschBayes were <span class="in">`r rng(se1$post)`</span>. The</span>
-<span id="cb5-464"><a href="#cb5-464" aria-hidden="true" tabindex="-1"></a>standard errors in TAM were <span class="in">`r p0(low(se1))`</span> smaller than the reference on average for the first</span>
-<span id="cb5-465"><a href="#cb5-465" aria-hidden="true" tabindex="-1"></a>five raters and <span class="in">`r p0(top(se1))`</span> larger for the last. In <span class="in">`data.ex10`</span> they were <span class="in">`r p0(low(se2))`</span></span>
-<span id="cb5-466"><a href="#cb5-466" aria-hidden="true" tabindex="-1"></a>smaller for the first two raters and <span class="in">`r p0(top(se2))`</span> larger for the last.</span>
-<span id="cb5-467"><a href="#cb5-467" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-468"><a href="#cb5-468" aria-hidden="true" tabindex="-1"></a>The last rater differs because the severities sum to zero. The last severity is minus the</span>
-<span id="cb5-469"><a href="#cb5-469" aria-hidden="true" tabindex="-1"></a>sum of the others, and TAM's standard error for it is the square root of the sum of their</span>
-<span id="cb5-470"><a href="#cb5-470" aria-hidden="true" tabindex="-1"></a>squared standard errors. That is correct only for uncorrelated estimates, and the value</span>
-<span id="cb5-471"><a href="#cb5-471" aria-hidden="true" tabindex="-1"></a>increases with the number of raters.</span>
-<span id="cb5-472"><a href="#cb5-472" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-473"><a href="#cb5-473" aria-hidden="true" tabindex="-1"></a>TAM documents this in part. The help pages describe the printed standard errors as "a</span>
-<span id="cb5-474"><a href="#cb5-474" aria-hidden="true" tabindex="-1"></a>rather crude (but quick) approximation" and recommend <span class="in">`tam.se()`</span>, which is also</span>
-<span id="cb5-475"><a href="#cb5-475" aria-hidden="true" tabindex="-1"></a>stated to ignore covariances between parameters. Here <span class="in">`tam.se()`</span> gave</span>
-<span id="cb5-476"><a href="#cb5-476" aria-hidden="true" tabindex="-1"></a><span class="in">`r rng(tamse)`</span> for the first five raters, still below the reference. Tests and intervals for</span>
-<span id="cb5-477"><a href="#cb5-477" aria-hidden="true" tabindex="-1"></a>rater severity should therefore not be based on these standard errors. The same</span>
-<span id="cb5-478"><a href="#cb5-478" aria-hidden="true" tabindex="-1"></a>applies to the rater × item parameters, which have the same type of constraint.</span>
-<span id="cb5-479"><a href="#cb5-479" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-480"><a href="#cb5-480" aria-hidden="true" tabindex="-1"></a><span class="fu">## Rater rows in `tam.fit()` {#sec-bmt-tamfit}</span></span>
-<span id="cb5-481"><a href="#cb5-481" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-482"><a href="#cb5-482" aria-hidden="true" tabindex="-1"></a><span class="in">`tam.fit()`</span> returns infit and outfit for every parameter, with one row per rater. These</span>
-<span id="cb5-483"><a href="#cb5-483" aria-hidden="true" tabindex="-1"></a>rows can look like rater infit, but they gave a different picture from <span class="in">`msq.itemfit()`</span></span>
-<span id="cb5-484"><a href="#cb5-484" aria-hidden="true" tabindex="-1"></a>(@tbl-bmt-tamfit). For the model without a halo, the inconsistent rater <span class="in">`R6`</span> had infit</span>
-<span id="cb5-485"><a href="#cb5-485" aria-hidden="true" tabindex="-1"></a><span class="in">`r f2(tf1["R6"])`</span>, which suggests overfit, and <span class="in">`R2`</span>, who has no simulated misfit, had</span>
-<span id="cb5-486"><a href="#cb5-486" aria-hidden="true" tabindex="-1"></a><span class="in">`r f2(tf1["R2"])`</span>. With the raters labelled in the opposite order, the infit of</span>
-<span id="cb5-487"><a href="#cb5-487" aria-hidden="true" tabindex="-1"></a><span class="in">`R3`</span> changed from <span class="in">`r f2(tf1["R3"])`</span> to <span class="in">`r f2(tf2["R3"])`</span>.</span>
-<span id="cb5-488"><a href="#cb5-488" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-491"><a href="#cb5-491" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb5-492"><a href="#cb5-492" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmt-tamfit</span></span>
-<span id="cb5-493"><a href="#cb5-493" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb5-494"><a href="#cb5-494" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Infit by rater in TAM for the simulated ratings, model without a halo. The last column is from tam.fit() with one indicator matrix per rater instead of the parameters."</span></span>
-<span id="cb5-495"><a href="#cb5-495" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(<span class="at">Rater =</span> raters, <span class="st">`</span><span class="at">msq.itemfit(), pooled</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(<span class="fu">msq</span>(tam_rsm)<span class="sc">$</span>Infit),</span>
-<span id="cb5-496"><a href="#cb5-496" aria-hidden="true" tabindex="-1"></a>       <span class="st">`</span><span class="at">tam.fit()</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(tf1[raters]), <span class="st">`</span><span class="at">tam.fit(), labels reversed</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(tf2[raters]),</span>
-<span id="cb5-497"><a href="#cb5-497" aria-hidden="true" tabindex="-1"></a>       <span class="st">`</span><span class="at">tam.fit(), indicators</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(own)) <span class="sc">|&gt;</span></span>
-<span id="cb5-498"><a href="#cb5-498" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrrrr"</span>)</span>
-<span id="cb5-499"><a href="#cb5-499" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-500"><a href="#cb5-500" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-501"><a href="#cb5-501" aria-hidden="true" tabindex="-1"></a>Two properties of the statistic explain the difference.</span>
-<span id="cb5-502"><a href="#cb5-502" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-503"><a href="#cb5-503" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**It describes the fit of a parameter.** Because of the sum-to-zero constraint, the</span>
-<span id="cb5-504"><a href="#cb5-504" aria-hidden="true" tabindex="-1"></a>  parameter of <span class="in">`R1`</span> contrasts <span class="in">`R1`</span> with the last rater. The ratings of the last rater are</span>
-<span id="cb5-505"><a href="#cb5-505" aria-hidden="true" tabindex="-1"></a>  therefore part of the infit of every other rater.</span>
-<span id="cb5-506"><a href="#cb5-506" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**It sums the ratings of a person before squaring.** A halo makes the ratings that a</span>
-<span id="cb5-507"><a href="#cb5-507" aria-hidden="true" tabindex="-1"></a>  rater gives to one person vary together, which increases the variance of the sum.</span>
-<span id="cb5-508"><a href="#cb5-508" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-509"><a href="#cb5-509" aria-hidden="true" tabindex="-1"></a><span class="in">`tam.fit()`</span> can be given one indicator matrix per rater (the argument <span class="in">`FitMatrix`</span>),</span>
-<span id="cb5-510"><a href="#cb5-510" aria-hidden="true" tabindex="-1"></a>which removes the first property. The values then no longer depend on the order of the</span>
-<span id="cb5-511"><a href="#cb5-511" aria-hidden="true" tabindex="-1"></a>raters. They correlated <span class="in">`r f2(cor(own, halo_sd))`</span> with the SD of each rater's halo,</span>
-<span id="cb5-512"><a href="#cb5-512" aria-hidden="true" tabindex="-1"></a>estimated in a model with one halo variance per rater. So this version describes</span>
-<span id="cb5-513"><a href="#cb5-513" aria-hidden="true" tabindex="-1"></a>halo and not the consistency of single ratings. For rater infit, use <span class="in">`msq.itemfit()`</span> with</span>
-<span id="cb5-514"><a href="#cb5-514" aria-hidden="true" tabindex="-1"></a><span class="in">`fitindices`</span>.</span>
-<span id="cb5-515"><a href="#cb5-515" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-516"><a href="#cb5-516" aria-hidden="true" tabindex="-1"></a><span class="fu">## P-values of $Q_3$ {#sec-bmt-q3}</span></span>
+<span id="cb5-414"><a href="#cb5-414" aria-hidden="true" tabindex="-1"></a>p-values assume that the standardized infit is normally distributed. The TAM help pages do</span>
+<span id="cb5-415"><a href="#cb5-415" aria-hidden="true" tabindex="-1"></a>not describe how these p-values are computed or whether they are calibrated. @muller2020</span>
+<span id="cb5-416"><a href="#cb5-416" aria-hidden="true" tabindex="-1"></a>found that such p-values for unconditional infit, computed from person estimates, do not</span>
+<span id="cb5-417"><a href="#cb5-417" aria-hidden="true" tabindex="-1"></a>reject at their nominal level. The p-values from TAM should therefore not be treated as</span>
+<span id="cb5-418"><a href="#cb5-418" aria-hidden="true" tabindex="-1"></a>calibrated. The infit values of the 24 combinations of item and rater correlated</span>
+<span id="cb5-419"><a href="#cb5-419" aria-hidden="true" tabindex="-1"></a><span class="in">`r f2(cor(cells$tam, cells$infit_obs))`</span> (@fig-bmt-agree).</span>
+<span id="cb5-420"><a href="#cb5-420" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-421"><a href="#cb5-421" aria-hidden="true" tabindex="-1"></a>**Rater × item bias.** The estimates correlated <span class="in">`r f2(cor(bias$est, bias$estimate))`</span>. They</span>
+<span id="cb5-422"><a href="#cb5-422" aria-hidden="true" tabindex="-1"></a>are not expected to be equal, since the TAM parameters sum to zero within raters and</span>
+<span id="cb5-423"><a href="#cb5-423" aria-hidden="true" tabindex="-1"></a>items, and <span class="in">`interaction_statistic()`</span> uses medians (@sec-bmi-item). No bias was simulated.</span>
+<span id="cb5-424"><a href="#cb5-424" aria-hidden="true" tabindex="-1"></a>The likelihood ratio test in TAM gave no evidence of bias (χ² = <span class="in">`r f2(lr_bias$x)`</span>,</span>
+<span id="cb5-425"><a href="#cb5-425" aria-hidden="true" tabindex="-1"></a>df = <span class="in">`r lr_bias$df`</span>, p = <span class="in">`r sub("^0", "", f2(lr_bias$p))`</span>), and easyRaschBayes flagged</span>
+<span id="cb5-426"><a href="#cb5-426" aria-hidden="true" tabindex="-1"></a><span class="in">`r c("no", 1:24)[sum(bias$flag %in% c("Bias detected", "Bias likely")) + 1]`</span> combination.</span>
+<span id="cb5-427"><a href="#cb5-427" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-428"><a href="#cb5-428" aria-hidden="true" tabindex="-1"></a><span class="fu">## Standard errors of rater severity {#sec-bmt-se}</span></span>
+<span id="cb5-429"><a href="#cb5-429" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-432"><a href="#cb5-432" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb5-433"><a href="#cb5-433" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-bmt-se</span></span>
+<span id="cb5-434"><a href="#cb5-434" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb5-435"><a href="#cb5-435" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.4</span></span>
+<span id="cb5-436"><a href="#cb5-436" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "Standard errors of rater severity in TAM, with the raters labelled in the original and in the opposite order, compared with standard errors from the full information matrix and posterior SDs. Models without a halo."</span></span>
+<span id="cb5-437"><a href="#cb5-437" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "Line plot by rater for two datasets. TAM is below the reference for all raters except the last one, and the high value moves to the first rater when the labels are reversed."</span></span>
+<span id="cb5-438"><a href="#cb5-438" aria-hidden="true" tabindex="-1"></a>src_lab <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">tam =</span> <span class="st">"TAM"</span>, <span class="at">reversed =</span> <span class="st">"TAM, labels reversed"</span>, <span class="at">full =</span> <span class="st">"Full information matrix"</span>,</span>
+<span id="cb5-439"><a href="#cb5-439" aria-hidden="true" tabindex="-1"></a>             <span class="at">post =</span> <span class="st">"Posterior SD, easyRaschBayes"</span>)</span>
+<span id="cb5-440"><a href="#cb5-440" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(<span class="fu">mutate</span>(se1, <span class="at">data =</span> <span class="st">"Simulated ratings"</span>), <span class="fu">mutate</span>(se2, <span class="at">data =</span> <span class="st">"data.ex10"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb5-441"><a href="#cb5-441" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">data =</span> <span class="fu">factor</span>(data, <span class="fu">unique</span>(data))) <span class="sc">|&gt;</span></span>
+<span id="cb5-442"><a href="#cb5-442" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">all_of</span>(<span class="fu">names</span>(src_lab)), <span class="at">names_to =</span> <span class="st">"src"</span>, <span class="at">values_to =</span> <span class="st">"se"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb5-443"><a href="#cb5-443" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">src =</span> <span class="fu">factor</span>(src_lab[src], src_lab)) <span class="sc">|&gt;</span></span>
+<span id="cb5-444"><a href="#cb5-444" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(rater, se, <span class="at">colour =</span> src, <span class="at">shape =</span> src, <span class="at">linetype =</span> src, <span class="at">group =</span> src)) <span class="sc">+</span></span>
+<span id="cb5-445"><a href="#cb5-445" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb5-446"><a href="#cb5-446" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">2.6</span>) <span class="sc">+</span></span>
+<span id="cb5-447"><a href="#cb5-447" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_grid</span>(<span class="sc">~</span> data, <span class="at">scales =</span> <span class="st">"free_x"</span>, <span class="at">space =</span> <span class="st">"free_x"</span>) <span class="sc">+</span></span>
+<span id="cb5-448"><a href="#cb5-448" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> okabe[<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">4</span>, <span class="dv">2</span>, <span class="dv">3</span>)]) <span class="sc">+</span></span>
+<span id="cb5-449"><a href="#cb5-449" aria-hidden="true" tabindex="-1"></a>  <span class="fu">expand_limits</span>(<span class="at">y =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
+<span id="cb5-450"><a href="#cb5-450" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Rater"</span>, <span class="at">y =</span> <span class="st">"Standard error or posterior SD (logits)"</span>, <span class="at">colour =</span> <span class="cn">NULL</span>,</span>
+<span id="cb5-451"><a href="#cb5-451" aria-hidden="true" tabindex="-1"></a>       <span class="at">shape =</span> <span class="cn">NULL</span>, <span class="at">linetype =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb5-452"><a href="#cb5-452" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
+<span id="cb5-453"><a href="#cb5-453" aria-hidden="true" tabindex="-1"></a>  <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_legend</span>(<span class="at">nrow =</span> <span class="dv">2</span>))</span>
+<span id="cb5-454"><a href="#cb5-454" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb5-455"><a href="#cb5-455" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-456"><a href="#cb5-456" aria-hidden="true" tabindex="-1"></a>In the simulated data every rater has 300 ratings, so the severities should be about</span>
+<span id="cb5-457"><a href="#cb5-457" aria-hidden="true" tabindex="-1"></a>equally precise. TAM gave <span class="in">`r rng(head(se1$tam, -1))`</span> for the first five raters and</span>
+<span id="cb5-458"><a href="#cb5-458" aria-hidden="true" tabindex="-1"></a><span class="in">`r f3(tail(se1$tam, 1))`</span> for the last (@fig-bmt-se). When the raters were labelled in the</span>
+<span id="cb5-459"><a href="#cb5-459" aria-hidden="true" tabindex="-1"></a>opposite order, the estimates stayed the same and the high value moved to <span class="in">`R1`</span>.</span>
+<span id="cb5-460"><a href="#cb5-460" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-461"><a href="#cb5-461" aria-hidden="true" tabindex="-1"></a>As a reference, the marginal log-likelihood of the same model was differentiated</span>
+<span id="cb5-462"><a href="#cb5-462" aria-hidden="true" tabindex="-1"></a>numerically, which gives the full information matrix. Its inverse takes the covariances</span>
+<span id="cb5-463"><a href="#cb5-463" aria-hidden="true" tabindex="-1"></a>between the parameters into account. The resulting standard errors were <span class="in">`r rng(se1$full)`</span></span>
+<span id="cb5-464"><a href="#cb5-464" aria-hidden="true" tabindex="-1"></a>for all six raters, and the posterior SDs of easyRaschBayes were <span class="in">`r rng(se1$post)`</span>. The</span>
+<span id="cb5-465"><a href="#cb5-465" aria-hidden="true" tabindex="-1"></a>standard errors in TAM were <span class="in">`r p0(low(se1))`</span> smaller than the reference on average for the first</span>
+<span id="cb5-466"><a href="#cb5-466" aria-hidden="true" tabindex="-1"></a>five raters and <span class="in">`r p0(top(se1))`</span> larger for the last. In <span class="in">`data.ex10`</span> they were <span class="in">`r p0(low(se2))`</span></span>
+<span id="cb5-467"><a href="#cb5-467" aria-hidden="true" tabindex="-1"></a>smaller for the first two raters and <span class="in">`r p0(top(se2))`</span> larger for the last.</span>
+<span id="cb5-468"><a href="#cb5-468" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-469"><a href="#cb5-469" aria-hidden="true" tabindex="-1"></a>The last rater differs because the severities sum to zero. The last severity is minus the</span>
+<span id="cb5-470"><a href="#cb5-470" aria-hidden="true" tabindex="-1"></a>sum of the others, and TAM's standard error for it is the square root of the sum of their</span>
+<span id="cb5-471"><a href="#cb5-471" aria-hidden="true" tabindex="-1"></a>squared standard errors. That is correct only for uncorrelated estimates, and the value</span>
+<span id="cb5-472"><a href="#cb5-472" aria-hidden="true" tabindex="-1"></a>increases with the number of raters.</span>
+<span id="cb5-473"><a href="#cb5-473" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-474"><a href="#cb5-474" aria-hidden="true" tabindex="-1"></a>TAM documents this in part. The help pages describe the printed standard errors as "a</span>
+<span id="cb5-475"><a href="#cb5-475" aria-hidden="true" tabindex="-1"></a>rather crude (but quick) approximation" and recommend <span class="in">`tam.se()`</span>, which is also</span>
+<span id="cb5-476"><a href="#cb5-476" aria-hidden="true" tabindex="-1"></a>stated to ignore covariances between parameters. Here <span class="in">`tam.se()`</span> gave</span>
+<span id="cb5-477"><a href="#cb5-477" aria-hidden="true" tabindex="-1"></a><span class="in">`r rng(tamse)`</span> for the first five raters, still below the reference. Tests and intervals for</span>
+<span id="cb5-478"><a href="#cb5-478" aria-hidden="true" tabindex="-1"></a>rater severity should therefore not be based on these standard errors. The same</span>
+<span id="cb5-479"><a href="#cb5-479" aria-hidden="true" tabindex="-1"></a>applies to the rater × item parameters, which have the same type of constraint.</span>
+<span id="cb5-480"><a href="#cb5-480" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-481"><a href="#cb5-481" aria-hidden="true" tabindex="-1"></a><span class="fu">## Rater rows in `tam.fit()` {#sec-bmt-tamfit}</span></span>
+<span id="cb5-482"><a href="#cb5-482" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-483"><a href="#cb5-483" aria-hidden="true" tabindex="-1"></a><span class="in">`tam.fit()`</span> returns infit and outfit for every parameter, with one row per rater. These</span>
+<span id="cb5-484"><a href="#cb5-484" aria-hidden="true" tabindex="-1"></a>rows can look like rater infit, but they gave a different picture from <span class="in">`msq.itemfit()`</span></span>
+<span id="cb5-485"><a href="#cb5-485" aria-hidden="true" tabindex="-1"></a>(@tbl-bmt-tamfit). For the model without a halo, the inconsistent rater <span class="in">`R6`</span> had infit</span>
+<span id="cb5-486"><a href="#cb5-486" aria-hidden="true" tabindex="-1"></a><span class="in">`r f2(tf1["R6"])`</span>, which suggests overfit, and <span class="in">`R2`</span>, who has no simulated misfit, had</span>
+<span id="cb5-487"><a href="#cb5-487" aria-hidden="true" tabindex="-1"></a><span class="in">`r f2(tf1["R2"])`</span>. With the raters labelled in the opposite order, the infit of</span>
+<span id="cb5-488"><a href="#cb5-488" aria-hidden="true" tabindex="-1"></a><span class="in">`R3`</span> changed from <span class="in">`r f2(tf1["R3"])`</span> to <span class="in">`r f2(tf2["R3"])`</span>.</span>
+<span id="cb5-489"><a href="#cb5-489" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-492"><a href="#cb5-492" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb5-493"><a href="#cb5-493" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmt-tamfit</span></span>
+<span id="cb5-494"><a href="#cb5-494" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb5-495"><a href="#cb5-495" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Infit by rater in TAM for the simulated ratings, model without a halo. The last column is from tam.fit() with one indicator matrix per rater instead of the parameters."</span></span>
+<span id="cb5-496"><a href="#cb5-496" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(<span class="at">Rater =</span> raters, <span class="st">`</span><span class="at">msq.itemfit(), pooled</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(<span class="fu">msq</span>(tam_rsm)<span class="sc">$</span>Infit),</span>
+<span id="cb5-497"><a href="#cb5-497" aria-hidden="true" tabindex="-1"></a>       <span class="st">`</span><span class="at">tam.fit()</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(tf1[raters]), <span class="st">`</span><span class="at">tam.fit(), labels reversed</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(tf2[raters]),</span>
+<span id="cb5-498"><a href="#cb5-498" aria-hidden="true" tabindex="-1"></a>       <span class="st">`</span><span class="at">tam.fit(), indicators</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(own)) <span class="sc">|&gt;</span></span>
+<span id="cb5-499"><a href="#cb5-499" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrrrr"</span>)</span>
+<span id="cb5-500"><a href="#cb5-500" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb5-501"><a href="#cb5-501" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-502"><a href="#cb5-502" aria-hidden="true" tabindex="-1"></a>Two properties of the statistic explain the difference.</span>
+<span id="cb5-503"><a href="#cb5-503" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-504"><a href="#cb5-504" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**It describes the fit of a parameter.** Because of the sum-to-zero constraint, the</span>
+<span id="cb5-505"><a href="#cb5-505" aria-hidden="true" tabindex="-1"></a>  parameter of <span class="in">`R1`</span> contrasts <span class="in">`R1`</span> with the last rater. The ratings of the last rater are</span>
+<span id="cb5-506"><a href="#cb5-506" aria-hidden="true" tabindex="-1"></a>  therefore part of the infit of every other rater.</span>
+<span id="cb5-507"><a href="#cb5-507" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**It sums the ratings of a person before squaring.** A halo makes the ratings that a</span>
+<span id="cb5-508"><a href="#cb5-508" aria-hidden="true" tabindex="-1"></a>  rater gives to one person vary together, which increases the variance of the sum.</span>
+<span id="cb5-509"><a href="#cb5-509" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-510"><a href="#cb5-510" aria-hidden="true" tabindex="-1"></a><span class="in">`tam.fit()`</span> can be given one indicator matrix per rater (the argument <span class="in">`FitMatrix`</span>),</span>
+<span id="cb5-511"><a href="#cb5-511" aria-hidden="true" tabindex="-1"></a>which removes the first property. The values then no longer depend on the order of the</span>
+<span id="cb5-512"><a href="#cb5-512" aria-hidden="true" tabindex="-1"></a>raters. They correlated <span class="in">`r f2(cor(own, halo_sd))`</span> with the SD of each rater's halo,</span>
+<span id="cb5-513"><a href="#cb5-513" aria-hidden="true" tabindex="-1"></a>estimated in a model with one halo variance per rater. So this version describes</span>
+<span id="cb5-514"><a href="#cb5-514" aria-hidden="true" tabindex="-1"></a>halo and not the consistency of single ratings. The TAM changelog describes <span class="in">`tam.fit()`</span> as</span>
+<span id="cb5-515"><a href="#cb5-515" aria-hidden="true" tabindex="-1"></a>experimental for models fitted with <span class="in">`tam.mml.mfr()`</span>. For rater infit, use <span class="in">`msq.itemfit()`</span> with</span>
+<span id="cb5-516"><a href="#cb5-516" aria-hidden="true" tabindex="-1"></a><span class="in">`fitindices`</span>.</span>
 <span id="cb5-517"><a href="#cb5-517" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-518"><a href="#cb5-518" aria-hidden="true" tabindex="-1"></a><span class="in">`tam.modelfit()`</span> computes $Q_3$ for all pairs of item × rater combinations. The values</span>
-<span id="cb5-519"><a href="#cb5-519" aria-hidden="true" tabindex="-1"></a>were nearly the same as in easyRaschBayes, with correlations of</span>
-<span id="cb5-520"><a href="#cb5-520" aria-hidden="true" tabindex="-1"></a><span class="in">`r f2(cor(q_sim$Q3, q_sim$q3_obs))`</span> in the simulated data and <span class="in">`r f2(cor(q_ex$Q3, q_ex$q3_obs))`</span> in <span class="in">`data.ex10`</span>.</span>
-<span id="cb5-521"><a href="#cb5-521" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-522"><a href="#cb5-522" aria-hidden="true" tabindex="-1"></a>The p-values differ. TAM subtracts the mean of all pairs and tests the result</span>
-<span id="cb5-523"><a href="#cb5-523" aria-hidden="true" tabindex="-1"></a>with a Fisher z transformation, using the standard error $1/\sqrt{N - 3}$. $N$ is the</span>
-<span id="cb5-524"><a href="#cb5-524" aria-hidden="true" tabindex="-1"></a>number of persons in the data for all pairs, but a pair's $Q_3$ is computed from the persons</span>
-<span id="cb5-525"><a href="#cb5-525" aria-hidden="true" tabindex="-1"></a>who have both ratings. When persons are rated by only some of the raters, these</span>
-<span id="cb5-526"><a href="#cb5-526" aria-hidden="true" tabindex="-1"></a>numbers differ (@tbl-bmt-q3). In the simulated data, TAM's p-values were below .05 for</span>
-<span id="cb5-527"><a href="#cb5-527" aria-hidden="true" tabindex="-1"></a><span class="in">`r qc$tam[1]`</span> of <span class="in">`r qc$Pairs[1]`</span> pairs. With the number of shared persons in the same formula,</span>
-<span id="cb5-528"><a href="#cb5-528" aria-hidden="true" tabindex="-1"></a>the count was <span class="in">`r qc$sh[1]`</span>. In <span class="in">`data.ex10`</span> the counts were <span class="in">`r qc$tam[2]`</span> and <span class="in">`r qc$sh[2]`</span> of</span>
-<span id="cb5-529"><a href="#cb5-529" aria-hidden="true" tabindex="-1"></a><span class="in">`r qc$Pairs[2]`</span> pairs, where about <span class="in">`r round(.05 * qc$Pairs[2])`</span> are expected by chance.</span>
-<span id="cb5-530"><a href="#cb5-530" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-533"><a href="#cb5-533" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb5-534"><a href="#cb5-534" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmt-q3</span></span>
-<span id="cb5-535"><a href="#cb5-535" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb5-536"><a href="#cb5-536" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Number of pairs with a $Q_3$ p-value below .05, unadjusted and Holm-adjusted, from TAM and from the same formula with the number of shared persons. The last column is the number of pairs with an adjusted p-value (q3_p_adj) below .05 in easyRaschBayes. Models without a halo."</span></span>
-<span id="cb5-537"><a href="#cb5-537" aria-hidden="true" tabindex="-1"></a>qc <span class="sc">|&gt;</span></span>
-<span id="cb5-538"><a href="#cb5-538" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(Data, Pairs, Persons, <span class="st">`</span><span class="at">Shared persons</span><span class="st">`</span> <span class="ot">=</span> Shared, <span class="at">TAM =</span> tam, <span class="st">`</span><span class="at">TAM, Holm</span><span class="st">`</span> <span class="ot">=</span> tam_h,</span>
-<span id="cb5-539"><a href="#cb5-539" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Shared N</span><span class="st">`</span> <span class="ot">=</span> sh, <span class="st">`</span><span class="at">Shared N, Holm</span><span class="st">`</span> <span class="ot">=</span> sh_h, <span class="at">easyRaschBayes =</span> erb) <span class="sc">|&gt;</span></span>
-<span id="cb5-540"><a href="#cb5-540" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrrrrrrrr"</span>)</span>
-<span id="cb5-541"><a href="#cb5-541" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-542"><a href="#cb5-542" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-543"><a href="#cb5-543" aria-hidden="true" tabindex="-1"></a>The replicated data in <span class="in">`q3_statistic()`</span> give a check without the formula. The SD of a</span>
-<span id="cb5-544"><a href="#cb5-544" aria-hidden="true" tabindex="-1"></a>pair's $Q_3$ over the replicated datasets is its spread when the model holds. In both</span>
-<span id="cb5-545"><a href="#cb5-545" aria-hidden="true" tabindex="-1"></a>datasets this SD followed the number of shared persons (@fig-bmt-q3).</span>
-<span id="cb5-546"><a href="#cb5-546" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-549"><a href="#cb5-549" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb5-550"><a href="#cb5-550" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-bmt-q3</span></span>
-<span id="cb5-551"><a href="#cb5-551" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb5-552"><a href="#cb5-552" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.2</span></span>
-<span id="cb5-553"><a href="#cb5-553" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "SD of $Q_3$ in data replicated from the model, by the number of persons that the pair shares. Each point is a pair. The lines are the standard errors with the number of shared persons and with the total number of persons, as in TAM."</span></span>
-<span id="cb5-554"><a href="#cb5-554" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "The points follow the falling line for the number of shared persons and are above the flat line for the total number of persons."</span></span>
-<span id="cb5-555"><a href="#cb5-555" aria-hidden="true" tabindex="-1"></a>qs <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(<span class="fu">mutate</span>(q_sim, <span class="at">data =</span> <span class="st">"Simulated ratings"</span>), <span class="fu">mutate</span>(q_ex, <span class="at">data =</span> <span class="st">"data.ex10"</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb5-556"><a href="#cb5-556" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">data =</span> <span class="fu">factor</span>(data, <span class="fu">unique</span>(data)))</span>
-<span id="cb5-557"><a href="#cb5-557" aria-hidden="true" tabindex="-1"></a>lines <span class="ot">&lt;-</span> qs <span class="sc">|&gt;</span></span>
-<span id="cb5-558"><a href="#cb5-558" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(data) <span class="sc">|&gt;</span></span>
-<span id="cb5-559"><a href="#cb5-559" aria-hidden="true" tabindex="-1"></a>  <span class="fu">reframe</span>(<span class="at">n =</span> <span class="fu">seq</span>(<span class="fu">min</span>(N_itempair) <span class="sc">-</span> <span class="dv">3</span>, <span class="fu">max</span>(N_itempair) <span class="sc">+</span> <span class="dv">3</span>, <span class="at">length.out =</span> <span class="dv">60</span>),</span>
-<span id="cb5-560"><a href="#cb5-560" aria-hidden="true" tabindex="-1"></a>          <span class="st">`</span><span class="at">Shared persons</span><span class="st">`</span> <span class="ot">=</span> <span class="dv">1</span> <span class="sc">/</span> <span class="fu">sqrt</span>(n <span class="sc">-</span> <span class="dv">3</span>), <span class="st">`</span><span class="at">All persons (TAM)</span><span class="st">`</span> <span class="ot">=</span> <span class="dv">1</span> <span class="sc">/</span> <span class="fu">sqrt</span>(n_total[<span class="dv">1</span>] <span class="sc">-</span> <span class="dv">3</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb5-561"><a href="#cb5-561" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span><span class="fu">c</span>(data, n), <span class="at">names_to =</span> <span class="st">"src"</span>, <span class="at">values_to =</span> <span class="st">"se"</span>)</span>
-<span id="cb5-562"><a href="#cb5-562" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(qs, <span class="fu">aes</span>(N_itempair, sd_rep)) <span class="sc">+</span></span>
-<span id="cb5-563"><a href="#cb5-563" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">shape =</span> <span class="dv">1</span>, <span class="at">colour =</span> okabe[<span class="dv">4</span>], <span class="at">alpha =</span> .<span class="dv">5</span>) <span class="sc">+</span></span>
-<span id="cb5-564"><a href="#cb5-564" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> lines, <span class="fu">aes</span>(n, se, <span class="at">colour =</span> src, <span class="at">linetype =</span> src), <span class="at">linewidth =</span> .<span class="dv">8</span>) <span class="sc">+</span></span>
-<span id="cb5-565"><a href="#cb5-565" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> data, <span class="at">scales =</span> <span class="st">"free_x"</span>) <span class="sc">+</span></span>
-<span id="cb5-566"><a href="#cb5-566" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> okabe[<span class="dv">2</span><span class="sc">:</span><span class="dv">1</span>]) <span class="sc">+</span></span>
-<span id="cb5-567"><a href="#cb5-567" aria-hidden="true" tabindex="-1"></a>  <span class="fu">expand_limits</span>(<span class="at">y =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
-<span id="cb5-568"><a href="#cb5-568" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Persons shared by the pair"</span>, <span class="at">y =</span> <span class="fu">expression</span>(<span class="st">"SD of "</span> <span class="sc">*</span> Q[<span class="dv">3</span>] <span class="sc">*</span> <span class="st">" in replicated data"</span>),</span>
-<span id="cb5-569"><a href="#cb5-569" aria-hidden="true" tabindex="-1"></a>       <span class="at">colour =</span> <span class="st">"Standard error with"</span>, <span class="at">linetype =</span> <span class="st">"Standard error with"</span>) <span class="sc">+</span></span>
-<span id="cb5-570"><a href="#cb5-570" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>)</span>
-<span id="cb5-571"><a href="#cb5-571" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-572"><a href="#cb5-572" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-573"><a href="#cb5-573" aria-hidden="true" tabindex="-1"></a>In a complete design the two numbers are equal and the problem does not arise. In an</span>
-<span id="cb5-574"><a href="#cb5-574" aria-hidden="true" tabindex="-1"></a>incomplete design, use the number of shared persons, which TAM returns as <span class="in">`N_itempair`</span>:</span>
-<span id="cb5-575"><a href="#cb5-575" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-578"><a href="#cb5-578" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb5-579"><a href="#cb5-579" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
-<span id="cb5-580"><a href="#cb5-580" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: false</span></span>
-<span id="cb5-581"><a href="#cb5-581" aria-hidden="true" tabindex="-1"></a>q3 <span class="ot">&lt;-</span> <span class="fu">tam.modelfit</span>(tam_rsm)<span class="sc">$</span>stat.itempair</span>
-<span id="cb5-582"><a href="#cb5-582" aria-hidden="true" tabindex="-1"></a>q3<span class="sc">$</span>p_shared <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> <span class="fu">pnorm</span>(<span class="sc">-</span><span class="fu">abs</span>(<span class="fu">atanh</span>(q3<span class="sc">$</span>aQ3)) <span class="sc">*</span> <span class="fu">sqrt</span>(q3<span class="sc">$</span>N_itempair <span class="sc">-</span> <span class="dv">3</span>))</span>
-<span id="cb5-583"><a href="#cb5-583" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-584"><a href="#cb5-584" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-585"><a href="#cb5-585" aria-hidden="true" tabindex="-1"></a>The mean $Q_3$ of pairs with the same rater, which shows a halo (@sec-bmf-s1-halo), needs a</span>
-<span id="cb5-586"><a href="#cb5-586" aria-hidden="true" tabindex="-1"></a>reference value. In TAM this mean was <span class="in">`r f2(same(q_sim, "Q3"))`</span> without the halo in the model</span>
-<span id="cb5-587"><a href="#cb5-587" aria-hidden="true" tabindex="-1"></a>and <span class="in">`r f2(same(q_halo, "Q3"))`</span> with it. TAM gives no value to compare the second one with. In</span>
-<span id="cb5-588"><a href="#cb5-588" aria-hidden="true" tabindex="-1"></a>easyRaschBayes the mean with the halo in the model was <span class="in">`r f2(same(q_halo, "q3_obs"))`</span>, and</span>
-<span id="cb5-589"><a href="#cb5-589" aria-hidden="true" tabindex="-1"></a><span class="in">`r f2(same(q_halo, "q3_rep"))`</span> in replicated data.</span>
-<span id="cb5-590"><a href="#cb5-590" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-591"><a href="#cb5-591" aria-hidden="true" tabindex="-1"></a><span class="fu">## Interpretation {#sec-bmt-interpretation}</span></span>
+<span id="cb5-518"><a href="#cb5-518" aria-hidden="true" tabindex="-1"></a><span class="fu">## P-values of $Q_3$ {#sec-bmt-q3}</span></span>
+<span id="cb5-519"><a href="#cb5-519" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-520"><a href="#cb5-520" aria-hidden="true" tabindex="-1"></a><span class="in">`tam.modelfit()`</span> computes $Q_3$ for all pairs of item × rater combinations. The values</span>
+<span id="cb5-521"><a href="#cb5-521" aria-hidden="true" tabindex="-1"></a>were nearly the same as in easyRaschBayes, with correlations of</span>
+<span id="cb5-522"><a href="#cb5-522" aria-hidden="true" tabindex="-1"></a><span class="in">`r f2(cor(q_sim$Q3, q_sim$q3_obs))`</span> in the simulated data and <span class="in">`r f2(cor(q_ex$Q3, q_ex$q3_obs))`</span> in <span class="in">`data.ex10`</span>.</span>
+<span id="cb5-523"><a href="#cb5-523" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-524"><a href="#cb5-524" aria-hidden="true" tabindex="-1"></a>The p-values differ. TAM subtracts the mean of all pairs and tests the result</span>
+<span id="cb5-525"><a href="#cb5-525" aria-hidden="true" tabindex="-1"></a>with a Fisher z transformation, using the standard error $1/\sqrt{N - 3}$. $N$ is the</span>
+<span id="cb5-526"><a href="#cb5-526" aria-hidden="true" tabindex="-1"></a>number of persons in the data for all pairs, but a pair's $Q_3$ is computed from the persons</span>
+<span id="cb5-527"><a href="#cb5-527" aria-hidden="true" tabindex="-1"></a>who have both ratings. When persons are rated by only some of the raters, these</span>
+<span id="cb5-528"><a href="#cb5-528" aria-hidden="true" tabindex="-1"></a>numbers differ (@tbl-bmt-q3). In the simulated data, TAM's p-values were below .05 for</span>
+<span id="cb5-529"><a href="#cb5-529" aria-hidden="true" tabindex="-1"></a><span class="in">`r qc$tam[1]`</span> of <span class="in">`r qc$Pairs[1]`</span> pairs. With the number of shared persons in the same formula,</span>
+<span id="cb5-530"><a href="#cb5-530" aria-hidden="true" tabindex="-1"></a>the count was <span class="in">`r qc$sh[1]`</span>. In <span class="in">`data.ex10`</span> the counts were <span class="in">`r qc$tam[2]`</span> and <span class="in">`r qc$sh[2]`</span> of</span>
+<span id="cb5-531"><a href="#cb5-531" aria-hidden="true" tabindex="-1"></a><span class="in">`r qc$Pairs[2]`</span> pairs, where about <span class="in">`r round(.05 * qc$Pairs[2])`</span> are expected by chance.</span>
+<span id="cb5-532"><a href="#cb5-532" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-535"><a href="#cb5-535" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb5-536"><a href="#cb5-536" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmt-q3</span></span>
+<span id="cb5-537"><a href="#cb5-537" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb5-538"><a href="#cb5-538" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Number of pairs with a $Q_3$ p-value below .05, unadjusted and Holm-adjusted, from TAM and from the same formula with the number of shared persons. The last column is the number of pairs with an adjusted p-value (q3_p_adj) below .05 in easyRaschBayes. Models without a halo."</span></span>
+<span id="cb5-539"><a href="#cb5-539" aria-hidden="true" tabindex="-1"></a>qc <span class="sc">|&gt;</span></span>
+<span id="cb5-540"><a href="#cb5-540" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(Data, Pairs, Persons, <span class="st">`</span><span class="at">Shared persons</span><span class="st">`</span> <span class="ot">=</span> Shared, <span class="at">TAM =</span> tam, <span class="st">`</span><span class="at">TAM, Holm</span><span class="st">`</span> <span class="ot">=</span> tam_h,</span>
+<span id="cb5-541"><a href="#cb5-541" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">Shared N</span><span class="st">`</span> <span class="ot">=</span> sh, <span class="st">`</span><span class="at">Shared N, Holm</span><span class="st">`</span> <span class="ot">=</span> sh_h, <span class="at">easyRaschBayes =</span> erb) <span class="sc">|&gt;</span></span>
+<span id="cb5-542"><a href="#cb5-542" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrrrrrrrr"</span>)</span>
+<span id="cb5-543"><a href="#cb5-543" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb5-544"><a href="#cb5-544" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-545"><a href="#cb5-545" aria-hidden="true" tabindex="-1"></a>The replicated data in <span class="in">`q3_statistic()`</span> give a check without the formula. The SD of a</span>
+<span id="cb5-546"><a href="#cb5-546" aria-hidden="true" tabindex="-1"></a>pair's $Q_3$ over the replicated datasets is its spread when the model holds. In both</span>
+<span id="cb5-547"><a href="#cb5-547" aria-hidden="true" tabindex="-1"></a>datasets this SD followed the number of shared persons (@fig-bmt-q3).</span>
+<span id="cb5-548"><a href="#cb5-548" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-551"><a href="#cb5-551" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb5-552"><a href="#cb5-552" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: fig-bmt-q3</span></span>
+<span id="cb5-553"><a href="#cb5-553" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb5-554"><a href="#cb5-554" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 4.2</span></span>
+<span id="cb5-555"><a href="#cb5-555" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "SD of $Q_3$ in data replicated from the model, by the number of persons that the pair shares. Each point is a pair. The lines are the standard errors with the number of shared persons and with the total number of persons, as in TAM."</span></span>
+<span id="cb5-556"><a href="#cb5-556" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-alt: "The points follow the falling line for the number of shared persons and are above the flat line for the total number of persons."</span></span>
+<span id="cb5-557"><a href="#cb5-557" aria-hidden="true" tabindex="-1"></a>qs <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(<span class="fu">mutate</span>(q_sim, <span class="at">data =</span> <span class="st">"Simulated ratings"</span>), <span class="fu">mutate</span>(q_ex, <span class="at">data =</span> <span class="st">"data.ex10"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb5-558"><a href="#cb5-558" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">data =</span> <span class="fu">factor</span>(data, <span class="fu">unique</span>(data)))</span>
+<span id="cb5-559"><a href="#cb5-559" aria-hidden="true" tabindex="-1"></a>lines <span class="ot">&lt;-</span> qs <span class="sc">|&gt;</span></span>
+<span id="cb5-560"><a href="#cb5-560" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(data) <span class="sc">|&gt;</span></span>
+<span id="cb5-561"><a href="#cb5-561" aria-hidden="true" tabindex="-1"></a>  <span class="fu">reframe</span>(<span class="at">n =</span> <span class="fu">seq</span>(<span class="fu">min</span>(N_itempair) <span class="sc">-</span> <span class="dv">3</span>, <span class="fu">max</span>(N_itempair) <span class="sc">+</span> <span class="dv">3</span>, <span class="at">length.out =</span> <span class="dv">60</span>),</span>
+<span id="cb5-562"><a href="#cb5-562" aria-hidden="true" tabindex="-1"></a>          <span class="st">`</span><span class="at">Shared persons</span><span class="st">`</span> <span class="ot">=</span> <span class="dv">1</span> <span class="sc">/</span> <span class="fu">sqrt</span>(n <span class="sc">-</span> <span class="dv">3</span>), <span class="st">`</span><span class="at">All persons (TAM)</span><span class="st">`</span> <span class="ot">=</span> <span class="dv">1</span> <span class="sc">/</span> <span class="fu">sqrt</span>(n_total[<span class="dv">1</span>] <span class="sc">-</span> <span class="dv">3</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb5-563"><a href="#cb5-563" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span><span class="fu">c</span>(data, n), <span class="at">names_to =</span> <span class="st">"src"</span>, <span class="at">values_to =</span> <span class="st">"se"</span>)</span>
+<span id="cb5-564"><a href="#cb5-564" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(qs, <span class="fu">aes</span>(N_itempair, sd_rep)) <span class="sc">+</span></span>
+<span id="cb5-565"><a href="#cb5-565" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">shape =</span> <span class="dv">1</span>, <span class="at">colour =</span> okabe[<span class="dv">4</span>], <span class="at">alpha =</span> .<span class="dv">5</span>) <span class="sc">+</span></span>
+<span id="cb5-566"><a href="#cb5-566" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> lines, <span class="fu">aes</span>(n, se, <span class="at">colour =</span> src, <span class="at">linetype =</span> src), <span class="at">linewidth =</span> .<span class="dv">8</span>) <span class="sc">+</span></span>
+<span id="cb5-567"><a href="#cb5-567" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> data, <span class="at">scales =</span> <span class="st">"free_x"</span>) <span class="sc">+</span></span>
+<span id="cb5-568"><a href="#cb5-568" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> okabe[<span class="dv">2</span><span class="sc">:</span><span class="dv">1</span>]) <span class="sc">+</span></span>
+<span id="cb5-569"><a href="#cb5-569" aria-hidden="true" tabindex="-1"></a>  <span class="fu">expand_limits</span>(<span class="at">y =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
+<span id="cb5-570"><a href="#cb5-570" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Persons shared by the pair"</span>, <span class="at">y =</span> <span class="fu">expression</span>(<span class="st">"SD of "</span> <span class="sc">*</span> Q[<span class="dv">3</span>] <span class="sc">*</span> <span class="st">" in replicated data"</span>),</span>
+<span id="cb5-571"><a href="#cb5-571" aria-hidden="true" tabindex="-1"></a>       <span class="at">colour =</span> <span class="st">"Standard error with"</span>, <span class="at">linetype =</span> <span class="st">"Standard error with"</span>) <span class="sc">+</span></span>
+<span id="cb5-572"><a href="#cb5-572" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>)</span>
+<span id="cb5-573"><a href="#cb5-573" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb5-574"><a href="#cb5-574" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-575"><a href="#cb5-575" aria-hidden="true" tabindex="-1"></a>In a complete design the two numbers are equal and the problem does not arise. In an</span>
+<span id="cb5-576"><a href="#cb5-576" aria-hidden="true" tabindex="-1"></a>incomplete design, use the number of shared persons, which TAM returns as <span class="in">`N_itempair`</span>:</span>
+<span id="cb5-577"><a href="#cb5-577" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-580"><a href="#cb5-580" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb5-581"><a href="#cb5-581" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
+<span id="cb5-582"><a href="#cb5-582" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: false</span></span>
+<span id="cb5-583"><a href="#cb5-583" aria-hidden="true" tabindex="-1"></a>q3 <span class="ot">&lt;-</span> <span class="fu">tam.modelfit</span>(tam_rsm)<span class="sc">$</span>stat.itempair</span>
+<span id="cb5-584"><a href="#cb5-584" aria-hidden="true" tabindex="-1"></a>q3<span class="sc">$</span>p_shared <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> <span class="fu">pnorm</span>(<span class="sc">-</span><span class="fu">abs</span>(<span class="fu">atanh</span>(q3<span class="sc">$</span>aQ3)) <span class="sc">*</span> <span class="fu">sqrt</span>(q3<span class="sc">$</span>N_itempair <span class="sc">-</span> <span class="dv">3</span>))</span>
+<span id="cb5-585"><a href="#cb5-585" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb5-586"><a href="#cb5-586" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-587"><a href="#cb5-587" aria-hidden="true" tabindex="-1"></a>The mean $Q_3$ of pairs with the same rater, which shows a halo (@sec-bmf-s1-halo), needs a</span>
+<span id="cb5-588"><a href="#cb5-588" aria-hidden="true" tabindex="-1"></a>reference value. In TAM this mean was <span class="in">`r f2(same(q_sim, "Q3"))`</span> without the halo in the model</span>
+<span id="cb5-589"><a href="#cb5-589" aria-hidden="true" tabindex="-1"></a>and <span class="in">`r f2(same(q_halo, "Q3"))`</span> with it. TAM gives no value to compare the second one with. In</span>
+<span id="cb5-590"><a href="#cb5-590" aria-hidden="true" tabindex="-1"></a>easyRaschBayes the mean with the halo in the model was <span class="in">`r f2(same(q_halo, "q3_obs"))`</span>, and</span>
+<span id="cb5-591"><a href="#cb5-591" aria-hidden="true" tabindex="-1"></a><span class="in">`r f2(same(q_halo, "q3_rep"))`</span> in replicated data.</span>
 <span id="cb5-592"><a href="#cb5-592" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-593"><a href="#cb5-593" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**TAM and brms can be used to check each other.** With the same model, severities,</span>
-<span id="cb5-594"><a href="#cb5-594" aria-hidden="true" tabindex="-1"></a>  variance components and thresholds agreed closely. A larger difference in a real</span>
-<span id="cb5-595"><a href="#cb5-595" aria-hidden="true" tabindex="-1"></a>  analysis is a reason to look for a difference in the specification, for example a random rater</span>
-<span id="cb5-596"><a href="#cb5-596" aria-hidden="true" tabindex="-1"></a>  effect in one of the models.</span>
-<span id="cb5-597"><a href="#cb5-597" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Include the halo in TAM as well.** It requires more code, but took only a few seconds</span>
-<span id="cb5-598"><a href="#cb5-598" aria-hidden="true" tabindex="-1"></a>  here. In the simulations of @sec-bmf-s1-halo, intervals for severity were too narrow when a</span>
-<span id="cb5-599"><a href="#cb5-599" aria-hidden="true" tabindex="-1"></a>  halo was left out.</span>
-<span id="cb5-600"><a href="#cb5-600" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Use `msq.itemfit()` with `fitindices` for rater infit**, not the rater rows of</span>
-<span id="cb5-601"><a href="#cb5-601" aria-hidden="true" tabindex="-1"></a>  <span class="in">`tam.fit()`</span>.</span>
-<span id="cb5-602"><a href="#cb5-602" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Do not test severities with TAM's standard errors**, and recompute the $Q_3$ p-values</span>
-<span id="cb5-603"><a href="#cb5-603" aria-hidden="true" tabindex="-1"></a>  when persons are not rated by all raters.</span>
-<span id="cb5-604"><a href="#cb5-604" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**easyRaschBayes has functions that TAM lacks for rater data**: descriptive statistics of the</span>
-<span id="cb5-605"><a href="#cb5-605" aria-hidden="true" tabindex="-1"></a>  rating design, fair averages, item-restscore, calibration plots by rater, and reference</span>
-<span id="cb5-606"><a href="#cb5-606" aria-hidden="true" tabindex="-1"></a>  values for $Q_3$. TAM has weighted likelihood estimates and plausible values for persons</span>
-<span id="cb5-607"><a href="#cb5-607" aria-hidden="true" tabindex="-1"></a>  in many-facet models.</span>
-<span id="cb5-608"><a href="#cb5-608" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-609"><a href="#cb5-609" aria-hidden="true" tabindex="-1"></a>@robitzsch2018 give an overview of further models for ratings, and of R packages that fit</span>
-<span id="cb5-610"><a href="#cb5-610" aria-hidden="true" tabindex="-1"></a>them.</span>
-<span id="cb5-611"><a href="#cb5-611" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-612"><a href="#cb5-612" aria-hidden="true" tabindex="-1"></a><span class="fu">## Limits {#sec-bmt-limits}</span></span>
+<span id="cb5-593"><a href="#cb5-593" aria-hidden="true" tabindex="-1"></a><span class="fu">## Interpretation {#sec-bmt-interpretation}</span></span>
+<span id="cb5-594"><a href="#cb5-594" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-595"><a href="#cb5-595" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**TAM and brms can be used to check each other.** With the same model, severities,</span>
+<span id="cb5-596"><a href="#cb5-596" aria-hidden="true" tabindex="-1"></a>  variance components and thresholds agreed closely. A larger difference in a real</span>
+<span id="cb5-597"><a href="#cb5-597" aria-hidden="true" tabindex="-1"></a>  analysis is a reason to look for a difference in the specification, for example a random rater</span>
+<span id="cb5-598"><a href="#cb5-598" aria-hidden="true" tabindex="-1"></a>  effect in one of the models.</span>
+<span id="cb5-599"><a href="#cb5-599" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Include the halo in TAM as well.** It requires more code, but took only a few seconds</span>
+<span id="cb5-600"><a href="#cb5-600" aria-hidden="true" tabindex="-1"></a>  here. In the simulations of @sec-bmf-s1-halo, intervals for severity were too narrow when a</span>
+<span id="cb5-601"><a href="#cb5-601" aria-hidden="true" tabindex="-1"></a>  halo was left out.</span>
+<span id="cb5-602"><a href="#cb5-602" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Use `msq.itemfit()` with `fitindices` for rater infit**, not the rater rows of</span>
+<span id="cb5-603"><a href="#cb5-603" aria-hidden="true" tabindex="-1"></a>  <span class="in">`tam.fit()`</span>.</span>
+<span id="cb5-604"><a href="#cb5-604" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Do not test severities with TAM's standard errors**, and recompute the $Q_3$ p-values</span>
+<span id="cb5-605"><a href="#cb5-605" aria-hidden="true" tabindex="-1"></a>  when persons are not rated by all raters.</span>
+<span id="cb5-606"><a href="#cb5-606" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**easyRaschBayes has functions that TAM lacks for rater data**: descriptive statistics of the</span>
+<span id="cb5-607"><a href="#cb5-607" aria-hidden="true" tabindex="-1"></a>  rating design, fair averages, item-restscore, calibration plots by rater, and reference</span>
+<span id="cb5-608"><a href="#cb5-608" aria-hidden="true" tabindex="-1"></a>  values for $Q_3$. TAM has weighted likelihood estimates and plausible values for persons</span>
+<span id="cb5-609"><a href="#cb5-609" aria-hidden="true" tabindex="-1"></a>  in many-facet models.</span>
+<span id="cb5-610"><a href="#cb5-610" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-611"><a href="#cb5-611" aria-hidden="true" tabindex="-1"></a>@robitzsch2018 give an overview of further models for ratings, and of R packages that fit</span>
+<span id="cb5-612"><a href="#cb5-612" aria-hidden="true" tabindex="-1"></a>them.</span>
 <span id="cb5-613"><a href="#cb5-613" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-614"><a href="#cb5-614" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Two datasets.** The formulas behind the standard errors and the $Q_3$ p-values are the same for all</span>
-<span id="cb5-615"><a href="#cb5-615" aria-hidden="true" tabindex="-1"></a>  data, but the size of the error depends on the data and the design.</span>
-<span id="cb5-616"><a href="#cb5-616" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**One version of TAM.** The results are from TAM <span class="in">`r packageVersion("TAM")`</span>. The calculation of the $Q_3$ p-values was</span>
-<span id="cb5-617"><a href="#cb5-617" aria-hidden="true" tabindex="-1"></a>  the same in the development version 4.4-2 on GitHub on 2026-12-29. Later versions may</span>
-<span id="cb5-618"><a href="#cb5-618" aria-hidden="true" tabindex="-1"></a>  differ.</span>
-<span id="cb5-619"><a href="#cb5-619" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**No comparison with Facets.** The program Facets uses joint maximum likelihood and has its own</span>
-<span id="cb5-620"><a href="#cb5-620" aria-hidden="true" tabindex="-1"></a>  fit statistics and standard errors.</span>
-<span id="cb5-621"><a href="#cb5-621" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Fit statistics were compared as values.** Whether the p-values of <span class="in">`msq.itemfit()`</span> reject at</span>
-<span id="cb5-622"><a href="#cb5-622" aria-hidden="true" tabindex="-1"></a>  their nominal rate in rater designs was not studied.</span>
-<span id="cb5-623"><a href="#cb5-623" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-624"><a href="#cb5-624" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reproduction {#sec-bmt-reproduction}</span></span>
+<span id="cb5-614"><a href="#cb5-614" aria-hidden="true" tabindex="-1"></a><span class="fu">## Limits {#sec-bmt-limits}</span></span>
+<span id="cb5-615"><a href="#cb5-615" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-616"><a href="#cb5-616" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Two datasets.** The formulas behind the standard errors and the $Q_3$ p-values are the same for all</span>
+<span id="cb5-617"><a href="#cb5-617" aria-hidden="true" tabindex="-1"></a>  data, but the size of the error depends on the data and the design.</span>
+<span id="cb5-618"><a href="#cb5-618" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**One version of TAM.** The results are from TAM <span class="in">`r packageVersion("TAM")`</span>. The calculation of the $Q_3$ p-values was</span>
+<span id="cb5-619"><a href="#cb5-619" aria-hidden="true" tabindex="-1"></a>  the same in the development version 4.4-2 on GitHub on 2026-12-29. Later versions may</span>
+<span id="cb5-620"><a href="#cb5-620" aria-hidden="true" tabindex="-1"></a>  differ.</span>
+<span id="cb5-621"><a href="#cb5-621" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**No comparison with Facets.** The program Facets uses joint maximum likelihood and has its own</span>
+<span id="cb5-622"><a href="#cb5-622" aria-hidden="true" tabindex="-1"></a>  fit statistics and standard errors.</span>
+<span id="cb5-623"><a href="#cb5-623" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Fit statistics were compared as values.** Whether the p-values of <span class="in">`msq.itemfit()`</span> reject at</span>
+<span id="cb5-624"><a href="#cb5-624" aria-hidden="true" tabindex="-1"></a>  their nominal rate in rater designs was not studied.</span>
 <span id="cb5-625"><a href="#cb5-625" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-626"><a href="#cb5-626" aria-hidden="true" tabindex="-1"></a>Run from the book root. The TAM models are fitted when the chapter is rendered, which takes</span>
-<span id="cb5-627"><a href="#cb5-627" aria-hidden="true" tabindex="-1"></a>less than a minute and requires the packages TAM and sfsmisc. Their code is in the</span>
-<span id="cb5-628"><a href="#cb5-628" aria-hidden="true" tabindex="-1"></a>page source, under the Code button at the top of the page.</span>
-<span id="cb5-629"><a href="#cb5-629" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-630"><a href="#cb5-630" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`scripts/bayes-mfrm-tam/erb_results.R`</span>: generates the simulated ratings, fits the five brms models</span>
-<span id="cb5-631"><a href="#cb5-631" aria-hidden="true" tabindex="-1"></a>  and computes the statistics of easyRaschBayes with <span class="in">`r format(erb$ndraws, big.mark = ",")`</span> posterior</span>
-<span id="cb5-632"><a href="#cb5-632" aria-hidden="true" tabindex="-1"></a>  draws. It writes <span class="in">`results/bayes-mfrm-tam/erb_results.rds`</span>. It used</span>
-<span id="cb5-633"><a href="#cb5-633" aria-hidden="true" tabindex="-1"></a>  <span class="in">`r erb$session$R.version$version.string`</span>, brms <span class="in">`r erb$session$otherPkgs$brms$Version`</span> and its stanli</span>
-<span id="cb5-634"><a href="#cb5-634" aria-hidden="true" tabindex="-1"></a>  backend, and requires the development version of easyRaschBayes.</span>
-<span id="cb5-635"><a href="#cb5-635" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-636"><a href="#cb5-636" aria-hidden="true" tabindex="-1"></a>The largest Rhat of the five fits was <span class="in">`r f3(max(erb$info$max_rhat))`</span>. One fit had</span>
-<span id="cb5-637"><a href="#cb5-637" aria-hidden="true" tabindex="-1"></a><span class="in">`r max(erb$info$divergent)`</span> divergent transitions, the model with a random rater effect, and the others</span>
-<span id="cb5-638"><a href="#cb5-638" aria-hidden="true" tabindex="-1"></a>none.</span>
-<span id="cb5-639"><a href="#cb5-639" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-640"><a href="#cb5-640" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix: tables {.unnumbered}</span></span>
+<span id="cb5-626"><a href="#cb5-626" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reproduction {#sec-bmt-reproduction}</span></span>
+<span id="cb5-627"><a href="#cb5-627" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-628"><a href="#cb5-628" aria-hidden="true" tabindex="-1"></a>Run from the book root. The TAM models are fitted when the chapter is rendered, which takes</span>
+<span id="cb5-629"><a href="#cb5-629" aria-hidden="true" tabindex="-1"></a>less than a minute and requires the packages TAM and sfsmisc. Their code is in the</span>
+<span id="cb5-630"><a href="#cb5-630" aria-hidden="true" tabindex="-1"></a>page source, under the Code button at the top of the page.</span>
+<span id="cb5-631"><a href="#cb5-631" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-632"><a href="#cb5-632" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`scripts/bayes-mfrm-tam/erb_results.R`</span>: generates the simulated ratings, fits the five brms models</span>
+<span id="cb5-633"><a href="#cb5-633" aria-hidden="true" tabindex="-1"></a>  and computes the statistics of easyRaschBayes with <span class="in">`r format(erb$ndraws, big.mark = ",")`</span> posterior</span>
+<span id="cb5-634"><a href="#cb5-634" aria-hidden="true" tabindex="-1"></a>  draws. It writes <span class="in">`results/bayes-mfrm-tam/erb_results.rds`</span>. It used</span>
+<span id="cb5-635"><a href="#cb5-635" aria-hidden="true" tabindex="-1"></a>  <span class="in">`r erb$session$R.version$version.string`</span>, brms <span class="in">`r erb$session$otherPkgs$brms$Version`</span> and its stanli</span>
+<span id="cb5-636"><a href="#cb5-636" aria-hidden="true" tabindex="-1"></a>  backend, and requires the development version of easyRaschBayes.</span>
+<span id="cb5-637"><a href="#cb5-637" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-638"><a href="#cb5-638" aria-hidden="true" tabindex="-1"></a>The largest Rhat of the five fits was <span class="in">`r f3(max(erb$info$max_rhat))`</span>. One fit had</span>
+<span id="cb5-639"><a href="#cb5-639" aria-hidden="true" tabindex="-1"></a><span class="in">`r max(erb$info$divergent)`</span> divergent transitions, the model with a random rater effect, and the others</span>
+<span id="cb5-640"><a href="#cb5-640" aria-hidden="true" tabindex="-1"></a>none.</span>
 <span id="cb5-641"><a href="#cb5-641" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-644"><a href="#cb5-644" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb5-645"><a href="#cb5-645" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmt-se</span></span>
-<span id="cb5-646"><a href="#cb5-646" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb5-647"><a href="#cb5-647" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Rater severity (logits) and its standard error in TAM, with standard errors from the full information matrix (full) and the posterior SD in easyRaschBayes (eRB). Models without a halo."</span></span>
-<span id="cb5-648"><a href="#cb5-648" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(<span class="fu">mutate</span>(se1, <span class="at">Data =</span> <span class="st">"Simulated"</span>), <span class="fu">mutate</span>(se2, <span class="at">Data =</span> <span class="st">"data.ex10"</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb5-649"><a href="#cb5-649" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(Data, <span class="at">Rater =</span> rater, <span class="st">`</span><span class="at">Severity, TAM</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(est), <span class="st">`</span><span class="at">Severity, eRB</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(erb),</span>
-<span id="cb5-650"><a href="#cb5-650" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">SE, TAM</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f3</span>(tam), <span class="st">`</span><span class="at">SE, TAM reversed</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f3</span>(reversed), <span class="st">`</span><span class="at">SE, full</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f3</span>(full),</span>
-<span id="cb5-651"><a href="#cb5-651" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">SD, eRB</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f3</span>(post)) <span class="sc">|&gt;</span></span>
-<span id="cb5-652"><a href="#cb5-652" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"llrrrrrr"</span>)</span>
-<span id="cb5-653"><a href="#cb5-653" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-654"><a href="#cb5-654" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-657"><a href="#cb5-657" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb5-658"><a href="#cb5-658" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmt-fit</span></span>
-<span id="cb5-659"><a href="#cb5-659" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb5-660"><a href="#cb5-660" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Model fit in TAM for the simulated ratings."</span></span>
-<span id="cb5-661"><a href="#cb5-661" aria-hidden="true" tabindex="-1"></a><span class="fu">list</span>(<span class="st">`</span><span class="at">Rating scale</span><span class="st">`</span> <span class="ot">=</span> tam_rsm, <span class="st">`</span><span class="at">Halo</span><span class="st">`</span> <span class="ot">=</span> tam_halo, <span class="st">`</span><span class="at">Halo, SD per rater</span><span class="st">`</span> <span class="ot">=</span> tam_halo_free,</span>
-<span id="cb5-662"><a href="#cb5-662" aria-hidden="true" tabindex="-1"></a>     <span class="st">`</span><span class="at">Rater thresholds</span><span class="st">`</span> <span class="ot">=</span> tam_scales, <span class="st">`</span><span class="at">Rater thresholds, halo</span><span class="st">`</span> <span class="ot">=</span> tam_scales_halo,</span>
-<span id="cb5-663"><a href="#cb5-663" aria-hidden="true" tabindex="-1"></a>     <span class="st">`</span><span class="at">Rater × item bias</span><span class="st">`</span> <span class="ot">=</span> tam_bias) <span class="sc">|&gt;</span></span>
-<span id="cb5-664"><a href="#cb5-664" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lapply</span>(<span class="cf">function</span>(m) <span class="fu">tibble</span>(<span class="at">Deviance =</span> m<span class="sc">$</span>ic<span class="sc">$</span>deviance, <span class="at">Parameters =</span> m<span class="sc">$</span>ic<span class="sc">$</span>Npars,</span>
-<span id="cb5-665"><a href="#cb5-665" aria-hidden="true" tabindex="-1"></a>                            <span class="at">AIC =</span> m<span class="sc">$</span>ic<span class="sc">$</span>AIC, <span class="at">BIC =</span> m<span class="sc">$</span>ic<span class="sc">$</span>BIC)) <span class="sc">|&gt;</span></span>
-<span id="cb5-666"><a href="#cb5-666" aria-hidden="true" tabindex="-1"></a>  <span class="fu">bind_rows</span>(<span class="at">.id =</span> <span class="st">"Model"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb5-667"><a href="#cb5-667" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(Deviance, AIC, BIC), <span class="sc">~</span> <span class="fu">formatC</span>(.x, <span class="at">format =</span> <span class="st">"f"</span>, <span class="at">digits =</span> <span class="dv">1</span>))) <span class="sc">|&gt;</span></span>
-<span id="cb5-668"><a href="#cb5-668" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrrrr"</span>)</span>
-<span id="cb5-669"><a href="#cb5-669" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-670"><a href="#cb5-670" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-671"><a href="#cb5-671" aria-hidden="true" tabindex="-1"></a><span class="fu">## Revision history {.unnumbered}</span></span>
+<span id="cb5-642"><a href="#cb5-642" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix: tables {.unnumbered}</span></span>
+<span id="cb5-643"><a href="#cb5-643" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-646"><a href="#cb5-646" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb5-647"><a href="#cb5-647" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmt-se</span></span>
+<span id="cb5-648"><a href="#cb5-648" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb5-649"><a href="#cb5-649" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Rater severity (logits) and its standard error in TAM, with standard errors from the full information matrix (full) and the posterior SD in easyRaschBayes (eRB). Models without a halo."</span></span>
+<span id="cb5-650"><a href="#cb5-650" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(<span class="fu">mutate</span>(se1, <span class="at">Data =</span> <span class="st">"Simulated"</span>), <span class="fu">mutate</span>(se2, <span class="at">Data =</span> <span class="st">"data.ex10"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb5-651"><a href="#cb5-651" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(Data, <span class="at">Rater =</span> rater, <span class="st">`</span><span class="at">Severity, TAM</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(est), <span class="st">`</span><span class="at">Severity, eRB</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f2</span>(erb),</span>
+<span id="cb5-652"><a href="#cb5-652" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">SE, TAM</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f3</span>(tam), <span class="st">`</span><span class="at">SE, TAM reversed</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f3</span>(reversed), <span class="st">`</span><span class="at">SE, full</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f3</span>(full),</span>
+<span id="cb5-653"><a href="#cb5-653" aria-hidden="true" tabindex="-1"></a>            <span class="st">`</span><span class="at">SD, eRB</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">f3</span>(post)) <span class="sc">|&gt;</span></span>
+<span id="cb5-654"><a href="#cb5-654" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"llrrrrrr"</span>)</span>
+<span id="cb5-655"><a href="#cb5-655" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb5-656"><a href="#cb5-656" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-659"><a href="#cb5-659" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb5-660"><a href="#cb5-660" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: tbl-bmt-fit</span></span>
+<span id="cb5-661"><a href="#cb5-661" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb5-662"><a href="#cb5-662" aria-hidden="true" tabindex="-1"></a><span class="co">#| tbl-cap: "Model fit in TAM for the simulated ratings."</span></span>
+<span id="cb5-663"><a href="#cb5-663" aria-hidden="true" tabindex="-1"></a><span class="fu">list</span>(<span class="st">`</span><span class="at">Rating scale</span><span class="st">`</span> <span class="ot">=</span> tam_rsm, <span class="st">`</span><span class="at">Halo</span><span class="st">`</span> <span class="ot">=</span> tam_halo, <span class="st">`</span><span class="at">Halo, SD per rater</span><span class="st">`</span> <span class="ot">=</span> tam_halo_free,</span>
+<span id="cb5-664"><a href="#cb5-664" aria-hidden="true" tabindex="-1"></a>     <span class="st">`</span><span class="at">Rater thresholds</span><span class="st">`</span> <span class="ot">=</span> tam_scales, <span class="st">`</span><span class="at">Rater thresholds, halo</span><span class="st">`</span> <span class="ot">=</span> tam_scales_halo,</span>
+<span id="cb5-665"><a href="#cb5-665" aria-hidden="true" tabindex="-1"></a>     <span class="st">`</span><span class="at">Rater × item bias</span><span class="st">`</span> <span class="ot">=</span> tam_bias) <span class="sc">|&gt;</span></span>
+<span id="cb5-666"><a href="#cb5-666" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lapply</span>(<span class="cf">function</span>(m) <span class="fu">tibble</span>(<span class="at">Deviance =</span> m<span class="sc">$</span>ic<span class="sc">$</span>deviance, <span class="at">Parameters =</span> m<span class="sc">$</span>ic<span class="sc">$</span>Npars,</span>
+<span id="cb5-667"><a href="#cb5-667" aria-hidden="true" tabindex="-1"></a>                            <span class="at">AIC =</span> m<span class="sc">$</span>ic<span class="sc">$</span>AIC, <span class="at">BIC =</span> m<span class="sc">$</span>ic<span class="sc">$</span>BIC)) <span class="sc">|&gt;</span></span>
+<span id="cb5-668"><a href="#cb5-668" aria-hidden="true" tabindex="-1"></a>  <span class="fu">bind_rows</span>(<span class="at">.id =</span> <span class="st">"Model"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb5-669"><a href="#cb5-669" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(Deviance, AIC, BIC), <span class="sc">~</span> <span class="fu">formatC</span>(.x, <span class="at">format =</span> <span class="st">"f"</span>, <span class="at">digits =</span> <span class="dv">1</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb5-670"><a href="#cb5-670" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">align =</span> <span class="st">"lrrrr"</span>)</span>
+<span id="cb5-671"><a href="#cb5-671" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb5-672"><a href="#cb5-672" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-673"><a href="#cb5-673" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>2027-01-02: table of rater infit moved into the text, and the infit statistics of the two</span>
-<span id="cb5-674"><a href="#cb5-674" aria-hidden="true" tabindex="-1"></a>  packages described.</span>
-<span id="cb5-675"><a href="#cb5-675" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>2026-12-29: first version.</span>
+<span id="cb5-673"><a href="#cb5-673" aria-hidden="true" tabindex="-1"></a><span class="fu">## Revision history {.unnumbered}</span></span>
+<span id="cb5-674"><a href="#cb5-674" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-675"><a href="#cb5-675" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>2027-01-02: table of rater infit moved into the text, and the infit statistics of the two</span>
+<span id="cb5-676"><a href="#cb5-676" aria-hidden="true" tabindex="-1"></a>  packages described.</span>
+<span id="cb5-677"><a href="#cb5-677" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>2026-12-29: first version.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
