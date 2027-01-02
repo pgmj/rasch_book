@@ -3,6 +3,7 @@ title: "Many-facet Rasch models in TAM and easyRaschBayes"
 subtitle: "How to fit the same models in both packages, and which results differ"
 author: "Magnus Johansson"
 date: 2026-12-29
+date-modified: 2027-01-02
 ---
 
 ```{r common}
@@ -379,13 +380,32 @@ rater_of <- sub(".*-rater", "", colnames(tam_halo$resp))
 msq.itemfit(tam_halo, fitindices = rater_of)$itemfit
 ```
 
-Both packages found that `R3` overfits (infit `r f2(ir$Infit[3])` in TAM and
-`r f2(ie$infit_obs[3])` in easyRaschBayes) and that `R6` underfits (`r f2(ir$Infit[6])` and
-`r f2(ie$infit_obs[6])`), and no other rater had a p-value below .05 in either package
-(@tbl-bmt-infit). The statistics are defined differently. `msq.itemfit()` averages over the
-posterior distribution of each person's location, and `infit_statistic()` conditions
-on the person's total score. The infit values of the 24 combinations correlated
-`r f2(cor(cells$tam, cells$infit_obs))`.
+@tbl-bmt-infit shows the results. Both packages found that `R3` overfits (infit below 1) and
+that `R6` underfits (infit above 1). No other rater had a p-value below .05 in either
+package.
+
+```{r}
+#| label: tbl-bmt-infit
+#| echo: false
+#| tbl-cap: "Infit by rater in the simulated ratings, models with a halo. For easyRaschBayes (eRB) the two-sided p-value is computed from infit_ppp."
+pf <- function(p) ifelse(p < .001, "< .001", sub("^0", "", f3(p)))
+p_erb <- pmin(1, 2 * pmin(ie$infit_ppp, 1 - ie$infit_ppp))
+stopifnot(identical(which(ir$Infit_p < .05), c(3L, 6L)), identical(which(p_erb < .05), c(3L, 6L)))
+tibble(Rater = raters, `Infit, TAM` = f2(ir$Infit), `p, TAM` = pf(ir$Infit_p),
+       `Infit, eRB` = f2(ie$infit_obs), `p, eRB` = pf(p_erb)) |>
+  kable(align = "lrrrr")
+```
+
+The statistics are defined differently. `infit_statistic()` is conditional. In each posterior
+draw, ratings are replicated from the model given each person's total score, and the p-value
+comes from comparing the observed infit with the replicated infit. These p-values reject less
+often than their nominal level (@sec-bmf-s1). `msq.itemfit()` is unconditional. Its expected
+ratings are averaged over the posterior distribution of each person's location, and its
+p-values assume that the standardized infit is normally distributed. @muller2020 found that
+such p-values for unconditional infit, computed from person estimates, do not reject at their
+nominal level. The p-values from TAM should therefore not be treated as calibrated. The infit
+values of the 24 combinations of item and rater correlated
+`r f2(cor(cells$tam, cells$infit_obs))` (@fig-bmt-agree).
 
 **Rater × item bias.** The estimates correlated `r f2(cor(bias$est, bias$estimate))`. They
 are not expected to be equal, since the TAM parameters sum to zero within raters and
@@ -611,18 +631,6 @@ bind_rows(mutate(se1, Data = "Simulated"), mutate(se2, Data = "data.ex10")) |>
 ```
 
 ```{r}
-#| label: tbl-bmt-infit
-#| echo: false
-#| tbl-cap: "Infit by rater in the simulated ratings, models with a halo. For easyRaschBayes (eRB) the two-sided p-value is computed from infit_ppp."
-pf <- function(p) ifelse(p < .001, "< .001", sub("^0", "", f3(p)))
-p_erb <- pmin(1, 2 * pmin(ie$infit_ppp, 1 - ie$infit_ppp))
-stopifnot(identical(which(ir$Infit_p < .05), c(3L, 6L)), identical(which(p_erb < .05), c(3L, 6L)))
-tibble(Rater = raters, `Infit, TAM` = f2(ir$Infit), `p, TAM` = pf(ir$Infit_p),
-       `Infit, eRB` = f2(ie$infit_obs), `p, eRB` = pf(p_erb)) |>
-  kable(align = "lrrrr")
-```
-
-```{r}
 #| label: tbl-bmt-fit
 #| echo: false
 #| tbl-cap: "Model fit in TAM for the simulated ratings."
@@ -638,4 +646,6 @@ list(`Rating scale` = tam_rsm, `Halo` = tam_halo, `Halo, SD per rater` = tam_hal
 
 ## Revision history {.unnumbered}
 
+- 2027-01-02: table of rater infit moved into the text, and the infit statistics of the two
+  packages described.
 - 2026-12-29: first version.
